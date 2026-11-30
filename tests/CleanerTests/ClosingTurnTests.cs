@@ -85,6 +85,19 @@ internal static class ClosingTurnTests
                 "Thanks for your time on that one, now let's move on to the coding round."),
             "mid-interview transition is not the end");
 
+        // Round 23: these went to the model as general questions and came back empty 2 times in 6 ("respond with no
+        // answer because it's just closing"), which the app shows as "No answer was returned".
+        foreach (string done in new[] { "That's all from my side.", "That's it from my end.", "Nothing more from my side.",
+                                        "Those were all my questions.", "That's all I had.", "We are done for today.",
+                                        "Thank you, that's all.", "Okay, that's it from my side, thank you." })
+            Check(PromptBuilder.IsInterviewEndStatement(done) && PromptBuilder.TryGetClosingResponse(done, out _),
+                $"'{done}' ends the interview and gets the thank-you at once");
+        foreach (string more in new[] { "That's all from my side. Do you have any questions for me?",
+                                        "That's all from my side on Kafka. Now tell me about your project.",
+                                        "That's all I had on design, so let's move on to coding.",
+                                        "Is that all you know about Docker?" })
+            Check(!PromptBuilder.IsInterviewEndStatement(more), $"'{more}' carries on");
+
         string angle = "What other angle would you take to reduce the latency here?";
         Check(!PromptBuilder.IsCandidateQuestionInvitation(angle),
             "technical 'other angle' question is not a closing turn");

@@ -4933,3 +4933,15 @@ plain yes ("I'm looking for Hyderabad or remote, and I'm open to discussing it f
 prompt's "nothing to add" example is now "My notice period is [your notice period]" (a copied example cannot be false).
 "Is your notice period negotiable?" may only answer from what was entered, else "check with my current employer"; it
 still adds "I can be flexible" 1 time in 2. Mac: same.
+
+## 2026-11-30 (round 23): "That's all from my side" ends the interview with a thank-you, never an empty answer
+
+Live model, greetings and closings. "That's all from my side." came back with no answer text 1 time in 3 (the model's
+own reasoning: "respond with no answer because it's just closing ... output nothing"), and "That's it from my end." as
+the bare heading MORE TO SAY; the app shows both as "No answer was returned" at the very end of an interview. Cause:
+these phrasings were General questions (with MORE TO SAY asked for), not closings; "we'll get back to you" already gets
+the app's instant local thank-you. PromptBuilder.IsInterviewEndStatement now also takes "that's all (from my side/end)",
+"that's it from my side/end", "nothing more from my side", "those were all my questions", "that's all I had", "we are done
+for today", unless a question or a move to something else follows (a bare "that's it" is a confirmation and does not
+count). 12 tests, including "That's all from my side. Do you have any questions for me?" carrying on. Also checked:
+"Hi, how are you?", "Nice to meet you", "How was your day?" already get the local reply. Mac: same phrases.

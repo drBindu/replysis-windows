@@ -144,7 +144,8 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
         if (!string.IsNullOrWhiteSpace(autoList))
             foreach (string raw in autoList.Split('|'))
                 Console.WriteLine($"AUTO  {raw,-55} complete={AutoTurnRules.IsLikelyCompleteQuestion(raw)} reason='{AutoTurnRules.IncompleteQuestionReason(raw)}' " +
-                                  $"opens={PromptBuilder.StartsLikeAQuestion(raw)} toCandidate={AutoTurnRules.IsQuestionToTheCandidate(raw)} type={PromptBuilder.DetectType(raw)}");
+                                  $"opens={PromptBuilder.StartsLikeAQuestion(raw)} toCandidate={AutoTurnRules.IsQuestionToTheCandidate(raw)} type={PromptBuilder.DetectType(raw)} " +
+                                  $"local={(PromptBuilder.IsGreeting(raw) || PromptBuilder.IsSmallTalk(raw) || PromptBuilder.TryGetClosingResponse(raw, out _))} end={PromptBuilder.IsInterviewEndStatement(raw)}");
 
         // Exploration aid: REPLYSIS_DUMP_NORMALIZE=1 prints how real phrasings are cleaned before they are sent.
         if (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_NORMALIZE") == "1")

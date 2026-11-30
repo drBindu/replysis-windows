@@ -540,6 +540,11 @@ namespace InterviewCopilot
         /// interview question, which produced a long technical answer after the
         /// interviewer had already closed the call.
         /// </summary>
+        private static readonly Regex MySideDone = new(
+            @"\b(?:(?:that'?s|thats|that is) all(?: (?:from|on) my (?:side|end))?|(?:that'?s|thats|that is) it (?:from|on) my (?:side|end)|" +
+            @"nothing (?:more|else) from my (?:side|end)|(?:those|these) (?:were|are) all (?:my|the) questions|that'?s all i (?:had|have)|" +
+            @"we(?:'re| are) done for (?:today|now))\b", RegexOptions.Compiled);
+
         internal static bool IsInterviewEndStatement(string question)
         {
             string t = Regex.Replace(question ?? "", @"\s+", " ").Trim().ToLowerInvariant();
@@ -563,6 +568,18 @@ namespace InterviewCopilot
             }
             if (strongEnd >= 0 && !RequestFollows(t, strongEnd) && t.IndexOf('?', strongEnd) < 0)
                 return true;
+
+            // "That's all from my side.", "Nothing more from my side.", "Those were all my questions." went to the model as
+            // general questions and came back empty 2 times in 6, shown as "No answer was returned" (round 23, 2026-11-30).
+            // A bare "that's it" is a confirmation ("Yes, that's it, exactly"), so it counts only with "from my side/end".
+            var done = MySideDone.Match(t);
+            if (done.Success)
+            {
+                string after = t[(done.Index + done.Length)..];
+                string[] movesOn = { "?", "now", "next", "move on", "let's", "lets", "coding", "tell me", "can you", "could you", "so ", "but " };
+                if (!movesOn.Any(after.Contains) && !RequestFollows(t, done.Index + done.Length))
+                    return true;
+            }
 
             // A thank-you sign-off is judged from the LAST thank-you onward. A final
             // turn that recaps earlier questions before thanking the candidate is
