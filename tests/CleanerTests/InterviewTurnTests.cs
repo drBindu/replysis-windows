@@ -121,6 +121,23 @@ internal static class InterviewTurnTests
         Check(T("Count the vowels in a string.") == PromptBuilder.QuestionType.Coding, "'Count the vowels in a string' is coding");
         Check(PromptBuilder.IsInterviewEndStatement("We will get back to you soon.") && PromptBuilder.IsInterviewEndStatement("Thank you for your time today."),
             "'We will get back to you soon' and 'Thank you for your time today' end the interview");
+        // Round 31: the cleanup took a filler word off even when it began the topic itself.
+        string N(string s) => PromptBuilder.NormalizeInterviewerQuestion(s);
+        foreach (var (said, kept) in new[] {
+                     ("Right join versus left join, what is the difference?", "Right join versus left join, what is the difference?"),
+                     ("Perfect forward secrecy, can you explain it?", "Perfect forward secrecy, can you explain it?"),
+                     ("Well-known ports, what are they?", "Well-known ports, what are they?"),
+                     ("Now that you have used Kafka, how would you scale it?", "Now that you have used Kafka, how would you scale it?"),
+                     ("Thanks to garbage collection we rarely free memory. How does it work?", "Thanks to garbage collection we rarely free memory. How does it work?"),
+                     ("So, perfect squares, how would you find them?", "Perfect squares, how would you find them?") })
+            Check(N(said) == kept, $"'{said}' keeps its topic (got '{N(said)}')");
+        foreach (var (said, clean) in new[] {
+                     ("Great, so what is a closure?", "What is a closure?"), ("Basically what is Docker?", "What is Docker?"),
+                     ("Okay, right, what is a hash map?", "What is a hash map?"), ("Uh, well, what is the time complexity?", "What is the time complexity?"),
+                     ("Right, so tell me about yourself.", "Tell me about yourself."), ("So what is Kafka?", "What is Kafka?"),
+                     ("Alright, quick question, what is CORS?", "What is CORS?"), ("Yes, what is polymorphism?", "What is polymorphism?") })
+            Check(N(said) == clean, $"'{said}' still loses its filler (got '{N(said)}')");
+
         // A career gap: the live model invented the reason ("family responsibilities") or denied the gap.
         Check(T("Can you explain the gap in your resume?") == PromptBuilder.QuestionType.General && T("Why is there a gap in your resume?") == PromptBuilder.QuestionType.General,
             "career gap questions are personal, not concepts");

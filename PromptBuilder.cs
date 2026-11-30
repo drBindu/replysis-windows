@@ -749,6 +749,13 @@ namespace InterviewCopilot
         /// live test, 2026-09-28). The lead-in carries nothing, so it goes.
         /// Joining words ("and", "also", "but") stay: continuation merging reads them.
         /// </summary>
+        /// <summary>What may follow a lead-in word without a pause: the question itself, or another lead-in.</summary>
+        private const string LeadInFollower =
+            @"(?:what|what's|whats|how|why|when|where|who|whom|which|whose|is|are|was|were|do|does|did|can|could|would|will|should|" +
+            @"have|has|tell|explain|describe|define|compare|walk|give|share|write|implement|code|solve|design|build|create|list|name|" +
+            @"talk|let's|lets|let|i'd|i|you|your|we|please|in|on|for|from|about|if|so|now|okay|ok|alright|all|well|right|yeah|yes|yep|" +
+            @"basically|actually|sure|perfect|great|thank|thanks|next|moving|my|the|here|quick|hmm|hm|um|uh|and|but|also|then)";
+
         private static string DropSpokenLeadIn(string question)
         {
             string q = question ?? "";
@@ -774,7 +781,11 @@ namespace InterviewCopilot
                     @"sure|perfect|great|thank you(?! (?:so much |very much )?for\b)|thanks(?! (?:so much |a lot )?for\b)|next question is|next question|the next one is|next one is|next one|" +
                     @"moving on|my next question is|the next question is|my first question is|my question is|the question is|" +
                     @"here'?s my question|here is my question|let me ask you this|let me ask you|i want to ask you|" +
-                    @"i have a question|quick question)\b[\s,.:]*",
+                    @"i have a question|quick question)" +
+                    // Only as a lead-in: a pause after it, or straight into another lead-in or the question. "Right join versus
+                    // left join" became "Join versus left join", "Perfect forward secrecy" lost "Perfect", "Well-known ports"
+                    // became "-known ports", "Thanks to garbage collection" became "To garbage collection" (round 31).
+                    @"(?:\s*[,.:!?]+\s*|\s+(?=" + LeadInFollower + @"\b)|\s*$)",
                     "", RegexOptions.IgnoreCase).Trim();
                 // "Next," and "Like," only with their comma: "Next week, can you start?" keeps its "Next".
                 stripped = Regex.Replace(stripped, @"^(?:next|like)[,:]\s*", "", RegexOptions.IgnoreCase).Trim();

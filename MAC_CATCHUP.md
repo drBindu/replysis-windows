@@ -5005,3 +5005,13 @@ your time.", so the commonest goodbye was never seen as one; a thanks followed b
 there a gap in your resume?" invented the reason ("family responsibilities") or denied the gap; with no reason in the
 resume it now says "During that time I was [what you were doing]" written exactly (4 of 4), and "Can you explain the gap
 in your resume?" is no longer the introduction. Mac: same classifier, cleanup and gap rule.
+
+## 2026-11-30 (round 31): the question cleanup keeps a topic that begins with a filler word
+
+20 tricky phrasings through NormalizeInterviewerQuestion: 7 lost part of the question, because a lead-in word (right,
+perfect, well, now, thanks, so) was taken off even when it began the topic. "Right join versus left join" became "Join
+versus left join", "Perfect forward secrecy" lost "Perfect", "Well-known ports" became "-known ports", "Thanks to garbage
+collection..." became "To garbage collection...", "So, perfect squares" became "Squares", "Now that you have used Kafka"
+became "That you have used Kafka". DropSpokenLeadIn now takes a lead-in off only with a pause after it, or straight
+before another lead-in or the question itself (LeadInFollower: what, how, can, tell, so, okay, the, ...). The 30 built-in
+phrasings clean exactly as before; both 60-question sweeps unchanged (57 and 60). 14 tests. Mac: same rule.
