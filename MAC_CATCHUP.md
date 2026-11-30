@@ -4790,3 +4790,17 @@ checked on screen that the real list is not layered and accepts hiding. Mac: not
 A customer's "No answer was returned" (22 Nov) matched a charged 64-token answer on the server: the empty-answer [DONE]
 bug fixed on the server on 23 Nov (6c98d85); no report since. GlassModeTests now also checks that fading a window out
 (the screen read's fallback when hiding fails) works the Windows 10 way. Mac: nothing to do.
+
+## 2026-11-30 (round 11): follow-up questions sound like the candidate and stay short
+
+Live model, the app's real prompts, follow-ups after a Kafka answer. "How big was the team?" got "I don't have a specific
+number for the team size", which no candidate says about their own team; "give me an example" got "I designed the Kafka
+topic" and "I added logic to compute the partition", which the resume never says; "Can you elaborate on that?" ran 138
+words; "And what are the trade-offs?" was defined like a term ("Trade-offs is that...", 104 words).
+Fixes in PromptBuilder: the rule above every question now says never claim not to know a detail of the candidate's own
+work (leave "a team of [your number]") and say "we" for any choice or design the facts do not credit to them; the
+FollowUp format is one paragraph of 50 to 90 words going one level deeper, with nothing new about the candidate's own
+work beyond the facts; DefinitionTerm refuses trade-offs, benefits, drawbacks, downsides, alternatives, risks,
+limitations, challenges, pitfalls (with or without "of X"). After: team "[your number] engineers", project length
+"[your number] months", "we chose Kafka", follow-ups 52 to 88 words, trade-offs 67 words; the standard eight questions
+unchanged. Tests: 9 follow-up phrasings are not terms; "What is Kafka?" still is. Mac: same three changes.

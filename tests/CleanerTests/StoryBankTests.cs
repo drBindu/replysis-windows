@@ -173,6 +173,13 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
             string notice = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_NOTICE") ?? "";
             string noticeBefore = PromptBuilder.NoticePeriod;
             if (notice.Length > 0) PromptBuilder.NoticePeriod = notice;
+            // REPLYSIS_DUMP_STYLE_HISTORY="question=>answer||question=>answer": earlier turns, for follow-up questions.
+            PromptBuilder.ClearHistory();
+            foreach (string turn in (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_HISTORY") ?? "").Split("||", StringSplitOptions.RemoveEmptyEntries))
+            {
+                int arrow = turn.IndexOf("=>", StringComparison.Ordinal);
+                if (arrow > 0) PromptBuilder.AddToHistory(turn[..arrow].Trim(), turn[(arrow + 2)..].Trim());
+            }
             int n = 0;
             string? custom = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_QUESTIONS");
             foreach (string q in !string.IsNullOrWhiteSpace(custom) ? custom.Split('|') : new[] { "What is the difference between a process and a thread?", "Can you explain how a hash map works?",

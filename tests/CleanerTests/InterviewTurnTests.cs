@@ -40,6 +40,17 @@ internal static class InterviewTurnTests
         Check(T("What area of the system would you improve first?") != PromptBuilder.QuestionType.Weakness, "improving a system is not about the candidate");
         Check(T("How would you improve the deployment process?") != PromptBuilder.QuestionType.Weakness, "improving a process is not either");
 
+        // "And what are the trade-offs?" asks about what was just said; it was defined like a term ("Trade-offs is that...",
+        // 104 words, live model 2026-11-30).
+        foreach (string ask in new[] { "And what are the trade-offs?", "What are the pros and cons?", "What were the challenges?",
+                                       "What are the benefits?", "What are the drawbacks?", "What are the alternatives?",
+                                       "What are the risks?", "What are the limitations?", "What are the trade-offs of microservices?" })
+        {
+            string term = PromptBuilder.DefinitionTerm(PromptBuilder.NormalizeInterviewerQuestion(ask));
+            Check(term.Length == 0, $"'{ask}' is not a term to define (got '{term}')");
+        }
+        Check(PromptBuilder.DefinitionTerm(PromptBuilder.NormalizeInterviewerQuestion("What is Kafka?")).Length > 0, "'What is Kafka?' still is");
+
         // Weakness answers: the kind is chosen from the person's own facts, so people differ and one person never changes.
         // On the live model every candidate got perfectionism (12 of 12), then the first listed example (12 of 12).
         string[] people =

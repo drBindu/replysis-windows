@@ -1679,6 +1679,14 @@ namespace InterviewCopilot
                     @"\b(and|or|how|why|where|when|which|that|you|your|between|versus|vs|differ|difference|differences|compared|pros|cons|advantages?|disadvantages?|used)\b|\b(?:for|like)\s*$|,",
                     RegexOptions.IgnoreCase))
                 return "";
+            // "And what are the trade-offs?" asks about what was just said, not for a definition: taken as one, the
+            // answer opened "Trade-offs is that..." and ran 104 words (live model, 2026-11-30). Also the benefits,
+            // drawbacks, alternatives, risks, limitations and challenges, with or without "of X" after them.
+            if (Regex.IsMatch(m.Groups[1].Value.Trim(),
+                    @"^(?:(?:the|some|main|key|biggest|real|possible)\s+)*(?:trade-?offs?|benefits?|drawbacks?|downsides?|upsides?|alternatives?|" +
+                    @"risks|limitations?|challenges?|pitfalls?|implications|consequences|catch|best practices)\b",
+                    RegexOptions.IgnoreCase))
+                return "";
             string term = Regex.Replace(m.Groups[1].Value.Trim(),
                 @"\s+(?:exactly|actually|again|then|really|about)$", "", RegexOptions.IgnoreCase);
             return term.Length > 60 ? term[..60].Trim() : term;
@@ -2077,7 +2085,13 @@ namespace InterviewCopilot
                     return "1-2 SHORT sentences ONLY. Answer exactly what was asked. DO NOT add your own background. Stop there.";
 
                 case QuestionType.FollowUp:
-                    return "1-2 SHORT paragraphs. Add NEW detail only, never repeat prior content.";
+                    // 2026-11-30, live model: "Can you elaborate on that?" after a Kafka answer came back 138 words, two
+                    // paragraphs, with the old text ("1-2 SHORT paragraphs. Add NEW detail only"): no length, and "new
+                    // detail" invited new claims about the candidate's own work.
+                    return "One short spoken paragraph, 50 to 90 words and never more. Go one level deeper on what was just said: " +
+                           "the reason behind it, how it works underneath, or the trade-off, without repeating the earlier answer. " +
+                           "Anything new about the candidate's own work must come from the verified facts: never a new setting, " +
+                           "number, incident or result.";
 
                 default:
                     return "This is a general question, use your judgment. Read what the interviewer is ACTUALLY " +
@@ -2187,6 +2201,13 @@ namespace InterviewCopilot
                 "metric, team size, salary or project name that is not in the " +
                 "verified facts. Where a figure belongs and none is known, write " +
                 "[your number] rather than choosing one. " +
+                // 2026-11-30, live model, follow-ups after a Kafka answer: "How big was the team?" got "I don't have a
+                // specific number for the team size", which no candidate says about their own team; "give me an example"
+                // got "I designed the Kafka topic" and "I added logic to compute the partition", for a resume that says
+                // neither. The candidate knows their own facts; only the model does not.
+                "Never say you do not know or do not have a detail about the candidate's own work: they know it, so " +
+                "leave the gap for them, \"a team of [your number]\". For a choice or design the facts do not credit to " +
+                "the candidate, say \"we\", never \"I designed\", \"I chose\" or \"I built\". " +
                 // A real answer about distributed training named Horovod, "NCCL 2.14"
                 // and "four to sixteen GPUs" at an employer whose resume lists none of
                 // them. An interviewer who asks one follow-up on a tool the candidate
