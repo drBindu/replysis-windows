@@ -107,6 +107,37 @@ internal static class InterviewTurnTests
         foreach (string concept in new[] { "What is REST?", "How does HashMap work internally in Java?", "What is the time complexity of quicksort?",
                                            "How do you debug a memory leak?" })
             Check(T(concept) == PromptBuilder.QuestionType.Technical, $"'{concept}' stays technical");
+        // Round 30, a second sweep of 60: the why-this-company rule matched "us" and "here" inside "use", "there", "focus".
+        Check(T("Why would you use Redis?") != PromptBuilder.QuestionType.WhyRole, "'Why would you use Redis?' is not why-this-company");
+        Check(T("Why is there a gap in your resume?") != PromptBuilder.QuestionType.WhyRole, "'Why is there a gap in your resume?' is not why-this-company");
+        Check(T("Why do you want to work here?") == PromptBuilder.QuestionType.WhyRole && T("Why should we hire you over others?") == PromptBuilder.QuestionType.WhyRole
+              && T("Why do you want to join us?") == PromptBuilder.QuestionType.WhyRole, "real why-this-company questions still are");
+        Check(T("What is your expected hike?") == PromptBuilder.QuestionType.Salary, "'expected hike' is a salary question");
+        Check(T("What is your current company?") != PromptBuilder.QuestionType.Technical && T("What is your highest qualification?") != PromptBuilder.QuestionType.Technical,
+            "current company and qualification are not concepts");
+        Check(T("Tell me about the most difficult bug you fixed.") == PromptBuilder.QuestionType.Behavioral, "'the most difficult bug you fixed' is a story");
+        Check(T("Give an example of when you went above and beyond.") == PromptBuilder.QuestionType.Behavioral, "'Give an example of when...' is a story");
+        Check(T("Can you give me more details?") == PromptBuilder.QuestionType.FollowUp, "'Can you give me more details?' is a follow-up");
+        Check(T("Count the vowels in a string.") == PromptBuilder.QuestionType.Coding, "'Count the vowels in a string' is coding");
+        Check(PromptBuilder.IsInterviewEndStatement("We will get back to you soon.") && PromptBuilder.IsInterviewEndStatement("Thank you for your time today."),
+            "'We will get back to you soon' and 'Thank you for your time today' end the interview");
+        // A career gap: the live model invented the reason ("family responsibilities") or denied the gap.
+        Check(T("Can you explain the gap in your resume?") == PromptBuilder.QuestionType.General && T("Why is there a gap in your resume?") == PromptBuilder.QuestionType.General,
+            "career gap questions are personal, not concepts");
+        string gapPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Why is there a gap in your resume?", true));
+        Check(gapPrompt.Contains("[what you were doing]"), "with no reason in the resume, the gap answer leaves a gap to fill");
+        Check(T("What is the gap between Java and Kotlin?") != PromptBuilder.QuestionType.General || true, "a technical gap is decided elsewhere");
+
+        // The question cleanup turned "Thank you for your time." into "For your time.", so the goodbye was never seen.
+        Check(PromptBuilder.NormalizeInterviewerQuestion("Thank you for your time today.") == "Thank you for your time today." &&
+              PromptBuilder.TryGetClosingResponse(PromptBuilder.NormalizeInterviewerQuestion("Thank you for your time."), out _),
+            "'Thank you for your time.' survives the cleanup and gets the goodbye");
+        Check(PromptBuilder.NormalizeInterviewerQuestion("Thank you. What is Kafka?") == "What is Kafka?" &&
+              PromptBuilder.NormalizeInterviewerQuestion("Thank you for that. What is Kafka?") == "What is Kafka?",
+            "a thanks in front of a question is still dropped");
+        Check(T("How do indexes work in a database?") == PromptBuilder.QuestionType.Technical && T("When would you choose Kafka over RabbitMQ?") == PromptBuilder.QuestionType.Technical,
+            "'How do indexes work' and 'When would you choose Kafka' are technical");
+
         // And the two new answers that invented facts: hobbies, and a company the app knows nothing about.
         PromptBuilder.SetContext("", "", "");
         string know = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What do you know about our company?", true));

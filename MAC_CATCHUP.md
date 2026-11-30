@@ -4991,3 +4991,17 @@ got "hiking and photography ... home automation", and with no company details "W
 "you focus on building reliable payment and order services at scale", the resume projected onto the company. Now, with
 no hobbies in the resume: "Outside work, I enjoy [your hobbies]" (3 of 3); with no company details: "From what I have
 read, [one thing you know about the company]" written exactly, never filled (4 of 4). 22 tests. Mac: same.
+
+## 2026-11-30 (round 30): second sweep of 60 questions; whole words for "why this company"; career gaps never invented
+
+A second list of 60 (answer-checks/type-expect-2.txt) had 14 misrouted, now 0; the first list is still 57 of 60. The worst:
+the why-this-company rule matched "us" and "here" inside "use", "focus", "there", "where", so "Why would you use Redis?" and
+"Why is there a gap in your resume?" got the why-this-company answer; it now matches whole words. Also fixed: "expected
+hike" is Salary; "What is your current company / highest qualification?" are not Technical; "Tell me about the most
+difficult bug you fixed" and "Give an example of when..." are Behavioral; "Can you give me more details?" is FollowUp;
+"Count the vowels in a string" is Coding; "We will get back to you soon" ends the interview; "How do indexes work" and
+"When would you choose Kafka over RabbitMQ" are Technical. The question cleanup turned "Thank you for your time." into "For
+your time.", so the commonest goodbye was never seen as one; a thanks followed by "for" is now kept. Live check: "Why is
+there a gap in your resume?" invented the reason ("family responsibilities") or denied the gap; with no reason in the
+resume it now says "During that time I was [what you were doing]" written exactly (4 of 4), and "Can you explain the gap
+in your resume?" is no longer the introduction. Mac: same classifier, cleanup and gap rule.

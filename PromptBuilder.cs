@@ -604,6 +604,7 @@ namespace InterviewCopilot
             {
                 "we'll be in touch", "we will be in touch", "we'll follow up",
                 "we will follow up", "that concludes the interview",
+                "get back to you", "let you know", "hear from us",   // "We will get back to you soon." (round 30)
                 "this concludes the interview", "that wraps up the interview",
                 "this wraps up the interview",
             };
@@ -768,7 +769,9 @@ namespace InterviewCopilot
                     @"^(?:thank you (?:so much |very much )?for (?:that|sharing that|explaining that|your answer|the answer)|" +
                     @"thanks (?:so much |a lot )?for (?:that|sharing that|explaining that|your answer|the answer)|" +
                     @"so|now|okay|ok|alright|all right|um|uh|hmm|hm|well|right|yeah|yes(?![\s,]+or\b)|yep|basically|actually|i mean|" +
-                    @"sure|perfect|great|thank you|thanks|next question is|next question|the next one is|next one is|next one|" +
+                    // A thanks followed by "for" is kept: "Thank you for your time." became "For your time.", so the commonest
+                    // goodbye was no longer seen as one (round 30). "Thank you for that." is handled above.
+                    @"sure|perfect|great|thank you(?! (?:so much |very much )?for\b)|thanks(?! (?:so much |a lot )?for\b)|next question is|next question|the next one is|next one is|next one|" +
                     @"moving on|my next question is|the next question is|my first question is|my question is|the question is|" +
                     @"here'?s my question|here is my question|let me ask you this|let me ask you|i want to ask you|" +
                     @"i have a question|quick question)\b[\s,.:]*",
@@ -1124,11 +1127,20 @@ namespace InterviewCopilot
             @"\b(?:describe|tell me about|talk about|share|walk me through) (?:a|an|one|the) (?:time|situation|occasion|instance|moment|" +
             @"(?:challenging|difficult|tough|hard|stressful|complex|failed) (?:project|situation|task|problem|bug|decision|time|period)|" +
             @"conflict|disagreement|failure|mistake|setback)\b|\bdescribe a time\b|" +
+            @"\b(?:tell me about|describe|talk about|share) the (?:most |biggest |hardest |toughest )(?:\w+ )?(?:bug|problem|project|challenge|decision|mistake|issue)\b|" +
+            @"\bgive (?:me |us )?an example (?:of|when|where)\b|" +
             @"\b(?:greatest|biggest|proudest|best) (?:achievement|accomplishment)\b|\bwhat are (?:you|u) (?:most )?proud of\b",
             RegexOptions.Compiled);
 
+        /// <summary>"Why is there a gap in your resume?", "Can you explain the gap in your career?" (round 30).</summary>
+        internal static readonly Regex CareerGapQuestion = new(
+            @"\b(?:gap|career break|break in (?:your )?(?:career|employment|work)|time off)\b[^?.]{0,40}\b(?:resume|cv|career|employment|work|experience)\b|" +
+            @"\b(?:resume|cv|career|employment)\b[^?.]{0,20}\bgap\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         private static readonly Regex PersonalQuestion = new(
             @"^what (?:is|are) your (?:\w+ ){0,2}(?:style|hobbies|hobby|interests|passions?|goals?|values|motivations?|routine)\b|" +
+            @"^what (?:is|was) your (?:current |previous |last |present |highest |latest )?(?:company|employer|organi[sz]ation|designation|" +
+            @"title|qualification|degree|college|university|location|city|team size)\b|" +
             @"^how do (?:you|u) (?:prioriti[sz]e|keep (?:your skills|yourself|up)|stay (?:up to date|current|updated|motivated|organi[sz]ed)|" +
             @"learn new|manage your time|balance|unwind|relax)\b", RegexOptions.Compiled);
 
@@ -1210,7 +1222,9 @@ namespace InterviewCopilot
             if (t.Contains("tell me more") || t.Contains("can you elaborate") ||
                 t.Contains("expand on that") || t.Contains("go deeper") ||
                 t.Contains("what do you mean by") || t.Contains("elaborate on") ||
-                t.Contains("go on") || t.Contains("continue"))
+                t.Contains("go on") || t.Contains("continue") ||
+                // "Can you give me more details?" was General (round 30).
+                t.Contains("more details") || t.Contains("more detail") || t.Contains("explain more") || t.Contains("say more"))
                 return QuestionType.FollowUp;
 
             // Coding requests are detected at the top of this method, before the
@@ -1236,7 +1250,9 @@ namespace InterviewCopilot
             if (politeRequest.Success)
             {
                 string rest = t[politeRequest.Length..];
-                if (Regex.IsMatch(rest, @"\b(your|ur) (?:past |previous |work |professional |overall )?(experience|background|resume|career|journey)\b(?! (?:with|in|on|using|of|at)\b)"))
+                // "Can you explain the gap in your resume?" is not the introduction (round 30).
+                if (!CareerGapQuestion.IsMatch(rest) &&
+                    Regex.IsMatch(rest, @"\b(your|ur) (?:past |previous |work |professional |overall )?(experience|background|resume|career|journey)\b(?! (?:with|in|on|using|of|at)\b)"))
                     return QuestionType.Intro;
                 var inner = DetectType(rest);
                 return inner == QuestionType.YesNo ? QuestionType.General : inner;
@@ -1271,7 +1287,8 @@ namespace InterviewCopilot
             if (t.Contains("salary") || t.Contains("compensation") ||
                 t.Contains("pay expectation") ||
                 (t.Contains("how much") && !Regex.IsMatch(t, @"\bhow much (?:\w+ ){0,2}(?:experience|exp|exposure|time|years?|work|knowledge|hands-on|data|traffic|load|memory|code|testing)\b")) ||
-                t.Contains("rate expectation") || t.Contains("package") || t.Contains("ctc"))
+                t.Contains("rate expectation") || t.Contains("package") || t.Contains("ctc") ||
+                Regex.IsMatch(t, @"\b(?:hike|lpa)\b"))   // "What is your expected hike?" was Technical (round 30)
                 return QuestionType.Salary;
 
             // Round 28: "join us" alone made "Why do you want to join us?" a start-date question, and its answer ended with
@@ -1326,9 +1343,10 @@ namespace InterviewCopilot
                 (Regex.IsMatch(t, @"\byou(?:r|rself)?\b") && SelfImprovement.IsMatch(t) && !AboutTheWork.IsMatch(t)))
                 return QuestionType.Weakness;
 
-            if ((t.Contains("why") && (t.Contains("role") || t.Contains("company") ||
-                 t.Contains("this job") || t.Contains("position") ||
-                 t.Contains("us") || t.Contains("here"))) ||
+            // Round 30: "us" and "here" were matched inside "use", "focus", "there", "where", so "Why would you use Redis?"
+            // and "Why is there a gap in your resume?" got the why-this-company answer. Whole words only now.
+            if ((Regex.IsMatch(t, @"\bwhy\b") && !Regex.IsMatch(t, @"\bwhy (?:is|was) there\b") &&
+                 Regex.IsMatch(t, @"\b(?:role|company|this job|position|us|here|this team|our team|this organi[sz]ation)\b")) ||
                 t.Contains("what interest you") || t.Contains("what attracted") ||
                 t.Contains("what excites you") || t.Contains("what motivates") ||
                 t.Contains("why should we hire") || t.Contains("strengths") ||
@@ -1369,11 +1387,14 @@ namespace InterviewCopilot
             // you prioritize your work?", "What do you know about our company?" went to the technical format (round 29).
             if (Regex.IsMatch(t, @"\bwhat do (?:you|u) know about (?:us|our|the company|this company|the role|our company)\b"))
                 return QuestionType.WhyRole;
+            if (CareerGapQuestion.IsMatch(t))
+                return QuestionType.General;
             if (PersonalQuestion.IsMatch(t))
                 return Regex.IsMatch(t, @"^how\b") ? QuestionType.Situational : QuestionType.General;
 
             if (t.Contains("what is") || t.Contains("explain") ||
                 t.Contains("how does") || t.Contains("describe how") ||
+                Regex.IsMatch(t, @"^how do (?:\w+ ){1,3}work\b|\bwhen would (?:you|u) (?:choose|use|prefer|pick)\b|\bwhat happens when\b") ||
                 t.Contains("what are") || t.Contains("difference between") ||
                 t.Contains("how do you") || t.Contains("what do you know about") ||
                 t.Contains("define") || t.Contains("compare") ||
@@ -1416,7 +1437,7 @@ namespace InterviewCopilot
             @"lru cache|hash ?map|parenthes[ei]s|matrix|sliding window|two pointers|leetcode|kadane|knapsack|n ?queens|" +
             @"max(?:imum)? subarray|longest (?:substring|common|increasing)|" +
             @"(?:largest|smallest|missing|duplicate|maximum|minimum|first non.repeating) (?:element|number|value|character)s?|" +
-            @"(?:in|of|from) (?:an|the|a given|a sorted|two) (?:array|string|list|matrix)s?)\b", RegexOptions.Compiled);
+            @"(?:in|of|from) (?:a|an|the|a given|a sorted|two) (?:array|string|list|matrix)s?)\b", RegexOptions.Compiled);
 
         // =====================================================================
         // DRILL-DOWN DETECTION
@@ -2304,6 +2325,14 @@ namespace InterviewCopilot
                 default:
                     // "Explain the architecture of your project" named AWS IAM, Parameter Store and shared DTOs for a resume
                     // with none of them; "walk me through your resume" invented an earlier job (live model, round 12).
+                    // Round 30: "Why is there a gap in your resume?" got "I took some time off to ... handle family
+                    // responsibilities" and "There isn't actually a gap", neither of them given.
+                    if (CareerGapQuestion.IsMatch(q) &&
+                        !Regex.IsMatch(resumeFacts ?? "", @"(?i)\b(?:gap|career break|sabbatical|time off|break from work|parental leave|maternity|caregiving)\b"))
+                        return "1-2 short sentences. The reason for the gap is not in the facts, so never give one and never deny the gap: say " +
+                               "\"During that time I was [what you were doing]\" with that gap written exactly as it is, brackets included: the " +
+                               "candidate fills it in, so never fill it yourself, not even with learning or side projects. Then one plain line " +
+                               "that you are ready to get back to this work.";
                     // Round 29: "What are your hobbies?" got "hiking and photography ... home automation projects", none of it
                     // given. Hobbies are facts about the person.
                     if (Regex.IsMatch(q, @"\b(?:hobbies|hobby|interests outside|free time|spare time|outside (?:of )?work|for fun)\b") &&
