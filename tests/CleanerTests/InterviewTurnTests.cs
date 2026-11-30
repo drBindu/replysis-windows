@@ -150,6 +150,17 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 50 (overnight), live model, 9 career goal answers: 3 or 4 tools named in most, "high-throughput" in 5, and "our
+        // services" about the current employer in 2. They get their own format.
+        foreach (string g in new[] { "Where do you see yourself in five years?", "What are your career goals?", "What are your long term goals?",
+                                     "Where do you see yourself in 5 years?", "What are your short-term and long-term goals?" })
+        {
+            string goals = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", g, true));
+            Check(goals.Contains("grow into") && goals.Contains("at most one tool"), $"'{g}' gets the career goals format");
+        }
+        Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is your role?", true)).Contains("grow into"),
+            "a question about the current role does not");
+
         // Round 48 (overnight): right after a code answer, "Can you optimize that?", "Can you do it in O(n)?", "Can you make it
         // faster?" were yes or no questions, and the live model explained in words with no code; "Now do it iteratively" was
         // General and came back in Java after a Python answer.

@@ -5199,3 +5199,13 @@ had a code block and the turn (16 words or fewer) asks to change it: optimize / 
 that, the solution, O(n), recursively, duplicates, sorted, a language, faster, memory, error handling). "Can you explain
 it?" and "What is the time complexity?" stay spoken. Live: all three give the optimized code first, in Python, then 3 or
 4 spoken sentences. 13 tests. Mac: same.
+
+## 2026-11-30 (round 50): career goal answers talk about the work, not the stack
+
+Live model, 9 answers to "Where do you see yourself in five years?", "What are your career goals?", "What are your long
+term goals?": most named 3 or 4 tools ("Java, Spring Boot, Kafka and Redis"), 5 said "high-throughput", 2 said "our
+services" about the current employer, which sounds like staying put. They now get their own format (in the General
+branch): one paragraph, 50 to 80 words, the work and responsibility the candidate wants to grow into and how this role
+fits, at most one tool and only if it is the point, no buzzwords, never "our" / "we" about the current employer. Also
+"What are your short-term and long-term goals?" was Technical: the personal question rule now allows hyphenated words.
+Live, 3 runs: 61 to 74 words, 0 to 2 tools (was 3 to 4), no buzzwords, no current employer "our". 6 tests. Mac: same.

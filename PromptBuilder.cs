@@ -1371,7 +1371,7 @@ namespace InterviewCopilot
             @"\b(?:resume|cv|career|employment)\b[^?.]{0,20}\bgap\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         private static readonly Regex PersonalQuestion = new(
-            @"^what (?:is|are) your (?:\w+ ){0,2}(?:style|hobbies|hobby|interests|passions?|goals?|values|motivations?|routine)\b|" +
+            @"^what (?:is|are) your (?:[\w-]+ ){0,3}(?:style|hobbies|hobby|interests|passions?|goals?|values|motivations?|routine)\b|" +
             @"^what (?:is|was) your (?:current |previous |last |present |highest |latest )?(?:company|employer|organi[sz]ation|designation|" +
             @"title|qualification|degree|college|university|location|city|team size|(?:total |overall |work |relevant )?experience|background|" +
             @"profile|domain|tech stack|skill ?set|skills|area of expertise|expertise)\b|" +
@@ -2634,6 +2634,15 @@ namespace InterviewCopilot
                         !Regex.IsMatch(resumeFacts ?? "", @"(?i)\b(?:hobbies|hobby|interests|activities|volunteer|sports?|music|reading|travel)\b"))
                         return "1-2 short sentences. The candidate's hobbies are not in the facts, so never name one: say \"Outside work, I " +
                                "enjoy [your hobbies]\" and, if you like, one plain line on why it helps you switch off.";
+                    // Round 50, live model, 9 career goal answers: most named 3 or 4 tools ("Java, Spring Boot, Kafka and
+                    // Redis"), 5 said "high-throughput", and 2 said "our services" about the current employer.
+                    if (Regex.IsMatch(q, @"\b(?:where do (?:you|u) see yourself|career (?:goals?|plans?|aspirations?|path)|(?:long|short)[- ]term (?:goals?|plans?)|" +
+                                         @"(?:five|5|ten|10|three|3) years from now|future (?:goals?|plans?)|what do (?:you|u) want to (?:become|be|achieve))\b"))
+                        return "One short spoken paragraph, 50 to 80 words, about the kind of work and responsibility you want to grow into " +
+                               "and how this role fits that path. Talk about the work and the responsibility, not the stack: name at most one tool " +
+                               "or technology, and only if it is the point (a goal answer that lists Java, Spring Boot, AWS and a database " +
+                               "sounds read out). No buzzwords such as high-throughput or at scale. Never say \"our\" or \"we\" about your " +
+                               "current employer: this is about where you go next.";
                     if (IsOwnWorkQuestion(question))
                         return "1-2 short spoken paragraphs, 60 to 100 words, about the candidate's own project or role, told from " +
                                "the verified facts only. Name only the tools, services and kinds of work the facts name: no other " +
