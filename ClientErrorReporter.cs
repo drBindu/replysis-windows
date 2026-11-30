@@ -98,14 +98,25 @@ namespace InterviewCopilot
         // answer, so nothing a person said leaves their computer.
         private static readonly Queue<string> _engineTail = new();
         private static readonly string[] TechWords = { "MIC", "SYSTEM AUDIO", "WASAPI", "loopback", "VB-Cable", "FATAL",
-            "WARNING", "failed", "error", "device", "MODE", "Deepgram", "connection", "NO_MICROPHONE", "ENGINE", "PROVIDER", "STEALTH" };
+            "WARNING", "failed", "error", "device", "MODE", "Deepgram", "connection", "NO_MICROPHONE", "ENGINE", "PROVIDER", "STEALTH",
+            "STATUS:" };
         private static readonly string[] SpeechWords = { "words were", "DEBUG", "FINAL", "PARTIAL", "segment", "said" };
+
+        // Counted, not kept line by line. The engine prints a mic level several times a second, and every one of the 14
+        // "nothing heard" reports from customers (2026-11-04 to 26) was 40 of these and nothing else, so none said whether
+        // speech recognition was online or had returned anything.
+        private static readonly System.Text.RegularExpressions.Regex MicLevel = new(
+            @"^>>> (?:MIC SIGNAL DETECTED: amp=(?<loud>\d+)|mic ambient amp=(?<quiet>\d+))", System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static readonly System.Text.RegularExpressions.Regex Recognised = new(
+            @"^>>> (?<kind>FINAL|PARTIAL) received \(\d+ chars\)$", System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static int _micLoud, _micQuiet, _micLoudest, _micLast, _partials, _finals, _turns;
 
         internal static void NoteEngineLine(string line)
         {
             try
             {
                 if (string.IsNullOrEmpty(line) || !line.StartsWith(">>>", StringComparison.Ordinal)) return;
+                if (CountedLine(line)) return;
                 bool tech = false;
                 foreach (var w in TechWords) if (line.Contains(w, StringComparison.OrdinalIgnoreCase)) { tech = true; break; }
                 if (!tech) return;
@@ -123,9 +134,45 @@ namespace InterviewCopilot
         /// <summary>"STEALTH: on" or "STEALTH: OFF in Settings", set by the main window and put at the top of every report.</summary>
         internal static string StealthState = "";
 
-        private static string EngineTail()
+        /// <summary>A mic level, a recognised piece (its length only) or a turn: counted, and true so it is not kept as a line.</summary>
+        private static bool CountedLine(string line)
         {
-            lock (_engineTail) return string.Join(" | ", _engineTail);
+            lock (_engineTail)
+            {
+                if (line.StartsWith(">>> ENGINE BUILD:", StringComparison.Ordinal))
+                {
+                    _micLoud = _micQuiet = _micLoudest = _micLast = _partials = _finals = _turns = 0;   // a new engine, new counts
+                    return false;
+                }
+                var m = MicLevel.Match(line);
+                if (m.Success)
+                {
+                    bool loud = m.Groups["loud"].Success;
+                    int amp = int.TryParse(loud ? m.Groups["loud"].Value : m.Groups["quiet"].Value, out int a) ? a : 0;
+                    if (loud) _micLoud++; else _micQuiet++;
+                    _micLoudest = Math.Max(_micLoudest, amp);
+                    _micLast = amp;
+                    return true;
+                }
+                var r = Recognised.Match(line);
+                if (r.Success)
+                {
+                    if (r.Groups["kind"].Value == "FINAL") _finals++; else _partials++;
+                    return true;
+                }
+                if (line.StartsWith(">>> TURN CONF ", StringComparison.Ordinal)) { _turns++; return true; }
+                return false;
+            }
+        }
+
+        internal static string EngineTail()
+        {
+            lock (_engineTail)
+            {
+                string counts = $">>> HEARD SO FAR: mic loud {_micLoud} times, quiet {_micQuiet}, loudest {_micLoudest}, last {_micLast}; " +
+                                $"{_partials} partial and {_finals} final transcripts, {_turns} turns";
+                return _engineTail.Count == 0 ? counts : string.Join(" | ", _engineTail) + " | " + counts;
+            }
         }
 
         internal static void ReportProblem(string source, string kind, string message)

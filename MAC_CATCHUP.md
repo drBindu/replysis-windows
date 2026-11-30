@@ -4718,3 +4718,13 @@ and no Windows 11 customer is. The cause is not proven yet. The report now goes 
 the same one three times a run) and, for a window that shows answers, says what two hidden test windows got (plain and
 see-through), whether it is a remote session and whether drawing is in software, so the next report tells a computer
 that refuses everything from one that refuses only the see-through glass. Mac: nothing to do (no display affinity).
+
+## 2026-11-29 (overnight round 8): problem reports say whether speech recognition was working
+
+All 14 "nothing heard" reports from customers (2026-11-04 to 26) carried the same thing: the last 40 log lines, every one
+a mic level ("MIC SIGNAL DETECTED: amp=..." or "mic ambient amp=..."), which the engine prints several times a second.
+The lines that explain the problem (the speech connection, ONLINE or OFFLINE, whether anything was recognised) were pushed
+out, so no report could say why. ClientErrorReporter now counts mic levels, recognised pieces (their length only, never the
+words) and turns, adds one line "HEARD SO FAR: mic loud N times, quiet N, loudest N, last N; N partial and N final
+transcripts, N turns" to every report, keeps STATUS lines, and starts the counts again when the engine starts. Mac: same
+idea if the Mac reports carry an engine log tail.
