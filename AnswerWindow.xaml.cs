@@ -419,9 +419,18 @@ namespace InterviewCopilot
             var lines  = text.Split('\n');
             var result = new System.Text.StringBuilder();
             bool inCode = false;
+            // A blank line between two spoken paragraphs is kept, one only. Every blank line used to go, which was meant
+            // for the gaps between bullets and also ran a two-paragraph answer together (round 15, 2026-11-30): since
+            // round 14 turns "- " lines into bullets, that became nearly every answer.
+            bool lastWasProse = false, gapPending = false;
             foreach (var line in lines)
             {
                 string trimmed = line.Trim();
+                if (!inCode && trimmed.Length == 0) { gapPending = lastWasProse; continue; }
+                bool proseLine = !inCode && !trimmed.StartsWith("```") && !trimmed.StartsWith("•");
+                if (proseLine && gapPending) result.AppendLine();
+                gapPending = false;
+                lastWasProse = proseLine;
                 if (trimmed.StartsWith("```"))
                 {
                     inCode = !inCode;

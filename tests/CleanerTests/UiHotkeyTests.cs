@@ -77,6 +77,13 @@ internal static class UiHotkeyTests
         Check(AnswerWindow.FormatForReading("• one\n\n• two") == "• one\r\n• two" || AnswerWindow.FormatForReading("• one\n\n• two") == "• one\n• two",
               "blank lines between bullets are still removed");
 
+        // Round 15: with bullets every blank line went, so a two-paragraph spoken answer ran together in the compact
+        // window. Since round 14 turns "- " into bullets, that became nearly every answer.
+        string twoParas = AnswerWindow.FormatForReading("We were splitting the payment service.\n\nI wrote the migration plan.\n\nMORE TO SAY\n• rollback\n\n• testing").Replace("\r\n", "\n");
+        Check(twoParas.StartsWith("We were splitting the payment service.\n\nI wrote the migration plan."),
+            "the spoken paragraphs keep the gap between them: " + twoParas.Replace("\n", "|"));
+        Check(twoParas.EndsWith("• rollback\n• testing"), "and the bullets still sit together: " + twoParas.Replace("\n", "|"));
+
         return failed;
     }
 }

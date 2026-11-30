@@ -4843,3 +4843,13 @@ began "- " and 21 "* ", whatever the prompt said ("never a hyphen and never an a
 written, a column of dashes the owner reads as machine-made. MainWindow.CleanAiOutput now turns a list line's leading
 "-", "*" or "+" into "• " in prose only (TransformProseOnly), before the emphasis rule. Code keeps its own dashes and
 asterisks; a minus or a hyphen inside a sentence is untouched (tests in HumanVoiceTests). Mac: the same in its cleaner.
+
+## 2026-11-30 (round 15): compact window keeps the gap between spoken paragraphs
+
+Checked first: AI-sounding phrases are rare in tonight's 216 live spoken answers ("solid foundation" 4, "excited about"
+3); the existing word swaps cover the classic ones, so nothing was added. Then a knock-on from round 14: the compact
+window's formatter takes a different path when an answer contains "•", and that path dropped every blank line, which
+was meant for the gaps between bullets and also ran a two-paragraph spoken answer together. Since round 14 turns "- "
+lines into bullets, nearly every answer now takes that path. AnswerWindow.FormatForReading keeps one blank line between
+prose paragraphs; bullets still sit together; code untouched (tests in UiHotkeyTests). Mac: check its compact view
+keeps paragraph gaps when the answer has bullets.
