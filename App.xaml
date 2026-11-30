@@ -1,6 +1,7 @@
 <Application x:Class="InterviewCopilot.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:InterviewCopilot"
              Startup="OnStartupHook">
     <Application.Resources>
         <Color x:Key="AppCanvasColor">#070B14</Color>
@@ -396,7 +397,7 @@
                                     </ControlTemplate>
                                 </ToggleButton.Template>
                             </ToggleButton>
-                            <Popup x:Name="Popup" Placement="Bottom" AllowsTransparency="True"
+                            <Popup x:Name="Popup" Placement="Bottom" AllowsTransparency="True" local:SeeThroughWindow.SeeThroughPopup="True"
                                    Focusable="False" PopupAnimation="Slide"
                                    IsOpen="{TemplateBinding IsDropDownOpen}">
                                 <Border Background="#0D1626" BorderBrush="#26354A" BorderThickness="1"

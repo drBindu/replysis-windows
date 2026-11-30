@@ -31,6 +31,9 @@ internal static class GlassModeTests
         Check(!SeeThroughWindow.UseCompositor(22000, null) && !SeeThroughWindow.UseCompositor(26300, null), "Windows 11 keeps the layered way");
         Check(SeeThroughWindow.UseCompositor(26300, "compositor"), "the compositor way can be chosen by hand for a test");
         Check(!SeeThroughWindow.UseCompositor(19045, "layered"), "and the layered way can be chosen back on Windows 10");
+        Check(SeeThroughWindow.ShouldBlockTooltip(compositor: true, stealthOn: true), "on Windows 10 with stealth on, tooltips do not open");
+        Check(!SeeThroughWindow.ShouldBlockTooltip(compositor: true, stealthOn: false), "with stealth off they do");
+        Check(!SeeThroughWindow.ShouldBlockTooltip(compositor: false, stealthOn: true), "and Windows 11 keeps them, hidden");
 
         string? folder = Environment.GetEnvironmentVariable("REPLYSIS_TEST_GLASS_SCREEN");
         if (!string.IsNullOrWhiteSpace(folder)) failed += ScreenCheck(folder, Check);
@@ -157,6 +160,46 @@ internal static class GlassModeTests
                 }
                 Count(menuHandle != IntPtr.Zero && SetWindowDisplayAffinity(menuHandle, 0x11), "a menu the Windows 10 way accepts hiding");
                 menuToday.IsOpen = false; menuNew.IsOpen = false;
+
+                // Tooltips: WPF makes their window itself, always layered, with or without a shadow. So on Windows 10 they
+                // cannot be hidden and do not open while stealth is on (SeeThroughWindow.BlockTooltipsWhileHidden).
+                bool allLayered = true;
+                foreach (bool shadow in new[] { true, false })
+                {
+                    var tip = new ToolTip { Content = "tooltip", HasDropShadow = shadow, Placement = System.Windows.Controls.Primitives.PlacementMode.AbsolutePoint,
+                                            HorizontalOffset = Left, VerticalOffset = Top };
+                    tip.IsOpen = true;
+                    Pump(400);
+                    IntPtr th = (PresentationSource.FromVisual(tip) as HwndSource)?.Handle ?? IntPtr.Zero;
+                    allLayered &= th != IntPtr.Zero && (GetWindowLong(th, -20) & 0x80000) != 0;
+                    tip.IsOpen = false;
+                }
+                Count(allLayered, "a tooltip is always a layered window, so Windows 10 has to go without them while hidden");
+
+                // The app's own drop-down list (DarkComboBox in App.xaml), as it is in Settings and Setup.
+                bool wasCompositor = SeeThroughWindow.Compositor;
+                SeeThroughWindow.Compositor = true;
+                try
+                {
+                    if (Application.Current == null)
+                        Application.LoadComponent(new Uri("/InterviewCopilot;component/App.xaml", UriKind.Relative));
+                    var combo = new ComboBox { Width = 200, ItemsSource = new[] { "Full time", "Contract", "Part time" }, SelectedIndex = 0 };
+                    if (Application.Current?.TryFindResource("DarkComboBox") is Style dark) combo.Style = dark;
+                    var host = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowActivated = false, ShowInTaskbar = false,
+                                            Topmost = true, Left = Left, Top = Top, Width = 240, Height = 60, Content = combo,
+                                            WindowStartupLocation = WindowStartupLocation.Manual };
+                    host.Show();
+                    Pump(300);
+                    combo.IsDropDownOpen = true;
+                    Pump(500);
+                    var list = combo.Template?.FindName("Popup", combo) as System.Windows.Controls.Primitives.Popup;
+                    IntPtr lh = list?.Child != null ? (PresentationSource.FromVisual(list.Child) as HwndSource)?.Handle ?? IntPtr.Zero : IntPtr.Zero;
+                    Count(lh != IntPtr.Zero && (GetWindowLong(lh, -20) & 0x80000) == 0, "the app's drop-down list, the Windows 10 way, is not layered");
+                    Count(lh != IntPtr.Zero && SetWindowDisplayAffinity(lh, 0x11), "and accepts hiding");
+                    combo.IsDropDownOpen = false;
+                    host.Close();
+                }
+                finally { SeeThroughWindow.Compositor = wasCompositor; }
                 backdrop.Close();
             }
             catch (Exception ex) { problem = ex.GetBaseException().Message; }

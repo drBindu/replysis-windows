@@ -368,6 +368,7 @@ namespace InterviewCopilot
                     // Every window and popup the app ever shows is hidden from capture while stealth is on, not only the
                     // ones that ask for it (the mode menu and tooltips are separate windows).
                     try { WindowStealth.StartGlobalGuard(() => _stealthMode); } catch (Exception ex) { DebugWindow.Log("STEALTH", "guard: " + ex.Message); }
+                    try { SeeThroughWindow.BlockTooltipsWhileHidden(() => _stealthMode); } catch (Exception ex) { DebugWindow.Log("GLASS", "tooltips: " + ex.Message); }
                     // Tested at every start, before any interview: if this computer cannot hide Replysis from a screen
                     // share, the user is told now, not after the interviewer has seen it (owner, 2026-10-22).
                     WindowStealth.HidingRefused += blackBox => Dispatcher.BeginInvoke(new Action(() => WarnHidingNotAvailable(blackBox)));

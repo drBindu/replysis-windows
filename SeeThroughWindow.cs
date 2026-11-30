@@ -29,8 +29,42 @@ namespace InterviewCopilot
             _ => windowsBuild < 22000,   // Windows 10
         };
 
-        internal static readonly bool Compositor = UseCompositor(Environment.OSVersion.Version.Build,
+        internal static bool Compositor { get; set; } = UseCompositor(Environment.OSVersion.Version.Build,
             Environment.GetEnvironmentVariable("REPLYSIS_GLASS_MODE")?.Trim().ToLowerInvariant());
+
+        /// <summary>
+        /// For a Popup inside a template (the drop-down list of every ComboBox, App.xaml): set
+        /// local:SeeThroughWindow.SeeThroughPopup="True" on it and it is drawn the same way as the menus on Windows 10.
+        /// </summary>
+        public static readonly DependencyProperty SeeThroughPopupProperty = DependencyProperty.RegisterAttached(
+            "SeeThroughPopup", typeof(bool), typeof(SeeThroughWindow), new PropertyMetadata(false, (d, e) =>
+            {
+                if (d is System.Windows.Controls.Primitives.Popup p && e.NewValue is true)
+                    PreparePopup(p, Compositor, alreadyChecked: true);   // a template may set AllowsTransparency after this
+            }));
+
+        public static void SetSeeThroughPopup(DependencyObject d, bool value) => d.SetValue(SeeThroughPopupProperty, value);
+        public static bool GetSeeThroughPopup(DependencyObject d) => (bool)d.GetValue(SeeThroughPopupProperty);
+
+        /// <summary>
+        /// Tooltips are always layered (WPF makes their window, with or without a shadow, checked in GlassModeTests), so
+        /// Windows 10 cannot hide them: one would show in the interviewer's screen share whenever the user hovered a button.
+        /// On Windows 10 with stealth on they do not open. Windows 11 hides them and keeps them.
+        /// </summary>
+        internal static bool ShouldBlockTooltip(bool compositor, bool stealthOn) => compositor && stealthOn;
+
+        private static Func<bool>? _tooltipStealth;
+
+        internal static void BlockTooltipsWhileHidden(Func<bool> stealthOn)
+        {
+            if (!Compositor || _tooltipStealth != null) return;
+            _tooltipStealth = stealthOn;
+            EventManager.RegisterClassHandler(typeof(FrameworkElement), FrameworkElement.ToolTipOpeningEvent,
+                new System.Windows.Controls.ToolTipEventHandler((_, e) =>
+                {
+                    try { if (ShouldBlockTooltip(Compositor, _tooltipStealth?.Invoke() == true)) e.Handled = true; } catch { }
+                }));
+        }
 
         /// <summary>Call after InitializeComponent and before the window is shown. Does nothing on Windows 11.</summary>
         internal static void Prepare(Window window) => Prepare(window, Compositor);
@@ -56,9 +90,9 @@ namespace InterviewCopilot
         /// </summary>
         internal static void PreparePopup(System.Windows.Controls.Primitives.Popup popup) => PreparePopup(popup, Compositor);
 
-        internal static void PreparePopup(System.Windows.Controls.Primitives.Popup popup, bool compositor)
+        internal static void PreparePopup(System.Windows.Controls.Primitives.Popup popup, bool compositor, bool alreadyChecked = false)
         {
-            if (!compositor || popup == null || !popup.AllowsTransparency) return;
+            if (!compositor || popup == null || (!alreadyChecked && !popup.AllowsTransparency)) return;
             try
             {
                 popup.AllowsTransparency = false;

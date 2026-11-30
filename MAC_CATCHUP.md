@@ -4775,3 +4775,12 @@ list), raising problems late, taking on too much, estimating too low, or leaving
 person kept one kind across asks (backend: estimates; frontend: backend API design; analyst: estimates; fresher:
 documentation), 54 to 76 words, no perfectionism. Mac: same two wordings, and the same hash so a person gets the same
 weakness on both apps.
+
+## 2026-11-30: Windows 10, the last layered windows: tooltips and drop-down lists (Windows only)
+
+After the glass windows and menus, two kinds were still layered on Windows 10, so they would show in a screen share.
+Tooltips: WPF always makes their window layered, with or without a shadow (checked on screen in GlassModeTests), so
+Windows 10 cannot hide them. SeeThroughWindow.BlockTooltipsWhileHidden: on Windows 10 with stealth on they do not open
+(a class handler on ToolTipOpening); with stealth off, and on Windows 11, they work as before. Drop-down lists: the
+DarkComboBox template's Popup sets local:SeeThroughWindow.SeeThroughPopup="True" and is drawn like the menus on Windows 10;
+checked on screen that the real list is not layered and accepts hiding. Mac: nothing to do.
