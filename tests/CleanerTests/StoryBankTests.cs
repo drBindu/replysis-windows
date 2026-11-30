@@ -123,6 +123,24 @@ internal static class StoryBankTests
             try { File.Delete(file); } catch { }
         }
 
+        // Exploration aid: REPLYSIS_DUMP_NORMALIZE=1 prints how real phrasings are cleaned before they are sent.
+        if (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_NORMALIZE") == "1")
+        {
+            foreach (string raw in new[] {
+                "So, um, what is Kafka?", "Okay so tell me about yourself.", "Uh what's the difference between REST and GraphQL?",
+                "Right. Next question. How do you scale a database?", "Well, why should we hire you?",
+                "Now, can you explain closures in JavaScript?", "And, uh, what about Docker?", "Alright alright, so what's your notice period?",
+                "I see. What is polymorphism?", "Got it, thanks. So how would you design Twitter?", "Hmm, so what's your expected CTC?",
+                "Yeah so basically what is a microservice?", "Next one is, what is a deadlock?",
+                "My next question is about Kafka. How does it guarantee ordering?", "Let me ask you this: what is CAP theorem?",
+                "So so so what is Java", "Okay so I Why do you want to join?", "I. What is Java?", "Um, uh, so, like, what is Redis?",
+                "OK. So. What's a closure?", "Sure. Can you walk me through your last project?", "Right, right. What is a race condition?",
+                "Moving on, what are your strengths?", "Okay, perfect. Thank you. Next, what is dependency injection?",
+                "So what is the, uh, the JVM?", "What's what's the time complexity of quicksort?", "Uh-huh. And how about Python?",
+                "Well I mean what is Kubernetes", "So my question is what is Spring Boot?", "Next question please explain REST." })
+                Console.WriteLine($"NORM  {raw,-70} => {PromptBuilder.NormalizeInterviewerQuestion(raw)}   [term: {PromptBuilder.DefinitionTerm(PromptBuilder.NormalizeInterviewerQuestion(raw))}] [{PromptBuilder.DetectType(PromptBuilder.NormalizeInterviewerQuestion(raw))}]");
+        }
+
         // For a live style check (no stories): REPLYSIS_DUMP_STYLE_PROMPTS=<folder> writes the speed test's questions.
         string? styleDump = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_PROMPTS");
         if (!string.IsNullOrWhiteSpace(styleDump))

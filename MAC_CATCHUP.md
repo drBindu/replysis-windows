@@ -4619,3 +4619,14 @@ load that failed), it showed none, and closing it saved that empty list over the
 Now StoryBank.Save is refused until the saved stories have been read (StoryBank.IsLoaded / WhenLoaded), the window waits
 for them ("Loading your stories") and saves only when something was changed in it, and a story file that cannot be read
 is renamed story-bank.unreadable-<time>.json instead of being overwritten. Mac: if Mac gets the story bank, same three rules.
+
+## 2026-11-29 (overnight round 2): real interviewer lead-ins and stutters cleaned before the question is judged
+
+Thirty real phrasings were run through NormalizeInterviewerQuestion; nine came out broken: "Next one is, what is a
+deadlock?" -> "Is, what is a deadlock?", "Let me ask you this: what is CAP theorem?" -> "This: what is...", "What's what's
+the time complexity of quicksort?" -> "What is what's the time..." (and a nonsense definition term), and "like,",
+"yeah so basically", "my question is", "Hmm,", "Next," and a mid-sentence "uh" were kept, so "what is X" missed the
+definition voice. Now hesitation sounds (uh, um, uhm, erm) go wherever they are, a word said twice in a row is said once,
+and the lead-in list covers yeah/yes/hmm/basically/actually/I mean/sure/perfect/great/thanks/my question is/the question
+is/here's my question/let me ask you this/quick question, with "Next," and "Like," only when followed by a comma. "And"
+still stays for follow-up merging. Mac: same list and the same two clean-ups.

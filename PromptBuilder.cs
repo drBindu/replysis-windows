@@ -687,15 +687,26 @@ namespace InterviewCopilot
         private static string DropSpokenLeadIn(string question)
         {
             string q = question ?? "";
-            string stripped = q;
+            // Overnight round 2 (2026-11-29), real phrasings that came out broken: "Next one is, what is a deadlock?" became
+            // "Is, what is a deadlock?", "Let me ask you this: what is CAP theorem?" became "This: what is...", and a stutter,
+            // "What's what's the time complexity...", became a nonsense term for the definition rule. Hesitation sounds go
+            // wherever they are, a word said twice is said once, and the longer lead-ins are matched before their prefixes.
+            string stripped = Regex.Replace(q, @"(?<![\p{L}'-])(?:uh|um|uhm|erm)(?![\p{L}'-])[,]?\s*", "", RegexOptions.IgnoreCase);
+            stripped = Regex.Replace(stripped, @"\b([\p{L}']+)(?:[\s,]+\1\b)+", "$1", RegexOptions.IgnoreCase);
+            stripped = Regex.Replace(stripped, @"\s+([,.?!])", "$1").Trim();
             string prev;
             do
             {
                 prev = stripped;
                 stripped = Regex.Replace(stripped,
-                    @"^(?:so|now|okay|ok|alright|all right|um|uh|well|right|next question|next one|" +
-                    @"moving on|my next question is|the next question is|let me ask you|i want to ask you)\b[\s,.:]*",
+                    @"^(?:so|now|okay|ok|alright|all right|um|uh|hmm|hm|well|right|yeah|yes|yep|basically|actually|i mean|" +
+                    @"sure|perfect|great|thank you|thanks|next question is|next question|the next one is|next one is|next one|" +
+                    @"moving on|my next question is|the next question is|my first question is|my question is|the question is|" +
+                    @"here'?s my question|here is my question|let me ask you this|let me ask you|i want to ask you|" +
+                    @"i have a question|quick question)\b[\s,.:]*",
                     "", RegexOptions.IgnoreCase).Trim();
+                // "Next," and "Like," only with their comma: "Next week, can you start?" keeps its "Next".
+                stripped = Regex.Replace(stripped, @"^(?:next|like)[,:]\s*", "", RegexOptions.IgnoreCase).Trim();
             } while (stripped != prev && stripped.Length > 0);
 
             if (Regex.Matches(stripped, @"[\p{L}\p{N}']+").Count < 2) stripped = q;

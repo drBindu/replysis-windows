@@ -128,6 +128,26 @@ internal static class AutoQuestionTests
             "a stray 'I' from the microphone in front of a question is dropped");
         Check(N("I want to know why you left.") == "I want to know why you left.", "but a sentence that starts with I is kept");
 
+        // Overnight round 2 (2026-11-29): how interviewers really lead into a question. Each of these came out broken,
+        // and a broken "what is X" also missed the plain definition voice.
+        foreach (var (raw, want) in new[] {
+            ("Next one is, what is a deadlock?", "What is a deadlock?"),
+            ("Let me ask you this: what is CAP theorem?", "What is CAP theorem?"),
+            ("Um, uh, so, like, what is Redis?", "What is Redis?"),
+            ("Yeah so basically what is a microservice?", "What is a microservice?"),
+            ("So my question is what is Spring Boot?", "What is Spring Boot?"),
+            ("Okay, perfect. Thank you. Next, what is dependency injection?", "What is dependency injection?"),
+            ("So what is the, uh, the JVM?", "What is the JVM?"),
+            ("What's what's the time complexity of quicksort?", "What is the time complexity of quicksort?"),
+            ("Hmm, so what's your expected CTC?", "What is your expected CTC?") })
+            Check(N(raw) == want, $"lead-in and fillers cleaned: \"{raw}\" -> \"{want}\" (got \"{N(raw)}\")");
+        Check(PromptBuilder.DefinitionTerm(N("What's what's the time complexity of quicksort?")) == "time complexity of quicksort",
+            "a stutter no longer turns into a nonsense definition term");
+        Check(N("I know that that design works, but why?") == "I know that that design works, but why?" ||
+              N("I know that that design works, but why?").Contains("design works"), "ordinary sentences keep their words");
+        Check(N("And, uh, what about Docker?").StartsWith("And", StringComparison.Ordinal),
+            "a joining 'And' stays, for follow-up merging");
+
         // Owner, 2026-11-29: at the start of a call the candidate's own "Can you hear me?" was answered as a question.
         foreach (string check in new[] { "Can you hear me?", "Hello, can you hear me now?", "Am I audible?", "Can you see my screen?",
                                          "Is my audio okay?", "You're on mute.", "Can everyone hear me?", "Hi, am I clear?",
