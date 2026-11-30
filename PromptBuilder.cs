@@ -1149,8 +1149,10 @@ namespace InterviewCopilot
         /// </summary>
         internal static string RelocationReminder(string workLocation)
         {
+            // "Casual opener + Yes/No + openness" agreed to move in 3 of 3 live answers with nothing given (round 42).
             if (string.IsNullOrWhiteSpace(workLocation))
-                return "1 short sentence. Casual opener + Yes/No + openness.";
+                return "1 short sentence. The candidate has not said whether they would relocate, so never say yes or no: start with " +
+                       "\"[your relocation answer]\" exactly as written, brackets included, then say you are happy to discuss the details.";
             return $"1 short sentence from the candidate's own location preference: \"{Truncate(workLocation.Trim(), 60)}\". " +
                    "If the place asked about is in it, say yes. If it is not, never say yes: say what you are looking for and that " +
                    "you are open to discussing it for the right role.";
@@ -1167,8 +1169,16 @@ namespace InterviewCopilot
             const string common = "Never explain immigration rules, timelines, grace periods or eligibility. Never mention a profile, " +
                                   "facts or information you were given: this is spoken by the candidate about themselves.";
             if (!string.IsNullOrWhiteSpace(workAuth))
+            {
+                // The setup panel's choices as sentences: read as labels they were said as they stood ("Will need
+                // sponsorship.", "Prefer not to answer."), and "H4 EAD" gained "I do not need sponsorship" (round 42).
+                string said = WorkStatusSentence(workAuth.Trim());
+                if (said.Length > 0)
+                    return $"1 short sentence spoken by the candidate, built on this: \"{said}.\" Smooth the wording so it sounds natural, " +
+                           "but never change or add to what it says: never say whether they need sponsorship unless it does. " + common;
                 return $"1-2 short, plain sentences built on the candidate's own work status: \"{Truncate(workAuth.Trim(), 60)}\". " +
                        "Say that and, only if it says so, whether they need sponsorship. Never change or add to it. " + common;
+            }
             if (StatedWorkStatus.IsMatch(resumeFacts ?? ""))
                 return "1-2 short, plain sentences. Say only the work status the verified facts state, and whether they need sponsorship " +
                        "only if the facts say so. " + common;
@@ -1176,6 +1186,22 @@ namespace InterviewCopilot
                    "say whether they need sponsorship: say \"My work authorization is [your work status]\" and that you can share the " +
                    "details with HR. " + common;
         }
+
+        private static string WorkStatusSentence(string choice) => choice.ToLowerInvariant() switch
+        {
+            "us citizen" => "I'm a US citizen, so I don't need sponsorship",
+            "green card" => "I have a green card, so I don't need sponsorship",
+            "h1b" => "I'm on an H1B",
+            "h4 ead" => "I have an H4 EAD",
+            "opt" => "I'm on OPT",
+            "cpt" => "I'm on CPT",
+            "tn visa" => "I'm on a TN visa",
+            "l2 ead" => "I have an L2 EAD",
+            "authorized, no sponsorship needed" => "I'm authorized to work here and don't need sponsorship",
+            "will need sponsorship" => "I will need sponsorship",
+            "prefer not to answer" => "I'd prefer to share my work authorization details with HR",
+            _ => "",
+        };
 
         private static readonly Regex StatedWorkStatus = new(
             @"\b(?:stem opt|opt|cpt|h-?1b|h-?4|l-?1|f-?1|tn visa|ead|green card|permanent resident|citizen(?:ship)?|work permit|" +

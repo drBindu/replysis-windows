@@ -5125,3 +5125,15 @@ and OffersReminder gives the sentence: No other offers = "I don't have any other
 = "I do have an offer in hand", In final rounds elsewhere = "I'm in final rounds with another company", Prefer not to say =
 "I'd rather keep my other conversations private for now"; nothing given = start with "[your other offers]", then keen on
 this role. Live: every choice says its sentence; with nothing given 8 of 8 start with the gap. 9 tests. Mac: same.
+
+## 2026-11-30 (round 42): relocation and work status answers never agree or claim what the candidate did not say
+
+Live model. Nothing set for location: "Are you willing to relocate to Austin?" = "Yes, I'm open to relocating to Austin",
+3 of 3 (Bangalore too). PromptBuilder.RelocationReminder with no location now starts with "[your relocation answer]",
+then happy to discuss the details. Work status choices were read out as labels ("Authorized, no sponsorship needed.",
+"Will need sponsorship.", "Prefer not to answer.") and "H4 EAD" gained "and I do not need sponsorship". Each choice now
+has its own sentence (WorkStatusSentence): US citizen / Green card = "..., so I don't need sponsorship"; H1B, H4 EAD, OPT,
+CPT, TN visa, L2 EAD = "I'm on ..." / "I have ..." with nothing about sponsorship; Authorized, no sponsorship needed = "I'm
+authorized to work here and don't need sponsorship"; Will need sponsorship = "I will need sponsorship"; Prefer not to
+answer = "I'd prefer to share my work authorization details with HR". Free text from older settings reads as before.
+Live: every choice says its sentence, H4 EAD says nothing about sponsorship. 5 tests. Mac: same.

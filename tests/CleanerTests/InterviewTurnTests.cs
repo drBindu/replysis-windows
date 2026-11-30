@@ -83,7 +83,22 @@ internal static class InterviewTurnTests
         // Round 22: "Hyderabad or remote" on the setup panel, yet "open to relocating to Pune?" got a plain yes.
         string reloc = PromptBuilder.RelocationReminder("Hyderabad or remote");
         Check(reloc.Contains("\"Hyderabad or remote\"") && reloc.Contains("never say yes"), "a relocation answer follows the candidate's own location");
-        Check(PromptBuilder.RelocationReminder("") == "1 short sentence. Casual opener + Yes/No + openness.", "with no location given it is as before");
+        // Round 42 (overnight), live model: with no location given, "Yes, I'm open to relocating to Austin", and to Bangalore, 3
+        // of 3; the setup panel's work status was read out as a label ("Will need sponsorship.", "Prefer not to answer."), and
+        // "H4 EAD" got "and I do not need sponsorship", which nobody said.
+        string relocNone = PromptBuilder.RelocationReminder("");
+        Check(relocNone.Contains("[your relocation answer]") && !relocNone.Contains("Yes/No"),
+            "with no location given, the answer leaves a gap instead of agreeing to move");
+        Check(PromptBuilder.WorkAuthorizationReminder("Authorized, no sponsorship needed", "").Contains("\"I'm authorized to work here and don't need sponsorship.\"") &&
+              PromptBuilder.WorkAuthorizationReminder("Will need sponsorship", "").Contains("\"I will need sponsorship.\"") &&
+              PromptBuilder.WorkAuthorizationReminder("US citizen", "").Contains("\"I'm a US citizen, so I don't need sponsorship.\"") &&
+              PromptBuilder.WorkAuthorizationReminder("Green card", "").Contains("\"I have a green card, so I don't need sponsorship.\""),
+            "the setup panel's work status choices are said as sentences");
+        string h4 = PromptBuilder.WorkAuthorizationReminder("H4 EAD", "");
+        Check(h4.Contains("\"I have an H4 EAD.\"") && h4.Contains("never say whether") && PromptBuilder.WorkAuthorizationReminder("OPT", "").Contains("\"I'm on OPT.\""),
+            "a visa choice is said without adding anything about sponsorship");
+        Check(PromptBuilder.WorkAuthorizationReminder("Prefer not to answer", "").Contains("\"I'd prefer to share my work authorization details with HR.\""),
+            "'Prefer not to answer' is a polite sentence, not the label");
 
         // Round 28: "Why do you want to join us?" was a start-date question (its "join us") and its answer ended with the
         // notice period line.
