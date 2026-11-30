@@ -5048,3 +5048,11 @@ answers badge tooltip read "Free answers do not refresh." and then "You have rea
 can be heard until it renews.", while the banner said "Your free trial is over". MainWindow.ExplainCredits now says, for
 a free account at the limit: "Your free trial is over, so nothing more can be heard. Click for plans." A paid plan at the
 limit keeps the monthly wording. 3 tests. Mac: if the Mac badge has a tooltip with the monthly limit line, the same.
+
+## 2026-11-30 (round 35): past sessions keep code answers as they were written
+
+Sessions, Copy transcript and Export all read a saved session through SessionsPanel.ParseQaPairs, which trimmed every
+answer line and dropped blank lines. A saved coding answer came back with no indentation, so Python copied out of a past
+session would not run, and code and paragraphs lost their spacing. Each answer line now keeps its leading spaces and blank
+lines stay; only the blank lines between exchanges are trimmed. Matching a local session with its cloud copy is unchanged
+(it compares with spaces collapsed). 2 tests. Mac: if the Mac past sessions view trims answer lines, the same.

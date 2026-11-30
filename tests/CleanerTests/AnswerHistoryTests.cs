@@ -97,6 +97,16 @@ internal static class AnswerHistoryTests
         Check(h.Count == 0 && h.Current == null && h.IsFollowingNewest,
               "clearing the conversation leaves no answers to step back to");
 
+        // Round 34 (overnight): a saved session read back for Sessions, Copy and Export. Every answer line was trimmed and
+        // blank lines dropped, so a Python answer came back with no indentation and would not run once copied.
+        string code = "```python\ndef two_sum(nums, target):\n    seen = {}\n    for i, n in enumerate(nums):\n        if target - n in seen:\n" +
+                      "            return [seen[target - n], i]\n        seen[n] = i\n```\n\nI keep a map of each number to its index.";
+        string file = "SESSION 3 | model | 2026-11-30 01:00:00\nQ: Write two sum in Python.\nA: " + code + "\n\nQ: What is Redis?\nA: An in-memory store.\n\n";
+        var pairs = SessionsPanel.ParseQaPairs(file.Split('\n'));
+        Check(pairs.Count == 2 && pairs[0].A.Replace("\r\n", "\n") == code,
+              "a saved code answer reads back with its indentation and blank lines");
+        Check(pairs[1].Q == "What is Redis?" && pairs[1].A == "An in-memory store.", "and the next question and answer are unchanged");
+
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "answer history: all passed" : $"answer history: {failed} FAILED");
         return failed;

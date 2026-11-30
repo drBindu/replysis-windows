@@ -369,7 +369,7 @@ namespace InterviewCopilot
         //                     and CopyTranscriptBtn_Click
         // ══════════════════════════════════════════════════════════════════════
 
-        private static List<(string Q, string A)> ParseQaPairs(string[] lines)
+        internal static List<(string Q, string A)> ParseQaPairs(string[] lines)
         {
             var pairs    = new List<(string Q, string A)>();
             string currentQ = "";
@@ -397,9 +397,12 @@ namespace InterviewCopilot
                     currentA.AppendLine(line.Substring(3).Trim());
                     inAnswer = true;
                 }
-                else if (inAnswer && !string.IsNullOrWhiteSpace(line))
+                // Each line as it was written, blank lines included (round 34): trimmed, a saved code answer lost its
+                // indentation and came back from Copy or Export as Python that would not run. The blank lines that
+                // separate one exchange from the next are trailing and go with the Trim below.
+                else if (inAnswer)
                 {
-                    currentA.AppendLine(line.Trim());
+                    currentA.AppendLine(line.TrimEnd());
                 }
             }
 
