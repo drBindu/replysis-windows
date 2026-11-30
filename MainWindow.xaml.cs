@@ -4154,8 +4154,11 @@ namespace InterviewCopilot
                 // English questions end on a preposition all the time: "What is Kafka used for?", "Who did you work
                 // with?", "What was it about?". With the question mark and a question opening, that is a finished
                 // question; held as unclear it waited 0.65 s more (speed test, 2026-11-29).
+                // Only a "what / who / which / where" question can end on its preposition ("What is it used for?").
+                // "Are you looking for?" is the front of "...for C2C or W2?" with a pause in it: answered at once it
+                // was charged, then the rest merged in and was charged again (independent review, 2026-11-29).
                 if (last == '?' && StrandedPrepositions.Contains(tail) && words.Count >= 3 &&
-                    PromptBuilder.StartsLikeAQuestion(LastSentence(trimmed)))
+                    Regex.IsMatch(LastSentence(trimmed), @"^\W*(?:what|who|whom|which|where|whose)\b", RegexOptions.IgnoreCase))
                     return TurnEnding.Finished;
                 return punctuated ? TurnEnding.Unclear : TurnEnding.Unfinished;
             }
@@ -6329,14 +6332,32 @@ namespace InterviewCopilot
             if (early != null)
             {
                 using var stopEarly = ct.Register(() => { try { early.Cts.Cancel(); } catch { } });
-                // The server made the answer and is holding it: say go. 404 means it holds nothing for this id (it gave up
-                // and refunded), so the question is asked the normal way; anything else waits for the held answer.
-                int go = await SendGoAheadAsync(early.HoldId, ct);
+                // The server made the answer and is holding it: say go. 404 means it holds nothing for this id, so the
+                // question is asked the normal way; anything else waits for the held answer.
+                int go;
+                try
+                {
+                    go = await SendGoAheadAsync(early.HoldId, ct);
+                    // The go travels on its own connection and can overtake the early request itself on a slow line (it
+                    // waits for a sign-in check first). A 404 then means "not here yet", not "gone": asking again at once
+                    // would charge twice (independent review, 2026-11-29). So the go is tried twice more, briefly.
+                    for (int retry = 0; go == 404 && retry < 2 && !early.Response.IsCompleted; retry++)
+                    {
+                        await Task.Delay(150, ct);
+                        go = await SendGoAheadAsync(early.HoldId, ct);
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    // Interrupted (Space, or the first-word limit) while saying go: the held answer may already be on its
+                    // way into that connection, and left open it would be streamed in full and counted as delivered.
+                    CloseEarlyAsk(early);
+                    throw;
+                }
                 if (go == 404)
                 {
                     DebugWindow.Log("AI", "The early answer was no longer held; asking the normal way.");
-                    _earlyAsk = early;
-                    DropEarlyAsk("not held any more");
+                    CloseEarlyAsk(early);
                     return await SendAnswerPayloadAsync(payloadJson, ct);
                 }
                 try
@@ -6372,6 +6393,7 @@ namespace InterviewCopilot
             public Stopwatch Clock = Stopwatch.StartNew();
         }
         private EarlyAsk? _earlyAsk;
+        private readonly Queue<DateTime> _earlyAskTimes = new();
 
         // Set when our server says it holds an early answer until go (header X-Answer-Hold on the warm-up ping). An older
         // server would stream an early answer straight away, and one dropped after that could be charged, so the app asks
@@ -6428,8 +6450,14 @@ namespace InterviewCopilot
                 // Developer builds only: the same recorded questions with and without asking early, for a before and after.
                 if (Environment.GetEnvironmentVariable("REPLYSIS_AUTOTEST_NO_EARLY") == "1") return;
 #endif
+                // An early request is charged up front and refunded if unused. With the last couple of answers left, an
+                // unused one could hold the very answer the real question needs for a few seconds (independent review,
+                // 2026-11-29), and a burst of questions could use up the server's 12 a minute. Neither is worth the speed.
+                if (!AutoTurnRules.CanAskEarly(UserSession.IsUnlimited, UserSession.Credits, _earlyAskTimes, DateTime.UtcNow)) return;
 
                 string payloadJson = BuildAnswerPayload(q, ResumeTextBox.Text, out _);
+                _earlyAskTimes.Enqueue(DateTime.UtcNow);
+                while (_earlyAskTimes.Count > 20) _earlyAskTimes.Dequeue();
                 var ask = new EarlyAsk { Payload = payloadJson, Transcript = transcript };
                 ask.Response = SendAnswerPayloadAsync(payloadJson, ask.Cts.Token, ask.HoldId);
                 _earlyAsk = ask;
@@ -6453,6 +6481,18 @@ namespace InterviewCopilot
             DropEarlyAsk(string.Equals(ask.Payload, payloadJson, StringComparison.Ordinal)
                 ? "too old" : "the question sent was different");
             return null;
+        }
+
+        /// <summary>Cancels an early request that was already taken off _earlyAsk and closes its connection when it lands.</summary>
+        private static void CloseEarlyAsk(EarlyAsk ask)
+        {
+            try { ask.Cts.Cancel(); } catch { }
+            _ = ask.Response.ContinueWith(t =>
+            {
+                if (t.Status == TaskStatus.RanToCompletion) t.Result?.Dispose();
+                else _ = t.Exception;
+                try { ask.Cts.Dispose(); } catch { }
+            }, TaskScheduler.Default);
         }
 
         private void DropEarlyAsk(string reason)

@@ -14,17 +14,34 @@ namespace InterviewCopilot
     /// </summary>
     internal static class MeetingAudio
     {
-        internal sealed record RenderDevice(string Id, string Name, bool IsDefault, bool MeetingActive, float MeetingPeak);
+        /// <param name="MeetingActive">a meeting app or a browser has an active sound session on the device</param>
+        /// <param name="AppActive">a dedicated meeting app (not a browser) has one</param>
+        internal sealed record RenderDevice(string Id, string Name, bool IsDefault, bool MeetingActive, float MeetingPeak, bool AppActive = false);
 
-        // Apps an interview is held in. Browsers count: Google Meet, Teams on the web and many hiring platforms run there.
+        // Apps an interview is held in.
         private static readonly string[] MeetingApps =
         {
             "zoom", "ms-teams", "teams", "msteams", "webex", "webexmta", "ciscowebexstart", "atmgr", "ciscocollabhost",
             "slack", "discord", "skype", "lync", "ringcentral", "bluejeans", "gotomeeting", "g2mcomm", "whatsapp", "telegram",
+        };
+
+        // Browsers count too (Google Meet, Teams on the web, hiring platforms), but below a meeting app: a browser plays
+        // anything, and with Zoom on a headset a video in a browser on the speakers kept the capture on the speakers
+        // (independent review, 2026-11-29).
+        private static readonly string[] Browsers =
+        {
             "chrome", "msedge", "msedgewebview2", "firefox", "brave", "opera", "vivaldi", "arc",
         };
 
-        internal static bool IsMeetingProcess(string? processName)
+        internal static bool IsMeetingProcess(string? processName) => IsMeetingApp(processName) || IsBrowser(processName);
+
+        internal static bool IsBrowser(string? processName)
+        {
+            string p = (processName ?? "").Trim();
+            return p.Length > 0 && Browsers.Any(b => p.Equals(b, StringComparison.OrdinalIgnoreCase));
+        }
+
+        internal static bool IsMeetingApp(string? processName)
         {
             if (string.IsNullOrWhiteSpace(processName)) return false;
             string p = processName.Trim();
@@ -62,7 +79,9 @@ namespace InterviewCopilot
         /// </summary>
         internal static string? ChooseLoopback(string currentId, IReadOnlyList<RenderDevice> devices)
         {
-            var meeting = devices.Where(d => d.MeetingActive).ToList();
+            // A meeting app outranks a browser: only when no meeting app plays anywhere do browser sessions count.
+            var meeting = devices.Where(d => d.AppActive).ToList();
+            if (meeting.Count == 0) meeting = devices.Where(d => d.MeetingActive).ToList();
             if (meeting.Count == 0) return null;
             if (meeting.Any(d => d.Id == currentId)) return currentId;
             var def = meeting.FirstOrDefault(d => d.IsDefault);

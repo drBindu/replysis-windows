@@ -3661,6 +3661,10 @@ async def _run_deepgram_loop(holder) -> str:
                         if waited > limit:
                             raise DeadConnection(f"nothing came back from Deepgram for {waited:.0f}s while audio was going out")
 
+                # This connection, for the dropped-turn marker below: Flux numbers turns from 0 again on every new
+                # connection, so a marker left from the last one would swallow a real turn with the same number.
+                conn_token = object()
+
                 async def receiver():
                     async for raw in ws:
                         rx["last"] = time.monotonic()
@@ -3702,13 +3706,20 @@ async def _run_deepgram_loop(holder) -> str:
                             # screen and the rest of that turn is ignored, so it can neither show nor be answered.
                             conf, conf_words = _turn_confidence(msg)
                             turn_id = msg.get("turn_index")
-                            if transcript.get("dropped_turn") is not None and turn_id == transcript.get("dropped_turn"):
-                                if event == "EndOfTurn":
-                                    transcript["dropped_turn"] = None
-                                    transcript["eager"] = False
-                                continue
                             turn_src = _turn_source(turnmap, msg.get("audio_window_start"), msg.get("audio_window_end"),
                                                     len(text.split())) if text else "unknown"
+                            dropped = transcript.get("dropped_turn")
+                            if dropped is not None and dropped[0] is conn_token and dropped[1] == turn_id:
+                                # The interviewer cutting in on unclear room speech joins the same Flux turn: once the
+                                # computer's sound is in it, it is the interviewer's and is never dropped (independent
+                                # review, 2026-11-29).
+                                if turn_src == "interviewer":
+                                    transcript["dropped_turn"] = None
+                                else:
+                                    if event == "EndOfTurn":
+                                        transcript["dropped_turn"] = None
+                                        transcript["eager"] = False
+                                    continue
                             if event == "EndOfTurn" and turn_src == "interviewer":
                                 transcript["interviewer_at"] = time.monotonic()
                             if event == "EndOfTurn" and conf is not None:
@@ -3720,7 +3731,7 @@ async def _run_deepgram_loop(holder) -> str:
                                 transcript["partial"] = ""
                                 transcript["carried"] = ""
                                 transcript["eager"] = False
-                                transcript["dropped_turn"] = None if (event == "EndOfTurn" or turn_id is None) else turn_id
+                                transcript["dropped_turn"] = None if (event == "EndOfTurn" or turn_id is None) else (conn_token, turn_id)
                                 _write_latest(transcript["confirmed"])
                                 print(f">>> TURN DROPPED: unclear speech near the microphone (confidence {conf:.2f}, {conf_words} words)", flush=True)
                                 continue

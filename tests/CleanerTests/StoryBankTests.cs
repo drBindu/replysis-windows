@@ -196,6 +196,46 @@ internal static class StoryBankTests
                 try { File.Delete(f); } catch { }
         }
 
+        // ── What a person does in the window: type a title and a story, Done; then delete it, Done ──────────────────
+        // Independent review, 2026-11-29: the typed title was never stored and a deletion was never saved. The earlier
+        // tests only opened and closed the window, so neither was caught.
+        string flowFile = Path.Combine(Path.GetTempPath(), $"replysis-stories-flow-{Guid.NewGuid():N}.json");
+        try
+        {
+            StoryBank.UseForTests(Array.Empty<Story>(), flowFile);
+            string? typed = OnSta(() =>
+            {
+                var w = new StoryBankWindow();
+                w.NewBtn.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                w.TitleBox.Text = "Kafka lag during the sale";
+                w.StoryTextBox.Text = "Lag grew to two hours. I changed the partition key and added an alert.";
+                w.Close();
+            });
+            var saved = StoryBank.Stories;
+            Check(typed == null && saved.Count == 1 && saved[0].Title == "Kafka lag during the sale",
+                  "a typed title is saved with its story", typed ?? $"{saved.Count} saved, title \"{(saved.Count > 0 ? saved[0].Title : "")}\"");
+
+            string? deleted = OnSta(() =>
+            {
+                var w = new StoryBankWindow();
+                // A story with text asks first; the test answers for the person by deleting through the same path.
+                w.StoryTextBox.Text = "";   // an empty story is removed without the question
+                w.DeleteBtn.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+                w.Close();
+            });
+            Check(deleted == null && StoryBank.Stories.Count == 0, "a deleted story stays deleted", deleted ?? $"{StoryBank.Stories.Count} left");
+
+            StoryBank.UseForTests(Array.Empty<Story>(), flowFile, loaded: false);
+            bool newAllowed = true;
+            OnSta(() => { var w = new StoryBankWindow(); newAllowed = w.NewBtn.IsEnabled; w.Close(); });
+            Check(!newAllowed, "nothing can be added while the saved stories are still loading");
+        }
+        finally
+        {
+            StoryBank.UseForTests(Array.Empty<Story>(), null);
+            try { File.Delete(flowFile); } catch { }
+        }
+
         // A picture of the window, for review without opening the app: REPLYSIS_STORY_PREVIEW=<png path>.
         string? preview = Environment.GetEnvironmentVariable("REPLYSIS_STORY_PREVIEW");
         if (!string.IsNullOrWhiteSpace(preview)) RenderPreview(stories, preview);

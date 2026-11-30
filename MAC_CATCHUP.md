@@ -4664,3 +4664,19 @@ not a continuation, and has not changed for 150 ms (AutoTurnRules.ShouldAskBefor
 early request used on 7 of 8, none wasted; end signal to first answer word median 499 ms (old way) -> 276 ms; in half
 the questions the first word appeared before the spoken question had finished playing. Mac: same rule once Mac has
 the hold-and-go calls.
+
+## 2026-11-29: fixes from an independent review of today's code (Windows app + engine, local, not released)
+
+- Stories window: the typed title was never stored (every story saved untitled) and a deletion was never saved; nothing
+  can be added while saved stories are still loading. Covered by a test that types, saves and deletes like a person.
+- Early ask: not made with fewer than 3 answers left (an unused one is charged until refunded, and could hold the last
+  answer), at most 5 a minute and 1 a second (server allows 12 answers a minute); a go that gets 404 is retried twice
+  150 ms apart (the go can overtake the early request on a slow line); an answer interrupted while saying go closes the
+  early connection (left open it would stream in full and be charged).
+- "Are you looking for?" is no longer finished: only what/who/which/where questions may end on a preposition.
+- Lead-ins: "Thank you for that." goes whole, "Yes or no," keeps its yes, "What is a for loop?" is a definition again.
+- Meeting audio: a meeting app outranks a browser (Zoom on a headset while a browser plays on the speakers), and the
+  audio objects checked every two seconds are released.
+- Engine: the dropped-turn marker is tied to its connection (Flux restarts turn numbers on reconnect, so a stale marker
+  could swallow a real turn), and a dropped turn that the interviewer's computer audio joins is no longer dropped.
+Mac: same rules where Mac has the same features.

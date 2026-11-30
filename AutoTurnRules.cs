@@ -81,6 +81,27 @@ namespace InterviewCopilot
         /// <summary>An early request older than this is not used: the conversation may have moved on.</summary>
         internal const int PrefetchMaxAgeMs = 2_000;
 
+        /// <summary>Answers that must remain before an early request is made (it is charged until refunded).</summary>
+        internal const int EarlyAskMinAnswersLeft = 3;
+        /// <summary>Early requests a minute, well under the server's 12 a minute for all answers together.</summary>
+        internal const int EarlyAsksPerMinute = 5;
+
+        /// <summary>
+        /// Whether an early request may go out now: enough answers left that an unused one cannot hold the last of them,
+        /// at most five a minute and one a second, so the real questions never meet the server's rate limit.
+        /// </summary>
+        internal static bool CanAskEarly(bool unlimited, int answersLeft, IEnumerable<DateTime> recentAsks, DateTime now)
+        {
+            if (!unlimited && answersLeft < EarlyAskMinAnswersLeft) return false;
+            int lastMinute = 0;
+            foreach (var t in recentAsks)
+            {
+                if (now - t < TimeSpan.FromSeconds(1)) return false;
+                if (now - t < TimeSpan.FromMinutes(1)) lastMinute++;
+            }
+            return lastMinute < EarlyAsksPerMinute;
+        }
+
         /// <summary>How long a finished-looking question must sit unchanged before it is asked ahead of the end signal.</summary>
         internal const int AskBeforeSignalStableMs = 150;
 

@@ -147,6 +147,19 @@ internal static class AutoQuestionTests
               N("I know that that design works, but why?").Contains("design works"), "ordinary sentences keep their words");
         Check(N("And, uh, what about Docker?").StartsWith("And", StringComparison.Ordinal),
             "a joining 'And' stays, for follow-up merging");
+        // Independent review, 2026-11-29: small damage from the lead-in list.
+        Check(N("Thank you for that. What is Docker?") == "What is Docker?", $"a whole thanks is dropped (got \"{N("Thank you for that. What is Docker?")}\")");
+        Check(N("Yes or no, are you open to relocation?").StartsWith("Yes or no", StringComparison.Ordinal),
+            $"'Yes or no' keeps its yes (got \"{N("Yes or no, are you open to relocation?")}\")");
+        Check(PromptBuilder.DefinitionTerm("What is a for loop?") == "for loop", "'What is a for loop?' is still a definition");
+        Check(PromptBuilder.DefinitionTerm("What is Kafka for?") == "", "'What is Kafka for?' asks its purpose");
+        Check(AutoTurnRules.CanAskEarly(false, 10, Array.Empty<DateTime>(), DateTime.UtcNow), "early asks are allowed with answers to spare");
+        Check(!AutoTurnRules.CanAskEarly(false, 2, Array.Empty<DateTime>(), DateTime.UtcNow), "not with the last two answers");
+        Check(AutoTurnRules.CanAskEarly(true, 0, Array.Empty<DateTime>(), DateTime.UtcNow), "an unlimited plan is never short");
+        var now0 = DateTime.UtcNow;
+        Check(!AutoTurnRules.CanAskEarly(false, 50, new[] { now0.AddSeconds(-50), now0.AddSeconds(-40), now0.AddSeconds(-30), now0.AddSeconds(-20), now0.AddSeconds(-10) }, now0),
+            "at most five early asks a minute, well under the server's twelve");
+        Check(!AutoTurnRules.CanAskEarly(false, 50, new[] { now0.AddMilliseconds(-400) }, now0), "and not two within a second");
 
         // Owner, 2026-11-29: at the start of a call the candidate's own "Can you hear me?" was answered as a question.
         foreach (string check in new[] { "Can you hear me?", "Hello, can you hear me now?", "Am I audible?", "Can you see my screen?",

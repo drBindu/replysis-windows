@@ -699,7 +699,11 @@ namespace InterviewCopilot
             {
                 prev = stripped;
                 stripped = Regex.Replace(stripped,
-                    @"^(?:so|now|okay|ok|alright|all right|um|uh|hmm|hm|well|right|yeah|yes|yep|basically|actually|i mean|" +
+                    // "Thank you for that." and "Yes or no," were cut to "For that." and "Or no," (independent review):
+                    // the whole thanks goes, and "yes" is kept when "or" follows it.
+                    @"^(?:thank you (?:so much |very much )?for (?:that|sharing that|explaining that|your answer|the answer)|" +
+                    @"thanks (?:so much |a lot )?for (?:that|sharing that|explaining that|your answer|the answer)|" +
+                    @"so|now|okay|ok|alright|all right|um|uh|hmm|hm|well|right|yeah|yes(?![\s,]+or\b)|yep|basically|actually|i mean|" +
                     @"sure|perfect|great|thank you|thanks|next question is|next question|the next one is|next one is|next one|" +
                     @"moving on|my next question is|the next question is|my first question is|my question is|the question is|" +
                     @"here'?s my question|here is my question|let me ask you this|let me ask you|i want to ask you|" +
@@ -1596,8 +1600,9 @@ namespace InterviewCopilot
             // technical format instead.
             // "What is Kafka used for?" asks what it is for, not what it is: taken as a definition, the term became
             // "Kafka used for" and the answer opened "Kafka used for is a way to..." (speed test, 2026-11-29).
+            // "for" and "like" only at the end ("What is it for?", "What is it like?"): "What is a for loop?" is a definition.
             if (Regex.IsMatch(m.Groups[1].Value,
-                    @"\b(and|or|how|why|where|when|which|that|you|your|between|versus|vs|differ|difference|differences|compared|pros|cons|advantages?|disadvantages?|used|for|like)\b|,",
+                    @"\b(and|or|how|why|where|when|which|that|you|your|between|versus|vs|differ|difference|differences|compared|pros|cons|advantages?|disadvantages?|used)\b|\b(?:for|like)\s*$|,",
                     RegexOptions.IgnoreCase))
                 return "";
             string term = Regex.Replace(m.Groups[1].Value.Trim(),

@@ -29,6 +29,16 @@ internal static class MeetingAudioTests
         Check(MeetingAudio.ChooseLoopback("speakers", new[] { D("speakers", true, false), D("a", false, true, 0.1f), D("b", false, true, 0.6f) }) == "b",
             "two other devices: the one the voice is on now");
 
+        // Independent review: Zoom on a headset while a browser plays anything on the default speakers.
+        Check(MeetingAudio.ChooseLoopback("speakers", new[] {
+                new MeetingAudio.RenderDevice("speakers", "speakers", true, true, 0.8f, AppActive: false),
+                new MeetingAudio.RenderDevice("headset", "headset", false, true, 0.1f, AppActive: true) }) == "headset",
+            "a meeting app outranks a browser playing on the default");
+        Check(MeetingAudio.ChooseLoopback("speakers", new[] {
+                new MeetingAudio.RenderDevice("speakers", "speakers", true, false, 0, false),
+                new MeetingAudio.RenderDevice("headset", "headset", false, true, 0.3f, AppActive: false) }) == "headset",
+            "with no meeting app, a browser meeting (Google Meet) on a headset is still followed");
+
         foreach (string app in new[] { "Zoom", "ms-teams", "Teams", "chrome", "msedge", "firefox", "webex", "slack", "discord" })
             Check(MeetingAudio.IsMeetingProcess(app), $"{app} counts as a meeting app");
         foreach (string app in new[] { "spotify", "vlc", "explorer", "", "InterviewCopilot" })

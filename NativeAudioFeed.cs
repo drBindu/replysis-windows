@@ -422,22 +422,33 @@ namespace InterviewCopilot
                 var states = new List<MeetingAudio.RenderDevice>();
                 foreach (MMDevice d in en.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
                 {
-                    bool meeting = false;
+                    bool meeting = false, app = false;
                     float peak = 0;
+                    // Released every pass: checked every two seconds, these COM objects otherwise waited for the garbage
+                    // collector with their session callbacks still registered (independent review, 2026-11-29).
                     try
                     {
-                        var sessions = d.AudioSessionManager.Sessions;
+                        var manager = d.AudioSessionManager;
+                        var sessions = manager.Sessions;
                         for (int i = 0; i < sessions.Count; i++)
                         {
                             var s = sessions[i];
-                            if (s.State != NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) continue;
-                            if (!MeetingAudio.IsMeetingProcess(MeetingAudio.ProcessName((int)s.GetProcessID))) continue;
-                            meeting = true;
-                            try { peak = Math.Max(peak, s.AudioMeterInformation.MasterPeakValue); } catch { }
+                            try
+                            {
+                                if (s.State != NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) continue;
+                                string proc = MeetingAudio.ProcessName((int)s.GetProcessID);
+                                if (!MeetingAudio.IsMeetingProcess(proc)) continue;
+                                meeting = true;
+                                if (MeetingAudio.IsMeetingApp(proc)) app = true;
+                                try { peak = Math.Max(peak, s.AudioMeterInformation.MasterPeakValue); } catch { }
+                            }
+                            finally { try { s.Dispose(); } catch { } }
                         }
+                        try { manager.Dispose(); } catch { }
                     }
                     catch { }
-                    states.Add(new MeetingAudio.RenderDevice(d.ID, d.FriendlyName ?? "", d.ID == defaultId, meeting, peak));
+                    states.Add(new MeetingAudio.RenderDevice(d.ID, d.FriendlyName ?? "", d.ID == defaultId, meeting, peak, app));
+                    try { d.Dispose(); } catch { }
                 }
 
                 string current = _deviceId ?? "";

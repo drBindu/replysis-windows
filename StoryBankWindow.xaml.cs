@@ -62,7 +62,6 @@ namespace InterviewCopilot
                 StoryBank.WhenLoaded.ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() =>
                 {
                     EmptyListText.Text = "No stories yet. Start with the project you are proudest of, then a time something went wrong.";
-                    ImportBtn.IsEnabled = true;
                     Fill();
                 })), TaskScheduler.Default);
             }
@@ -89,7 +88,9 @@ namespace InterviewCopilot
             Editor.Opacity = Current != null ? 1 : 0.45;
             int written = _rows.Count(r => !string.IsNullOrWhiteSpace(r.Text));
             CountText.Text = written == 1 ? "1 story" : $"{written} stories";
-            NewBtn.IsEnabled = _rows.Count < StoryBank.MaxStories;
+            // Nothing can be added until the saved stories are in: a story typed while they load was cleared by Fill.
+            NewBtn.IsEnabled = StoryBank.IsLoaded && _rows.Count < StoryBank.MaxStories;
+            ImportBtn.IsEnabled = StoryBank.IsLoaded;
 
             _loading = true;
             TitleBox.Text = Current?.Title ?? "";
@@ -112,6 +113,8 @@ namespace InterviewCopilot
             UpdateHints();
             if (_loading || Current == null) return;
             _dirty = true;
+            // Both fields: the title was never stored, so every story was saved untitled (independent review, 2026-11-29).
+            Current.Title = TitleBox.Text;
             Current.Text = StoryTextBox.Text;
             int written = _rows.Count(r => !string.IsNullOrWhiteSpace(r.Text));
             CountText.Text = written == 1 ? "1 story" : $"{written} stories";
@@ -137,6 +140,7 @@ namespace InterviewCopilot
                 return;
             int i = _rows.IndexOf(row);
             _rows.Remove(row);
+            _dirty = true;   // a deletion is a change: without this it was never saved (independent review, 2026-11-29)
             if (_rows.Count > 0) StoryList.SelectedIndex = Math.Min(i, _rows.Count - 1);
             Refresh();
         }
