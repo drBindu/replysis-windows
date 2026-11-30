@@ -5209,3 +5209,10 @@ branch): one paragraph, 50 to 80 words, the work and responsibility the candidat
 fits, at most one tool and only if it is the point, no buzzwords, never "our" / "we" about the current employer. Also
 "What are your short-term and long-term goals?" was Technical: the personal question rule now allows hyphenated words.
 Live, 3 runs: 61 to 74 words, 0 to 2 tools (was 3 to 4), no buzzwords, no current employer "our". 6 tests. Mac: same.
+
+## 2026-11-30 (round 51): checks only, nothing to port
+
+Visible text scanned again for dashes and middle dots after tonight's changes: the same 7 strings as round 26, all logs
+or prompt text. Speed of judging one heard update (DetectType plus AutoTurnRules.IsLikelyCompleteQuestion) after the
+Hinglish, follow-up and coding rules added tonight: 0.66 ms on the dev laptop, against 240 ms between updates; a test
+now guards it under 5 ms. Mac: nothing to change.

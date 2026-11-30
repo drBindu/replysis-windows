@@ -150,6 +150,21 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 51 (overnight): the classifier and Auto's question check run on every heard update, so they must stay cheap.
+        {
+            string[] heard = { "What is the difference between a process and a thread?", "Java mein polymorphism kya hai", "Okay so tell me about yourself",
+                               "Sahi hai. Ek time batao jab aapne deadline miss ki", "Can you optimize that?", "We use Kafka for most of our pipelines.",
+                               "How would you design a URL shortener", "Any example" };
+            PromptBuilder.ClearHistory();
+            foreach (var h in heard) { PromptBuilder.DetectType(h); AutoTurnRules.IsLikelyCompleteQuestion(h); }   // warm up
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 200; i++) foreach (var h in heard) { PromptBuilder.DetectType(h); AutoTurnRules.IsLikelyCompleteQuestion(h); }
+            double perCall = sw.Elapsed.TotalMilliseconds / (200.0 * heard.Length);
+            Console.WriteLine($"TIMING  type + Auto check: {perCall:F3} ms per heard update");
+            // Measured 0.66 ms on the dev laptop (round 51); updates arrive every 240 ms. The guard is for a regex that goes wrong.
+            Check(perCall < 5, $"judging one heard update takes {perCall:F3} ms, nothing next to the 240 ms between updates");
+        }
+
         // Round 50 (overnight), live model, 9 career goal answers: 3 or 4 tools named in most, "high-throughput" in 5, and "our
         // services" about the current employer in 2. They get their own format.
         foreach (string g in new[] { "Where do you see yourself in five years?", "What are your career goals?", "What are your long term goals?",
