@@ -41,6 +41,19 @@ internal static class InstantResponseTests
         Check(!AutoTurnRules.ShouldAskEarly(true, false, true, AutoTurnRules.SpeechFinalConfirmMs, false),
             "nor once the wait is over: it is being sent the normal way");
 
+        // Overnight round 5: asked as soon as a plainly finished question settles, before the end signal.
+        var after = (int n) => TimeSpan.FromMilliseconds(n);
+        Check(AutoTurnRules.ShouldAskBeforeSignal(true, false, "What is Kafka used for?", after(200)),
+            "a question with a question mark, settled for 200 ms, is asked before the end signal");
+        Check(!AutoTurnRules.ShouldAskBeforeSignal(true, false, "What is Kafka used for?", after(60)),
+            "not while the words may still be changing");
+        Check(!AutoTurnRules.ShouldAskBeforeSignal(true, false, "Tell me about yourself.", after(400)),
+            "not without a question mark: a statement may go on");
+        Check(!AutoTurnRules.ShouldAskBeforeSignal(true, true, "And the time complexity?", after(400)),
+            "not a continuation");
+        Check(!AutoTurnRules.ShouldAskBeforeSignal(false, false, "What is Kafka used for?", after(400)),
+            "not a question that does not look finished");
+
         // ── When Auto sends a question that plainly ended ────────────────────────────
         long t0 = DateTime.UtcNow.Ticks;
         DateTime started = new DateTime(t0 - 10 * TimeSpan.TicksPerSecond, DateTimeKind.Utc);

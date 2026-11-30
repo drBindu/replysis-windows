@@ -4654,3 +4654,13 @@ while the meeting plays there; else the default if it plays there; else the loud
 meeting has been gone 20 seconds, so a browser call that drops its stream between sentences does not cause restarts.
 After the fix the same test heard all 4 questions. Mac: macOS routes per app too; if Mac captures only the default
 output, the same gap exists.
+
+## 2026-11-29 (overnight round 5): Auto asks as soon as a finished question settles, not only at the end signal
+
+The real-audio test showed asking at the speech service's early end signal was used on only 2 of 8 questions: the
+signal often lands after the app's own short wait is already over. Since the server holds an early answer until go
+(free if the speaker carries on), Auto now also asks when the question has a question mark after a question opening, is
+not a continuation, and has not changed for 150 ms (AutoTurnRules.ShouldAskBeforeSignal). Same 8 spoken questions:
+early request used on 7 of 8, none wasted; end signal to first answer word median 499 ms (old way) -> 276 ms; in half
+the questions the first word appeared before the spoken question had finished playing. Mac: same rule once Mac has
+the hold-and-go calls.

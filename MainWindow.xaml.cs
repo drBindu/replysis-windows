@@ -3907,6 +3907,20 @@ namespace InterviewCopilot
             DateTime lastPartial = partialTicks > 0 ? new DateTime(partialTicks, DateTimeKind.Utc) : DateTime.MinValue;
             bool speechFinalEnded = AutoTurnRules.SpeechFinalIsLatest(
                 Interlocked.Read(ref _lastSpeechFinalUtcTicks), partialTicks, finalTicks, _autoListeningStartedUtc);
+
+            // Asked before the speech service's end signal (overnight round 5, 2026-11-29): a question that plainly ended
+            // ("?" after a question opening) and has not changed for a moment is asked now. The real-audio test showed the
+            // signal often lands after the app's own wait is already over, so asking at it saved nothing on 6 of 8
+            // questions. The server holds an early answer until go, so a question that carries on costs nothing.
+            string settledCore = StripTrailingJoiningWord(candidateQuestion);
+            if (AutoTurnRules.ShouldAskBeforeSignal(ending == TurnEnding.Finished, isContinuation, settledCore,
+                    now - _autoTranscriptChangedUtc) &&
+                question.Length >= AutoTurnMinimumChars &&
+                now - _autoListeningStartedUtc >= TimeSpan.FromMilliseconds(AutoTurnMinimumSpeechMs) &&
+                IsLikelyCompleteAutomaticQuestion(settledCore) &&
+                PromptBuilder.StartsLikeAQuestion(LastSentence(settledCore)))
+                MaybeAskEarly(transcript);
+
             if (!AutoTurnRules.RecognitionSettled(
                     now, _autoTranscriptChangedUtc, lastPartial, lastFinal,
                     _autoListeningStartedUtc, providerConfirmedEnd))
@@ -6328,7 +6342,7 @@ namespace InterviewCopilot
                 try
                 {
                     HttpResponseMessage response = await early.Response;
-                    DebugWindow.Log("AI", $"Used the request asked {early.Clock.ElapsedMilliseconds}ms ago at the first end signal (go: HTTP {go}).");
+                    DebugWindow.Log("AI", $"Used the request asked {early.Clock.ElapsedMilliseconds}ms earlier (go: HTTP {go}).");
                     return response;
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
@@ -6421,7 +6435,7 @@ namespace InterviewCopilot
                 _earlyAsk = ask;
                 // The early request has the warm connection; the go-ahead needs another, opened now rather than then.
                 _ = WarmBackendAsync();
-                DebugWindow.Log("PREFETCH", "Asked early, at the first end signal; used only if the question sent is the same.");
+                DebugWindow.Log("PREFETCH", "Asked early; used only if the question sent is the same.");
             }
             catch (Exception ex) { DebugWindow.Log("PREFETCH", $"Could not ask early: {ex.Message}"); }
         }

@@ -81,6 +81,20 @@ namespace InterviewCopilot
         /// <summary>An early request older than this is not used: the conversation may have moved on.</summary>
         internal const int PrefetchMaxAgeMs = 2_000;
 
+        /// <summary>How long a finished-looking question must sit unchanged before it is asked ahead of the end signal.</summary>
+        internal const int AskBeforeSignalStableMs = 150;
+
+        /// <summary>
+        /// A question that plainly ended, with a question mark, unchanged for a moment, and not the tail of the previous
+        /// question: asked before the speech service says the speaker stopped. Held by the server until go, so a speaker
+        /// who carries on costs nothing; Flux updates every 0.24 s, so 150 ms unchanged is the earliest honest "settled".
+        /// </summary>
+        internal static bool ShouldAskBeforeSignal(bool finished, bool isContinuation, string question, TimeSpan unchangedFor) =>
+            finished && !isContinuation &&
+            (question ?? "").TrimEnd().EndsWith('?') &&
+            unchangedFor >= TimeSpan.FromMilliseconds(AskBeforeSignalStableMs) &&
+            unchangedFor < TimeSpan.FromMilliseconds(PrefetchMaxAgeMs);
+
         internal static bool ShouldAskEarly(bool quickPath, bool isContinuation, bool speechFinalEnded,
                                             int requiredSilenceMs, bool waitStillRunning) =>
             quickPath && !isContinuation && speechFinalEnded && waitStillRunning &&
