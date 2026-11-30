@@ -6792,6 +6792,10 @@ namespace InterviewCopilot
             // Both paths now share one implementation so neither can drift.
             ans = ScreenAnalyzer.TransformProseOnly(ans, prose =>
             {
+                // List lines get the bullet the prompt asks for. The live model began 480 of 525 MORE TO SAY lines with
+                // "- " and 21 with "* " (round 14, 2026-11-30), and both windows showed a column of dashes, which reads
+                // as machine-made. Done before the emphasis rule, which would otherwise eat a leading asterisk.
+                prose = Regex.Replace(prose, @"^([ \t]*)[-*+][ \t]+(?=\S)", "$1• ", RegexOptions.Multiline);
                 // One shared implementation, not a second copy of the rule. The
                 // copy that used to live here was not even the same rule - it
                 // stripped one to three asterisks where the screen path stripped

@@ -4834,3 +4834,12 @@ format answers current pay in one sentence with [your number] unless the facts g
 is [your degree]", "I graduated from [your college]", "I started at my current company in [year]", "My current CTC is
 [your number]" (2 of 2), expected CTC unchanged; with a full resume the real degree, college, year and employer are used.
 Mac: same three changes.
+
+## 2026-11-30 (round 14): MORE TO SAY lines show bullets, never dashes
+
+Checked first: the fill-in gaps added tonight ("[your number]", "[your degree]") show as written in both windows (plain
+text, nothing treats brackets as links). Then, across all 40 live-model runs from tonight, 480 of 525 MORE TO SAY lines
+began "- " and 21 "* ", whatever the prompt said ("never a hyphen and never an asterisk"); both windows showed them as
+written, a column of dashes the owner reads as machine-made. MainWindow.CleanAiOutput now turns a list line's leading
+"-", "*" or "+" into "• " in prose only (TransformProseOnly), before the emphasis rule. Code keeps its own dashes and
+asterisks; a minus or a hyphen inside a sentence is untouched (tests in HumanVoiceTests). Mac: the same in its cleaner.

@@ -56,6 +56,16 @@ internal static class HumanVoiceTests
         outp = MainWindow.CleanAiOutput("Each call checks the bucket; if a token is free it goes through.");
         Check(outp == "Each call checks the bucket. If a token is free it goes through.",
             "a semicolon becomes a full stop, easier to read aloud", outp);
+        // Round 14: 480 of 525 MORE TO SAY lines from the live model tonight began "- " and 21 "* ", whatever the prompt
+        // said; both windows showed them as written, a column of dashes the owner reads as machine-made.
+        outp = MainWindow.CleanAiOutput("Kafka keeps order per partition.\n\nMORE TO SAY\n- trade-off with parallelism\n* hot keys\n+ consumer rebalancing");
+        Check(outp.EndsWith("MORE TO SAY\n• trade-off with parallelism\n• hot keys\n• consumer rebalancing"),
+            "list lines show the bullet, never a dash or an asterisk", outp);
+        outp = MainWindow.CleanAiOutput("Here is the loop.\n```python\nfor x in items:\n    - x\n* y\n```\nMORE TO SAY\n- edge cases");
+        Check(outp.Contains("    - x\n* y") && outp.EndsWith("• edge cases"), "code keeps its own dashes and asterisks", outp);
+        outp = MainWindow.CleanAiOutput("It returned -1 when empty, a well-known pattern.");
+        Check(outp == "It returned -1 when empty, a well-known pattern.", "a minus or a hyphen inside a sentence is untouched", outp);
+
         outp = MainWindow.CleanAiOutput("Use a queue, e.g. Kafka, for that.");
         Check(outp == "Use a queue, for example Kafka, for that.", "e.g. is said as 'for example'", outp);
         outp = MainWindow.CleanAiOutput("Here it is:\n```python\nfor i in range(3): print(i); x = 1\n```");
