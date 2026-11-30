@@ -1014,6 +1014,11 @@ namespace InterviewCopilot
             @"\b(?:system|code|codebase|product|process|architecture|app|application|service|team|company|pipeline|design|project)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        /// <summary>A question about the candidate's own project, role or responsibilities (round 12).</summary>
+        internal static bool IsOwnWorkQuestion(string question) =>
+            Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
+            (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase);
+
         internal static QuestionType DetectType(string q)
         {
             string t = q.ToLower().Trim();
@@ -1108,7 +1113,9 @@ namespace InterviewCopilot
             // or "Can you please describe", and every one came back thin. The
             // request is classified by what is asked for, without the polite prefix.
             var politeRequest = Regex.Match(t,
-                @"^(?:so |and |okay |ok |now |alright )?(?:can|could|would|will) (?:you|u) (?:please )?(?=(?:tell|walk|describe|explain|talk|share|give|go over|go through|elaborate|expand|read|list|summari[sz]e|brief|take me|help me understand)\b)");
+                // "Can you just walk me through your resume" (round 12): "just" broke the match and it became a yes/no
+                // question answered in a sentence or two.
+                @"^(?:so |and |okay |ok |now |alright )?(?:can|could|would|will) (?:you|u) (?:(?:please|just|kindly|quickly|briefly|once) )*(?=(?:tell|walk|describe|explain|talk|share|give|go over|go through|elaborate|expand|read|list|summari[sz]e|brief|take me|help me understand)\b)");
             if (politeRequest.Success)
             {
                 string rest = t[politeRequest.Length..];
@@ -1143,8 +1150,10 @@ namespace InterviewCopilot
                 t.Contains("hybrid") || t.Contains("on-site") || t.Contains("onsite"))
                 return QuestionType.YesNo;
 
+            // "How much experience you have in Spring Boot?" was a salary question for its "how much" (round 12).
             if (t.Contains("salary") || t.Contains("compensation") ||
-                t.Contains("pay expectation") || t.Contains("how much") ||
+                t.Contains("pay expectation") ||
+                (t.Contains("how much") && !Regex.IsMatch(t, @"\bhow much (?:\w+ ){0,2}(?:experience|exp|exposure|time|years?|work|knowledge|hands-on|data|traffic|load|memory|code|testing)\b")) ||
                 t.Contains("rate expectation") || t.Contains("package") || t.Contains("ctc"))
                 return QuestionType.Salary;
 
@@ -1171,7 +1180,9 @@ namespace InterviewCopilot
 
             if (t.Contains("tell me about yourself") || t.Contains("walk me through") ||
                 t.Contains("introduce yourself") || t.Contains("tell us about you") ||
-                (t.Contains("background") && t.Contains("yourself")))
+                (t.Contains("background") && t.Contains("yourself")) ||
+                // "Tell about yourself", "Tell me something about yourself", "Brief about yourself" (round 12).
+                Regex.IsMatch(t, @"\b(?:tell|brief|describe|talk|say|share)\b[^?.]{0,25}\babout yourself\b"))
                 return QuestionType.Intro;
 
             if (t.Contains("tell me a time") || t.Contains("tell me about a time") ||
@@ -1219,6 +1230,12 @@ namespace InterviewCopilot
                 t.Contains("which framework") || t.Contains("what framework") ||
                 t.Contains("which database") || t.Contains("which cloud"))
                 return QuestionType.Preference;
+
+            // The candidate's own project or role: "Explain the architecture of your project", "What are your roles and
+            // responsibilities", "the flow of your project". The technical format explains a concept and forbids
+            // describing one's own setup, the opposite of what is asked (round 12). These are answered from the facts.
+            if (IsOwnWorkQuestion(t))
+                return QuestionType.General;
 
             if (t.Contains("what is") || t.Contains("explain") ||
                 t.Contains("how does") || t.Contains("describe how") ||
@@ -1679,6 +1696,9 @@ namespace InterviewCopilot
                     @"\b(and|or|how|why|where|when|which|that|you|your|between|versus|vs|differ|difference|differences|compared|pros|cons|advantages?|disadvantages?|used)\b|\b(?:for|like)\s*$|,",
                     RegexOptions.IgnoreCase))
                 return "";
+            // "What is the use of the static keyword?" asks what it is for, like "used for" above (round 12).
+            if (Regex.IsMatch(m.Groups[1].Value.Trim(), @"^(?:the\s+)?(?:use|uses|purpose|need|importance|significance|role)\s+(?:of|for)\b", RegexOptions.IgnoreCase))
+                return "";
             // "And what are the trade-offs?" asks about what was just said, not for a definition: taken as one, the
             // answer opened "Trade-offs is that..." and ran 104 words (live model, 2026-11-30). Also the benefits,
             // drawbacks, alternatives, risks, limitations and challenges, with or without "of X" after them.
@@ -1689,6 +1709,8 @@ namespace InterviewCopilot
                 return "";
             string term = Regex.Replace(m.Groups[1].Value.Trim(),
                 @"\s+(?:exactly|actually|again|then|really|about)$", "", RegexOptions.IgnoreCase);
+            // "What is meant by polymorphism?", "What is the meaning of encapsulation?" define the word after it (round 12).
+            term = Regex.Replace(term, @"^(?:(?:the\s+)?meaning\s+of|meant\s+by|(?:the\s+)?definition\s+of)\s+(?:an?\s+|the\s+)?", "", RegexOptions.IgnoreCase);
             return term.Length > 60 ? term[..60].Trim() : term;
         }
 
@@ -1948,7 +1970,10 @@ namespace InterviewCopilot
 
                 case QuestionType.Intro:
                     return "2 SHORT spoken paragraphs, about 30 seconds total. " +
-                           "Start with who you are now, give one relevant resume-backed example, then one brief line connecting the earlier background. " +
+                           // "One brief line connecting the earlier background" invented an earlier job for a resume with one
+                           // ("Before that I focused on similar Java-based payment logic", round 12).
+                           "Start with who you are now, give one relevant resume-backed example, then one brief line on earlier background " +
+                           "only if the facts give one: never invent an earlier job, employer or role. " +
                            "Only explain why this company if the interviewer asked. Do not list the whole resume or force filler words like 'yeah', 'so', or 'honestly'.";
 
                 case QuestionType.Technical:
@@ -2094,6 +2119,13 @@ namespace InterviewCopilot
                            "number, incident or result.";
 
                 default:
+                    // "Explain the architecture of your project" named AWS IAM, Parameter Store and shared DTOs for a resume
+                    // with none of them; "walk me through your resume" invented an earlier job (live model, round 12).
+                    if (IsOwnWorkQuestion(question))
+                        return "1-2 short spoken paragraphs, 60 to 100 words, about the candidate's own project or role, told from " +
+                               "the verified facts only. Name only the tools, services and kinds of work the facts name: no other " +
+                               "tool, cloud service, protocol, library or earlier job. Where the facts are silent, stay general " +
+                               "rather than filling it in; where a figure belongs, write [your number].";
                     return "This is a general question, use your judgment. Read what the interviewer is ACTUALLY " +
                            "asking and answer it directly, the way a sharp human would. Match length to the question: " +
                            "a quick or factual one gets 1-2 sentences; a deep or open one gets 1-2 short paragraphs with real substance. " +

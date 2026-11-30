@@ -142,7 +142,9 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
         // Exploration aid: REPLYSIS_DUMP_NORMALIZE=1 prints how real phrasings are cleaned before they are sent.
         if (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_NORMALIZE") == "1")
         {
-            foreach (string raw in new[] {
+            // REPLYSIS_DUMP_NORMALIZE_QUESTIONS="a|b|c" checks these phrasings instead of the built-in list.
+            string? ownList = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_NORMALIZE_QUESTIONS");
+            foreach (string raw in !string.IsNullOrWhiteSpace(ownList) ? ownList.Split('|') : new[] {
                 "So, um, what is Kafka?", "Okay so tell me about yourself.", "Uh what's the difference between REST and GraphQL?",
                 "Right. Next question. How do you scale a database?", "Well, why should we hire you?",
                 "Now, can you explain closures in JavaScript?", "And, uh, what about Docker?", "Alright alright, so what's your notice period?",

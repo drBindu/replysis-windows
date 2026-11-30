@@ -40,6 +40,21 @@ internal static class InterviewTurnTests
         Check(T("What area of the system would you improve first?") != PromptBuilder.QuestionType.Weakness, "improving a system is not about the candidate");
         Check(T("How would you improve the deployment process?") != PromptBuilder.QuestionType.Weakness, "improving a process is not either");
 
+        // Indian English interview phrasings (most customers), round 12: five were sent to the wrong kind of answer.
+        Check(T("How much experience you have in Spring Boot?") != PromptBuilder.QuestionType.Salary, "'how much experience' is not a salary question");
+        Check(T("How much is your expected salary?") == PromptBuilder.QuestionType.Salary, "'how much is your expected salary' still is");
+        Check(T("Can you just walk me through your resume.") == PromptBuilder.QuestionType.Intro, "'Can you just walk me through your resume' is the introduction, not yes/no");
+        Check(T("Could you quickly walk me through your profile?") != PromptBuilder.QuestionType.YesNo, "'Could you quickly walk me through...' is a request");
+        Check(T("Tell about yourself.") == PromptBuilder.QuestionType.Intro, "'Tell about yourself' is the introduction");
+        Check(T("Tell me something about yourself.") == PromptBuilder.QuestionType.Intro, "'Tell me something about yourself' too");
+        foreach (string own in new[] { "Explain the architecture of your project.", "What are your roles and responsibilities in your current project?",
+                                       "Can you explain me the flow of your project?", "What is your role in the team?" })
+            Check(T(own) != PromptBuilder.QuestionType.Technical, $"'{own}' is about their own work, not a concept to explain");
+        Check(T("Explain the architecture of Kafka.") == PromptBuilder.QuestionType.Technical, "'architecture of Kafka' is still technical");
+        Check(PromptBuilder.DefinitionTerm("What is meant by polymorphism?") == "polymorphism", "'What is meant by polymorphism?' defines polymorphism");
+        Check(PromptBuilder.DefinitionTerm("What is the meaning of encapsulation?") == "encapsulation", "'the meaning of encapsulation' defines encapsulation");
+        Check(PromptBuilder.DefinitionTerm("What is the use of static keyword in Java?").Length == 0, "'the use of X' asks what it is for, like 'used for'");
+
         // "And what are the trade-offs?" asks about what was just said; it was defined like a term ("Trade-offs is that...",
         // 104 words, live model 2026-11-30).
         foreach (string ask in new[] { "And what are the trade-offs?", "What are the pros and cons?", "What were the challenges?",

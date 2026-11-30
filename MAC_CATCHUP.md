@@ -4804,3 +4804,18 @@ work beyond the facts; DefinitionTerm refuses trade-offs, benefits, drawbacks, d
 limitations, challenges, pitfalls (with or without "of X"). After: team "[your number] engineers", project length
 "[your number] months", "we chose Kafka", follow-ups 52 to 88 words, trade-offs 67 words; the standard eight questions
 unchanged. Tests: 9 follow-up phrasings are not terms; "What is Kafka?" still is. Mac: same three changes.
+
+## 2026-11-30 (round 12): Indian English interview phrasings reach the right kind of answer
+
+Startup was checked first (real app, real log): window, engine and speech online within 1.5 s, no errors; the bundled
+engine's source id matches the committed engine. Then 20 common Indian English phrasings through the classifier; five went
+to the wrong kind of answer. "How much experience you have in Spring Boot?" was a SALARY question (its "how much");
+"Can you just walk me through your resume." was yes/no ("just" broke the polite-request match); "Tell about yourself"
+was not the introduction; "Explain the architecture of your project", "roles and responsibilities", "the flow of your
+project" were Technical, whose format explains a concept and forbids describing one's own setup; "What is meant by
+polymorphism?" and "the use of static keyword" became the terms "meant by polymorphism" and "use of static keyword".
+Fixes in PromptBuilder.DetectType and DefinitionTerm, plus IsOwnWorkQuestion with its own format (60 to 100 words from
+the facts only: no other tool, cloud service, protocol or earlier job; the live model had named AWS IAM and Parameter
+Store). The Intro format's "one line connecting the earlier background" now applies only when the facts give one.
+Live model after: experience 36 words from the resume, resume walk-through 73, roles 74, architecture 71 to 81 with only
+resume tools, polymorphism defined as polymorphism. Mac: same classifier and format changes.
