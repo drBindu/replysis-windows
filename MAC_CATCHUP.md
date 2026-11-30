@@ -5146,3 +5146,13 @@ that is a false statement a background check catches, and it gives away the nego
 (what they want next, not their current pay): ..." and the current pay format says never give the expected pay as current
 pay, otherwise [your number]. Live, twice: current CTC, current salary and "how much are you making right now" all say
 [your number] (10 of 10); expected CTC and salary expectations say 18 LPA. 1 test. Mac: same.
+
+## 2026-11-30 (round 44): a short line about the interviewer's own team is context, not a question
+
+"Our team handles the payments platform and we are migrating from a monolith to microservices this year." is 17 words,
+one short of DetectType's explanation rule (18), so it was a General question; after Space the live model answered "We've
+done that before" and invented a migration with feature flags. A turn that opens with "our team / product / platform /
+stack / company ..." or "we use / have / build / are migrating ..." (after so / okay), with no question mark, nothing
+addressed to the candidate and no question word, is now ContextStatement. Team background followed by a question stays
+the question. Live: "That sounds like a big shift...", "Sounds like a solid stack for streaming data. I've worked with
+Kafka a lot in our order and payment services." Sweeps 57/60, 60/60, 40/40. 2 tests. Mac: same.

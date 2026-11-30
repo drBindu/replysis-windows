@@ -150,6 +150,18 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 44 (overnight): "Our team handles the payments platform and we are migrating from a monolith to microservices
+        // this year." is 17 words, one short of the explanation rule, so it was a question; after Space the live model said
+        // "We've done that before" and invented a migration with feature flags. Short team background is context too.
+        Check(T("Our team handles the payments platform and we are migrating from a monolith to microservices this year.") == PromptBuilder.QuestionType.ContextStatement &&
+              T("We use Kafka and Spark for most of our data pipelines.") == PromptBuilder.QuestionType.ContextStatement &&
+              T("Okay, our product is a B2B SaaS tool for logistics companies.") == PromptBuilder.QuestionType.ContextStatement,
+            "a short line about the interviewer's own team or product is context, not a question");
+        Check(T("Our team uses Kafka heavily, how would you handle consumer lag") != PromptBuilder.QuestionType.ContextStatement &&
+              T("We use microservices here. What do you know about service discovery?") != PromptBuilder.QuestionType.ContextStatement &&
+              T("Our stack is Java and Kafka, can you walk me through your experience with them") != PromptBuilder.QuestionType.ContextStatement,
+            "but team background followed by a question is still the question");
+
         // Round 38: a spoken acknowledgement in front ("Theek hai.", "Sahi hai.") hid the story shapes, which must open the sentence.
         Check(T("Sahi hai. Ek time batao jab aapne deadline miss ki") == PromptBuilder.QuestionType.Behavioral &&
               T("Theek hai. Koi conflict situation batao") == PromptBuilder.QuestionType.Behavioral,

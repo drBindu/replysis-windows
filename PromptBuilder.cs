@@ -1412,6 +1412,15 @@ namespace InterviewCopilot
             if (!hasQuestionMark && !startsLikeQuestionOrCommand && !addressesCandidate && explainsSomething &&
                 Regex.Matches(t, @"[\p{L}\p{N}']+").Count >= 18)
                 return QuestionType.ContextStatement;
+            // Round 44: a shorter line about the interviewer's own team or product ("Our team handles the payments platform
+            // and we are migrating to microservices this year", 17 words) was a question, and after Space the answer
+            // invented a migration the candidate had led. Nothing in it asks or speaks to the candidate.
+            if (!hasQuestionMark && !addressesCandidate &&
+                Regex.IsMatch(t, @"^(?:(?:so|okay|ok|alright|right|well)[,\s]+)*(?:our (?:team|product|platform|stack|project|department|group|org|" +
+                                 @"organi[sz]ation|clients?|customers?|company|business|tech stack)|we (?:use|have|build|are building|are migrating|" +
+                                 @"are moving|work|mostly|currently|recently|also|handle|run|ship|sell|serve|just))\b") &&
+                !Regex.IsMatch(t, @"\b(?:how|what|why|which|when|where|who|can|could|would|will|do|does|did|tell|describe|explain|walk)\b(?![-'])"))
+                return QuestionType.ContextStatement;
 
             if ((t.Contains("what") || t.Contains("tell me")) &&
                 (t.Contains("my name") || t.Contains("what i do") || t.Contains("what do i do") ||
