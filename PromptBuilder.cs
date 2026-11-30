@@ -2111,8 +2111,13 @@ namespace InterviewCopilot
                 case QuestionType.Situational:
                     // "P1: A real past situation" had the model write one: a schema dispute at
                     // UHG with a versioned topic and an adapter service, none of it in the facts.
-                    return "One short spoken paragraph, about 25-35 seconds. Say concretely what you actually do, in a few plain steps, and why it works, " +
-                           "the way an experienced engineer would. Give a past example only if one is in the verified facts; " +
+                    // Round 17 (2026-11-30), live model: "How do you handle pressure?" was answered about traffic spikes,
+                    // Kafka buffering and CloudWatch alerts (CloudWatch not in the resume): pressure on the system, not
+                    // on the person.
+                    return "One short spoken paragraph, 60 to 90 words, about 25-35 seconds. Say concretely what you actually do, in a few plain steps, and why it works, " +
+                           "the way an experienced engineer would. When the question is about pressure, stress, deadlines, criticism, " +
+                           "a teammate or a manager, answer about how you work and behave, not about the software or its load. " +
+                           "Give a past example only if one is in the verified facts; " +
                            "otherwise stay with your approach and never invent an incident, teammate, project or outcome.";
 
                 case QuestionType.ContextStatement:

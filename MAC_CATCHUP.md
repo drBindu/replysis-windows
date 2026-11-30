@@ -4868,3 +4868,12 @@ explain binary search?", "tech stack", "Have you implemented..." stay spoken (16
 with the code block (never "Sure", "Certainly" or "Here's"), always 2 to 4 sentences after it, and a query or rows in a
 table mean SQL unless another language is named (a query had come back in Java). After: 8 of 8 open with code, 22 to 50
 words of explanation; 5 of 5 query requests in SQL. Mac: same classifier and format changes.
+
+## 2026-11-30 (round 17): "How do you handle pressure?" is about the person, not the system
+
+Live model, six situational questions. "How do you handle pressure?" was answered about traffic spikes, Kafka buffering
+and CloudWatch alerts (CloudWatch not in the resume): pressure on the software, not on the person. The Situational
+format now says 60 to 90 words and, for pressure, stress, deadlines, criticism, a teammate or a manager, answer about
+how you work and behave, not about the software or its load. After: pressure and stress answers lead with breaking work
+down, ranking by impact and keeping the team updated, no invented tools; "a teammate not contributing" now goes to a
+one-on-one, then the lead or manager (it had said to raise it in stand-up). Mac: same wording.
