@@ -109,6 +109,17 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                 "Tell me about a time you disagreed with a colleague.", out string facts);
             Check(block.Contains("holiday freeze") && facts.Contains("holiday freeze"), "a behavioural question carries the matching story");
             Check(!block.Contains("Kafka"), "and not an unrelated one");
+            // Round 47 (overnight): a Hinglish story request searched with its Hindi words.
+            foreach (var (hq, want) in new[] { ("Koi conflict situation batao jo aapne handle kiya.", "holiday freeze"),
+                                               ("Sahi hai. Ek time batao jab aapne colleague se disagree kiya.", "holiday freeze"),
+                                               ("Apni sabse badi galti ke baare mein batao.", "checkout page was down"),
+                                               ("Kafka mein consumer lag ka koi experience batao.", "Lag grew to two hours") })
+            {
+                string hb = PromptBuilder.BuildStoryBlock(PromptBuilder.DetectType(hq), hq, out _);
+                Check(hb.Contains(want), $"a Hinglish story request finds the same story: \"{Short(hq)}\"", hb.Length == 0 ? "no story" : Short(hb[90..]));
+            }
+            Check(PromptBuilder.BuildStoryBlock(PromptBuilder.DetectType("Java mein polymorphism kya hai?"), "Java mein polymorphism kya hai?", out _).Length == 0,
+                "a Hinglish definition question still carries no story");
             string none = PromptBuilder.BuildStoryBlock(PromptBuilder.DetectType("What is your expected salary?"), "What is your expected salary?", out _);
             Check(none.Length == 0, "a salary question carries no story");
             string m1 = JsonSerializer.Serialize(PromptBuilder.BuildMessages("Backend engineer.", "What is your biggest mistake?", true));

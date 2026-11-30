@@ -5175,3 +5175,15 @@ project" not complete when recognition dropped the question mark, so they waited
 does not match them either). The round 45 follow-up shapes, now PromptBuilder.IsShortFollowUp, count as questions when
 they have two words or more and do not open with "For example" (our own answers say it, and in Practice the candidate
 reads them aloud). A lone "Why" or "How" with no mark still waits. 13 tests. Mac: same.
+
+## 2026-11-30 (round 47): Hinglish story requests find the candidate's own stories
+
+PromptBuilder.BuildStoryBlock searched the story bank with the words as said. With the story test set, 3 of 4 Hinglish
+story requests found no story ("Koi conflict situation batao jo aapne handle kiya", "Ek time batao jab aapne colleague se
+disagree kiya", "Apni sabse badi galti ke baare mein batao"), so the answer was invented while the candidate's own story
+sat unused. New PromptBuilder.StoryQuery searches with the English question a Hinglish one asks (HinglishForType) and a
+short list of story words in English (galti = mistake, sabse badi = biggest, jhagda = conflict, mushkil = difficult,
+chunauti = challenge, naakami = failure, kamyabi = achievement, sikhaya = mentored ...), then with the words as said if
+that finds nothing. English questions are searched exactly as before. 4 of 4 now find the same story as the English
+question; a Hinglish definition question still carries none. Live with the resume as stories: the Hinglish conflict
+request tells the resume's real platform team disagreement, as the English one does. 5 tests. Mac: same.

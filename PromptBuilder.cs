@@ -2763,6 +2763,26 @@ namespace InterviewCopilot
         /// The one or two stories from the candidate's story bank that fit this question, ready to sit above it. Empty for
         /// questions a story cannot help (logistics, salary, coding, small talk) and when nothing fits well enough.
         /// </summary>
+        /// <summary>The words a story search should use: the English question a Hinglish one asks, its story words in English.</summary>
+        internal static string StoryQuery(string question)
+        {
+            string q = question ?? "";
+            if (!HinglishMarker.IsMatch(q)) return q;
+            string english = HinglishForType(q);
+            foreach (var (hindi, word) in HinglishStoryWords)
+                english = Regex.Replace(english, $@"\b{hindi}\b", word, RegexOptions.IgnoreCase);
+            return english;
+        }
+
+        private static readonly (string Hindi, string English)[] HinglishStoryWords =
+        {
+            ("sabse (?:badi|bada|bade)", "biggest"), ("sabse (?:mushkil|kathin)", "hardest"), ("galti(?:yan|yaan)?", "mistake"),
+            ("bhool", "mistake"), ("mushkil", "difficult"), ("kathin", "difficult"), ("chunauti", "challenge"),
+            ("jhag(?:da|ra)", "conflict"), ("bah(?:as|es)", "argument"), ("behes", "argument"), ("naakami|asafalta|nakami", "failure"),
+            ("kamyabi|safalta|uplabdhi", "achievement"), ("(?:seekha|sikha)", "learned"), ("sikhaya", "mentored"), ("madad", "help"),
+            ("dabav|dabaav", "pressure"), ("faisla", "decision"), ("naya", "new"),
+        };
+
         internal static string BuildStoryBlock(QuestionType qType, string question, out string storyFacts)
         {
             storyFacts = "";
@@ -2771,7 +2791,14 @@ namespace InterviewCopilot
                               QuestionType.General or QuestionType.FollowUp))
                 return "";
             IReadOnlyList<StoryHit> hits;
-            try { hits = StoryBank.Search(question); }
+            try
+            {
+                // A Hinglish request is searched as the English question it asks (round 47): with its Hindi words, 3 of 4
+                // found no story, and the answer was invented while the candidate's own story sat unused.
+                string query = StoryQuery(question);
+                hits = StoryBank.Search(query);
+                if (hits.Count == 0 && query != question) hits = StoryBank.Search(question);
+            }
             catch { return ""; }
             if (hits.Count == 0) return "";
 
