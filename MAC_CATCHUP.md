@@ -4921,3 +4921,15 @@ PromptBuilder.WorkAuthorizationReminder decides in code: a status from Settings 
 is used; with neither, "My work authorization is [your work status]" and no visa or sponsorship claim. The examples no
 longer name a visa ("Yes, I am open to relocating"; "what a visa or work permit allows"). After: 6 of 6 "[your work
 status]"; with "F-1 STEM OPT until 2027" in the resume, the answer says exactly that. Mac: same decision and wording.
+
+## 2026-11-30 (round 22): screening answers follow the setup panel, relocation included
+
+Live model with the setup panel filled (expected 14 to 16 LPA, one offer at 13 LPA, Hyderabad or remote, full time,
+60 days notice): expected CTC, offers, location, work type and notice period were all said exactly; current CTC (not
+given) was "[your number]". One contradiction: "Are you open to relocating to Pune?" got "Yes, I'm open to relocating to
+Pune", against the candidate's own "Hyderabad or remote"; the relocation format asked for "Yes/No + openness". Now
+PromptBuilder.RelocationReminder answers from the stated location: a place in it is yes, a place outside it is never a
+plain yes ("I'm looking for Hyderabad or remote, and I'm open to discussing it for the right role", 2 of 2). The system
+prompt's "nothing to add" example is now "My notice period is [your notice period]" (a copied example cannot be false).
+"Is your notice period negotiable?" may only answer from what was entered, else "check with my current employer"; it
+still adds "I can be flexible" 1 time in 2. Mac: same.

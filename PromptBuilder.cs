@@ -957,8 +957,10 @@ namespace InterviewCopilot
             {
                 string said = string.Join(", and ", known);
                 said = char.ToUpperInvariant(said[0]) + said[1..] + ".";
+                // "Is your notice period negotiable?" added "but I can be flexible if needed" to a plain "60 days" (round 22).
                 return $"1 short sentence spoken by the candidate, built on this: \"{said}\" Smooth the wording so it sounds natural, " +
-                       "but never change, round or add to what it says.";
+                       "but never change, round or add to what it says. Asked whether it can be shortened, negotiated or bought out, " +
+                       "answer only from what it says; if it does not say, say you can check that with your current employer.";
             }
             return "1 short, natural sentence. The candidate has not said their notice period or start date, so never state one, " +
                    "not even a common one: say \"My notice period is [your notice period]\" and that you are happy to agree a start date.";
@@ -1004,6 +1006,20 @@ namespace InterviewCopilot
             uint h = 2166136261;
             foreach (char c in (text ?? "").Trim()) { h ^= c; h *= 16777619; }
             return (int)(h % (uint)Math.Max(1, count));
+        }
+
+        /// <summary>
+        /// A relocation answer. With "Hyderabad or remote" on the setup panel, "Are you open to relocating to Pune?" got "Yes,
+        /// I'm open to relocating to Pune" (round 22, 2026-11-30): the format asked for a yes and the candidate's own
+        /// preference lost. With a location given, the answer comes from it.
+        /// </summary>
+        internal static string RelocationReminder(string workLocation)
+        {
+            if (string.IsNullOrWhiteSpace(workLocation))
+                return "1 short sentence. Casual opener + Yes/No + openness.";
+            return $"1 short sentence from the candidate's own location preference: \"{Truncate(workLocation.Trim(), 60)}\". " +
+                   "If the place asked about is in it, say yes. If it is not, never say yes: say what you are looking for and that " +
+                   "you are open to discussing it for the right role.";
         }
 
         /// <summary>
@@ -1661,7 +1677,8 @@ namespace InterviewCopilot
             sb.AppendLine("  Skip MORE TO SAY entirely for greetings, small talk, yes/no logistics,");
             sb.AppendLine("  interviewer explanations, candidate questions, closing turns, and anything");
             sb.AppendLine("  already answered in one sentence. There is nothing to add");
-            sb.AppendLine("  to \"Yes, I am open to relocating\", and offering some makes it look padded.");
+            // An example here is copied into answers (round 20 and 21), so it is one that cannot be false: a gap to fill.
+            sb.AppendLine("  to \"My notice period is [your notice period]\", and offering some makes it look padded.");
             sb.AppendLine();
             sb.AppendLine("  The bullets are the one place bullets are allowed. The spoken answer");
             sb.AppendLine("  above them is still flowing sentences, never a list.");
@@ -1994,7 +2011,7 @@ namespace InterviewCopilot
                     if (IsWorkAuthorizationQuestion(q))
                         return WorkAuthorizationReminder(WorkAuth, resumeFacts);
                     if (q.Contains("relocat"))
-                        return "1 short sentence. Casual opener + Yes/No + openness.";
+                        return RelocationReminder(WorkLocation);
                     if (q.Contains("background") || q.Contains("drug"))
                         return "1 short sentence. Confident yes, no fluff.";
                     return "1-2 short sentences. Direct answer + one detail.";

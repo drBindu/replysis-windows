@@ -182,6 +182,24 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
             string notice = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_NOTICE") ?? "";
             string noticeBefore = PromptBuilder.NoticePeriod;
             if (notice.Length > 0) PromptBuilder.NoticePeriod = notice;
+            // REPLYSIS_DUMP_STYLE_PREFS="PayExpectation=12 LPA;OffersInHand=...": as if filled in on the setup panel.
+            var prefsBefore = (PromptBuilder.WorkType, PromptBuilder.WorkAuth, PromptBuilder.Availability, PromptBuilder.WorkLocation,
+                               PromptBuilder.PayExpectation, PromptBuilder.OffersInHand);
+            foreach (string pair in (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_PREFS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int eq = pair.IndexOf('=');
+                if (eq <= 0) continue;
+                string key = pair[..eq].Trim(), value = pair[(eq + 1)..].Trim();
+                switch (key)
+                {
+                    case "WorkType": PromptBuilder.WorkType = value; break;
+                    case "WorkAuth": PromptBuilder.WorkAuth = value; break;
+                    case "Availability": PromptBuilder.Availability = value; break;
+                    case "WorkLocation": PromptBuilder.WorkLocation = value; break;
+                    case "PayExpectation": PromptBuilder.PayExpectation = value; break;
+                    case "OffersInHand": PromptBuilder.OffersInHand = value; break;
+                }
+            }
             // REPLYSIS_DUMP_STYLE_HISTORY="question=>answer||question=>answer": earlier turns, for follow-up questions.
             PromptBuilder.ClearHistory();
             foreach (string turn in (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_HISTORY") ?? "").Split("||", StringSplitOptions.RemoveEmptyEntries))
@@ -198,6 +216,8 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                 File.WriteAllText(Path.Combine(styleDump, $"style{++n}.json"),
                     JsonSerializer.Serialize(new { question = q, messages = PromptBuilder.BuildMessages(resume, q, true) }));
             PromptBuilder.NoticePeriod = noticeBefore;
+            (PromptBuilder.WorkType, PromptBuilder.WorkAuth, PromptBuilder.Availability, PromptBuilder.WorkLocation,
+             PromptBuilder.PayExpectation, PromptBuilder.OffersInHand) = prefsBefore;
         }
 
         // ── Import: a document becomes stories at its blank lines, a short line above text is its title ─────────────

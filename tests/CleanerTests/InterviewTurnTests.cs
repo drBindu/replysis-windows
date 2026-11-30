@@ -80,6 +80,11 @@ internal static class InterviewTurnTests
         Check(T("What is your visa status?") == PromptBuilder.QuestionType.YesNo && T("Do you need visa sponsorship?") == PromptBuilder.QuestionType.YesNo,
             "visa questions get that rule");
 
+        // Round 22: "Hyderabad or remote" on the setup panel, yet "open to relocating to Pune?" got a plain yes.
+        string reloc = PromptBuilder.RelocationReminder("Hyderabad or remote");
+        Check(reloc.Contains("\"Hyderabad or remote\"") && reloc.Contains("never say yes"), "a relocation answer follows the candidate's own location");
+        Check(PromptBuilder.RelocationReminder("") == "1 short sentence. Casual opener + Yes/No + openness.", "with no location given it is as before");
+
         // Round 13: a date question is not a story.
         Check(T("When did you join your current company?") != PromptBuilder.QuestionType.Behavioral, "'When did you join...' asks for a date, not a story");
         Check(T("When did you graduate?") != PromptBuilder.QuestionType.Behavioral, "'When did you graduate?' too");
