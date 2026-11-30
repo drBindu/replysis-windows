@@ -1342,7 +1342,10 @@ namespace InterviewCopilot
             sb.AppendLine("For technical questions, give the direct answer first, then how it works in plain words, then one example or one trade-off, not both.");
             sb.AppendLine("If asked to write, implement, or show code, output complete runnable code immediately. Never only describe the code, never refuse, and never claim you are not a programmer.");
             sb.AppendLine("When a coding request is vague, make one sensible interview-style assumption, use the requested or most recently discussed language, and provide a compact working example.");
-            sb.AppendLine("Never invent employers, tools, dates, percentages, metrics, or achievements.");
+            // Overnight round 3 (2026-11-29): with only the per-type rule, "Tell me about a challenging project" (not classed
+            // behavioural) still came back "I led the redesign", and a deadline answer invented "within a week".
+            sb.AppendLine("Never invent employers, tools, dates, durations, deadlines, team sizes, percentages, metrics, or achievements.");
+            sb.AppendLine("Never say you led, managed or headed a team or project, or give yourself a title such as lead, unless the facts say so.");
             sb.AppendLine("Never state immigration, visa, tax or legal facts, such as what STEM OPT, H-1B or an EAD allows, beyond what the candidate's own profile says. Confirm status only; do not explain the rules.");
             sb.AppendLine("Be specific and credible. Do not cut off a useful explanation, but never pad the answer with generic filler.");
             sb.AppendLine("Do not turn an answer into a tour of the resume. Use one relevant example, and name at most two tools unless the interviewer specifically asks for the stack.");
@@ -1926,9 +1929,17 @@ namespace InterviewCopilot
                            "Never refuse, never ask the interviewer to repeat a vague request, and never say you are not a programmer or expert.";
 
                 case QuestionType.Behavioral:
+                    // Overnight round 3 (2026-11-29), measured on the live model with no story saved: all eight experience
+                    // answers invented specifics a single follow-up would expose: "I was the technical lead" for a
+                    // candidate whose facts say no such thing, "a release window of two weeks", "dozens of payment flows",
+                    // "reduced the number of bugs during the first week". Naming those kinds is what stops it; the story
+                    // bank (BuildStoryBlock) replaces this with the candidate's own account when one fits.
                     return "2 SHORT spoken paragraphs, about 30-40 seconds, 90 to 120 words. NOT textbook STAR. " +
                            "Set the scene briefly, spend most of the answer on what YOU did, then give the outcome. " +
-                           "Use a real number only if it appears in the verified facts. Never invent stats.";
+                           "Build the example from the roles and work in the verified facts, and keep it general where they are silent: " +
+                           "no invented durations, counts, team sizes, deadlines, events or measured results. Never say you led, were leading, " +
+                           "managed or headed anything, and never a title such as lead or manager, unless the facts say so. " +
+                           "Where a figure belongs, write [your number]. Never invent stats.";
 
                 case QuestionType.Weakness:
                     return "2-3 SHORT paragraphs. Real weakness, no humble-brags. " +
@@ -1937,7 +1948,9 @@ namespace InterviewCopilot
                 case QuestionType.WhyRole:
                     if (Regex.IsMatch(q, @"strength|why should we hire|what makes you|good fit|why you\b"))
                         return "1-2 short spoken paragraphs, about 25-35 seconds. Name two real strengths that show in the verified facts, " +
-                               "each with one concrete proof from those facts. Never invent a number, project, or fact about the company.";
+                               "each with one concrete proof from those facts. Never invent a number, project, or fact about the company: " +
+                               "no throughput, scale, traffic or user figures (\"thousands of transactions per second\" was invented, " +
+                               "overnight round 3); write [your number] where one belongs.";
                     // A test with no company details given produced "your team is building
                     // end-to-end AI pipelines" and "you've invested in Kubernetes": facts about
                     // a company the model knew nothing about, read aloud to that company.

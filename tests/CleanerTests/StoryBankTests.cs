@@ -148,7 +148,8 @@ internal static class StoryBankTests
             Directory.CreateDirectory(styleDump);
             string resume = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices at an e-commerce company.";
             int n = 0;
-            foreach (string q in new[] { "What is the difference between a process and a thread?", "Can you explain how a hash map works?",
+            string? custom = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_QUESTIONS");
+            foreach (string q in !string.IsNullOrWhiteSpace(custom) ? custom.Split('|') : new[] { "What is the difference between a process and a thread?", "Can you explain how a hash map works?",
                                          "Tell me about a time you disagreed with a colleague.", "How do you handle a production incident?",
                                          "What is your biggest strength as an engineer?", "Why do you want to work at our company?",
                                          "How would you design a URL shortener?", "What is Kafka used for?" })

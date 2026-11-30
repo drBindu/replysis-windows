@@ -4630,3 +4630,14 @@ definition voice. Now hesitation sounds (uh, um, uhm, erm) go wherever they are,
 and the lead-in list covers yeah/yes/hmm/basically/actually/I mean/sure/perfect/great/thanks/my question is/the question
 is/here's my question/let me ask you this/quick question, with "Next," and "Like," only when followed by a comma. "And"
 still stays for follow-up merging. Mac: same list and the same two clean-ups.
+
+## 2026-11-29 (overnight round 3): experience answers stop inventing titles, durations and figures
+
+Measured on the live model with no saved story, 8 experience questions: answers claimed "I was the technical lead" and
+"I led the redesign" for a candidate whose facts say no such thing, and invented "a release window of two weeks", "dozens
+of payment flows", "within a week", "reduced the number of bugs during the first week" and "thousands of transactions
+per second". Now the shared rules say never invent durations, deadlines or team sizes, and never claim to have led,
+managed or headed anything or a title like lead unless the facts say so; the behavioural format says build the example
+from the facts' roles and keep it general where they are silent, with [your number] for a figure; the strengths format
+bans throughput or scale figures. After: no leadership claims and no exact invented figures in the same questions; a
+vague "a few weeks" can still appear. Technical answers unchanged. Mac: same wording.
