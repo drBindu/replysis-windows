@@ -4977,3 +4977,17 @@ your joining date?" and "How early can you join?" were not Availability at all. 
 ("when / how soon / how early ... join", "join by / on / from / within / immediately", "joining date") and never takes a
 "why" question. After: "Why do you want to join us?" 2 of 2 without the notice line; the timing questions say "My notice
 period is 60 days" (3 of 3). Mac: same rule.
+
+## 2026-11-30 (round 29): a 60 question classification sweep; no invented hobbies or company facts
+
+60 common interview questions with the type each should get (list kept in replysis-realtest/answer-checks/type-expect.txt;
+REPLYSIS_DUMP_TYPE_EXPECT prints only the mismatches): 15 were misrouted, now 3 (the design questions, left on the general
+format on purpose). Fixed in PromptBuilder.DetectType: questions about the person ("What is your management style?",
+"What are your hobbies?", "How do you prioritize your work?") are no longer Technical; "What do you know about our company?"
+is WhyRole; story requests ("Tell me about a challenging project you worked on", "Describe a time you failed", "a conflict
+with your manager", "greatest achievement", "most proud of") are Behavioral; "Give me a brief introduction" is Intro;
+"Find the second largest element in an array" is Coding. Live check then found two inventions: "What are your hobbies?"
+got "hiking and photography ... home automation", and with no company details "What do you know about our company?" got
+"you focus on building reliable payment and order services at scale", the resume projected onto the company. Now, with
+no hobbies in the resume: "Outside work, I enjoy [your hobbies]" (3 of 3); with no company details: "From what I have
+read, [one thing you know about the company]" written exactly, never filled (4 of 4). 22 tests. Mac: same.

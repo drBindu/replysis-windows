@@ -94,6 +94,28 @@ internal static class InterviewTurnTests
             Check(T(when) == PromptBuilder.QuestionType.Availability || T(when) == PromptBuilder.QuestionType.YesNo, $"'{when}' is about the start date");
         Check(T("When can you join?") == PromptBuilder.QuestionType.Availability, "'When can you join?' gets the notice period rule");
 
+        // Round 29: a sweep of 60 common questions; questions about the person went to the concept-explaining format.
+        foreach (string personal in new[] { "What is your greatest achievement?", "What are you most proud of?", "What is your management style?",
+                                            "What are your hobbies?", "What do you know about our company?", "How do you prioritize your work?",
+                                            "How do you keep your skills up to date?" })
+            Check(T(personal) != PromptBuilder.QuestionType.Technical, $"'{personal}' is about the person, not a concept");
+        foreach (string story in new[] { "Tell me about a challenging project you worked on.", "Describe a time you failed.",
+                                         "Tell me about a conflict with your manager.", "What is your greatest achievement?" })
+            Check(T(story) == PromptBuilder.QuestionType.Behavioral, $"'{story}' asks for a story");
+        Check(T("Give me a brief introduction.") == PromptBuilder.QuestionType.Intro, "'Give me a brief introduction' is the introduction");
+        Check(T("Find the second largest element in an array.") == PromptBuilder.QuestionType.Coding, "'Find the second largest element in an array' is coding");
+        foreach (string concept in new[] { "What is REST?", "How does HashMap work internally in Java?", "What is the time complexity of quicksort?",
+                                           "How do you debug a memory leak?" })
+            Check(T(concept) == PromptBuilder.QuestionType.Technical, $"'{concept}' stays technical");
+        // And the two new answers that invented facts: hobbies, and a company the app knows nothing about.
+        PromptBuilder.SetContext("", "", "");
+        string know = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What do you know about our company?", true));
+        Check(know.Contains("[one thing you know about the company]"), "with no company details, 'what do you know about us' leaves a gap");
+        string hobbies = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What are your hobbies?", true));
+        Check(hobbies.Contains("[your hobbies]"), "with no hobbies in the resume, the answer leaves a gap");
+        string hobbiesGiven = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Hobbies: chess and cycling.", "What are your hobbies?", true));
+        Check(!hobbiesGiven.Contains("[your hobbies]"), "hobbies in the resume are used");
+
         // Round 13: a date question is not a story.
         Check(T("When did you join your current company?") != PromptBuilder.QuestionType.Behavioral, "'When did you join...' asks for a date, not a story");
         Check(T("When did you graduate?") != PromptBuilder.QuestionType.Behavioral, "'When did you graduate?' too");

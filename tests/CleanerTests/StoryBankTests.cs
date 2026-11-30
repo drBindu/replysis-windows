@@ -139,6 +139,24 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
             try { File.Delete(file); } catch { }
         }
 
+        // Exploration aid: REPLYSIS_DUMP_TYPE_EXPECT="question=>Type|question=>Type" prints only the ones classed otherwise.
+        string? expectList = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_TYPE_EXPECT");
+        if (!string.IsNullOrWhiteSpace(expectList))
+        {
+            int wrong = 0, total = 0;
+            foreach (string pair in expectList.Split('|', StringSplitOptions.RemoveEmptyEntries))
+            {
+                int arrow = pair.LastIndexOf("=>", StringComparison.Ordinal);
+                if (arrow <= 0) continue;
+                string q = pair[..arrow].Trim(), want = pair[(arrow + 2)..].Trim();
+                PromptBuilder.ClearHistory();
+                string got = PromptBuilder.DetectType(PromptBuilder.NormalizeInterviewerQuestion(q)).ToString();
+                total++;
+                if (!want.Split('/').Contains(got)) { wrong++; Console.WriteLine($"TYPE  {q,-60} want {want,-22} got {got}"); }
+            }
+            Console.WriteLine($"TYPE  {wrong} of {total} classed otherwise");
+        }
+
         // Exploration aid: REPLYSIS_DUMP_AUTO_QUESTIONS="a|b" prints how Auto mode judges each phrasing as heard.
         string? autoList = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_AUTO_QUESTIONS");
         if (!string.IsNullOrWhiteSpace(autoList))

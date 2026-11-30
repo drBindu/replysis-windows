@@ -1120,6 +1120,18 @@ namespace InterviewCopilot
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>A question about the candidate's own project, role or responsibilities (round 12).</summary>
+        private static readonly Regex StoryRequest = new(
+            @"\b(?:describe|tell me about|talk about|share|walk me through) (?:a|an|one|the) (?:time|situation|occasion|instance|moment|" +
+            @"(?:challenging|difficult|tough|hard|stressful|complex|failed) (?:project|situation|task|problem|bug|decision|time|period)|" +
+            @"conflict|disagreement|failure|mistake|setback)\b|\bdescribe a time\b|" +
+            @"\b(?:greatest|biggest|proudest|best) (?:achievement|accomplishment)\b|\bwhat are (?:you|u) (?:most )?proud of\b",
+            RegexOptions.Compiled);
+
+        private static readonly Regex PersonalQuestion = new(
+            @"^what (?:is|are) your (?:\w+ ){0,2}(?:style|hobbies|hobby|interests|passions?|goals?|values|motivations?|routine)\b|" +
+            @"^how do (?:you|u) (?:prioriti[sz]e|keep (?:your skills|yourself|up)|stay (?:up to date|current|updated|motivated|organi[sz]ed)|" +
+            @"learn new|manage your time|balance|unwind|relax)\b", RegexOptions.Compiled);
+
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
             (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase);
@@ -1291,7 +1303,8 @@ namespace InterviewCopilot
                 t.Contains("introduce yourself") || t.Contains("tell us about you") ||
                 (t.Contains("background") && t.Contains("yourself")) ||
                 // "Tell about yourself", "Tell me something about yourself", "Brief about yourself" (round 12).
-                Regex.IsMatch(t, @"\b(?:tell|brief|describe|talk|say|share)\b[^?.]{0,25}\babout yourself\b"))
+                Regex.IsMatch(t, @"\b(?:tell|brief|describe|talk|say|share)\b[^?.]{0,25}\babout yourself\b") ||
+                Regex.IsMatch(t, @"\b(?:give|start with|begin with)\b[^?.]{0,20}\b(?:brief |quick |short |small )?introduction\b|\byour introduction\b"))
                 return QuestionType.Intro;
 
             // "When did you join your current company?" asks for a date, not a story: as Behavioral it came back 94
@@ -1300,7 +1313,10 @@ namespace InterviewCopilot
             if (t.Contains("tell me a time") || t.Contains("tell me about a time") ||
                 t.Contains("give me an example") || t.Contains("describe a situation") ||
                 t.Contains("walk me through a time") || t.Contains("share an example") ||
-                t.Contains("have you ever faced") || (t.Contains("when did you") && !asksWhenFact))
+                t.Contains("have you ever faced") || (t.Contains("when did you") && !asksWhenFact) ||
+                // Round 29: "Tell me about a challenging project you worked on", "Describe a time you failed", "Tell me about
+                // a conflict with your manager" and "What is your greatest achievement?" were general or technical.
+                StoryRequest.IsMatch(t))
                 return QuestionType.Behavioral;
 
             if (t.Contains("weakness") || t.Contains("weaknesses") ||
@@ -1349,6 +1365,13 @@ namespace InterviewCopilot
             if (IsOwnWorkQuestion(t))
                 return QuestionType.General;
 
+            // Questions about the person, not a concept: "What is your management style?", "What are your hobbies?", "How do
+            // you prioritize your work?", "What do you know about our company?" went to the technical format (round 29).
+            if (Regex.IsMatch(t, @"\bwhat do (?:you|u) know about (?:us|our|the company|this company|the role|our company)\b"))
+                return QuestionType.WhyRole;
+            if (PersonalQuestion.IsMatch(t))
+                return Regex.IsMatch(t, @"^how\b") ? QuestionType.Situational : QuestionType.General;
+
             if (t.Contains("what is") || t.Contains("explain") ||
                 t.Contains("how does") || t.Contains("describe how") ||
                 t.Contains("what are") || t.Contains("difference between") ||
@@ -1385,13 +1408,15 @@ namespace InterviewCopilot
 
         private static readonly Regex CodingRequestOpening = new(
             @"^(?:(?:so|and|okay|ok|now|alright|next|right)\W+)*(?:(?:can|could|would|will) (?:you|u) (?:(?:please|just|quickly|kindly|now) )*)?" +
-            @"(?:write|implement|code|program|solve|reverse|sort|build|create)\b(?! (?:about|down)\b)", RegexOptions.Compiled);
+            @"(?:write|implement|code|program|solve|reverse|sort|build|create|find|count|merge|remove|detect|print|calculate|convert)\b(?! (?:about|down)\b)", RegexOptions.Compiled);
 
         private static readonly Regex KnownCodingProblem = new(
             @"\b(?:two sum|three sum|binary search|fizz ?buzz|linked list|palindrome|fibonacci|factorial|anagram|prime|" +
             @"(?:bubble|merge|quick|insertion|selection|heap) ?sort|stack|queue|heap|binary tree|bst|trie|graph|bfs|dfs|" +
             @"lru cache|hash ?map|parenthes[ei]s|matrix|sliding window|two pointers|leetcode|kadane|knapsack|n ?queens|" +
-            @"max(?:imum)? subarray|longest (?:substring|common|increasing))\b", RegexOptions.Compiled);
+            @"max(?:imum)? subarray|longest (?:substring|common|increasing)|" +
+            @"(?:largest|smallest|missing|duplicate|maximum|minimum|first non.repeating) (?:element|number|value|character)s?|" +
+            @"(?:in|of|from) (?:an|the|a given|a sorted|two) (?:array|string|list|matrix)s?)\b", RegexOptions.Compiled);
 
         // =====================================================================
         // DRILL-DOWN DETECTION
@@ -2206,6 +2231,15 @@ namespace InterviewCopilot
                     return WeaknessReminder(resumeFacts);
 
                 case QuestionType.WhyRole:
+                    // Round 29: with no company details, "What do you know about our company?" got "you focus on building
+                    // reliable payment and order services at scale ... you value clean APIs": the candidate's own resume
+                    // projected onto a company the app knows nothing about.
+                    if (Regex.IsMatch(q, @"\bwhat do (?:you|u) know about\b") && string.IsNullOrWhiteSpace(CompanyName) && string.IsNullOrWhiteSpace(JobDesc))
+                        return "2-3 short sentences. Nothing about this company is known here, so never state anything about it, its " +
+                               "products, customers, stack, values or plans. Say \"From what I have read, [one thing you know about the company]\" " +
+                               "with that gap written exactly as it is, brackets included: the candidate fills it in. Never fill it yourself, and " +
+                               "never guess the company's business from the candidate's own resume. Then one sentence on what draws you to this " +
+                               "kind of work, from the verified facts.";
                     if (Regex.IsMatch(q, @"strength|why should we hire|what makes you|good fit|why you\b"))
                         return "1-2 short spoken paragraphs, about 25-35 seconds. Name two real strengths that show in the verified facts, " +
                                "each with one concrete proof from those facts. Never invent a number, project, or fact about the company: " +
@@ -2270,6 +2304,12 @@ namespace InterviewCopilot
                 default:
                     // "Explain the architecture of your project" named AWS IAM, Parameter Store and shared DTOs for a resume
                     // with none of them; "walk me through your resume" invented an earlier job (live model, round 12).
+                    // Round 29: "What are your hobbies?" got "hiking and photography ... home automation projects", none of it
+                    // given. Hobbies are facts about the person.
+                    if (Regex.IsMatch(q, @"\b(?:hobbies|hobby|interests outside|free time|spare time|outside (?:of )?work|for fun)\b") &&
+                        !Regex.IsMatch(resumeFacts ?? "", @"(?i)\b(?:hobbies|hobby|interests|activities|volunteer|sports?|music|reading|travel)\b"))
+                        return "1-2 short sentences. The candidate's hobbies are not in the facts, so never name one: say \"Outside work, I " +
+                               "enjoy [your hobbies]\" and, if you like, one plain line on why it helps you switch off.";
                     if (IsOwnWorkQuestion(question))
                         return "1-2 short spoken paragraphs, 60 to 100 words, about the candidate's own project or role, told from " +
                                "the verified facts only. Name only the tools, services and kinds of work the facts name: no other " +
