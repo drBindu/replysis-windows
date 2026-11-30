@@ -114,6 +114,35 @@ internal static class ClosingTurnTests
                                         "Let me share my screen, then walk me through this function." })
             Check(!PromptBuilder.TryGetHoldResponse(real, out _), $"'{real}' still goes to the model");
 
+        // Round 25: one canned line answered every pleasantry, so "Nice to meet you." got "Doing really well, thanks! Excited
+        // to be here and learn more about the role.", and every greeting got "Hey, great to be here, really looking forward
+        // to this conversation!". The first words of every interview, read aloud.
+        (string said, string expect)[] pleasantries =
+        {
+            ("Hi, how are you?", "I'm doing well, thank you. How are you?"),
+            ("How's it going?", "I'm doing well, thank you. How are you?"),
+            ("Nice to meet you.", "Nice to meet you too."),
+            ("Pleasure to meet you.", "Nice to meet you too."),
+            ("Thanks for coming.", "Thank you for having me."),
+            ("Good to see you.", "Good to see you too."),
+            ("How was your day?", "It's been good, thank you. How about yours?"),
+            ("Hope you're doing well.", "I am, thank you. I hope you are too."),
+            ("Good morning.", "Good morning, thank you for having me."),
+            ("Good evening!", "Good evening, thank you for having me."),
+            ("Hello.", "Hi, thank you for having me."),
+        };
+        foreach (var (said, expect) in pleasantries)
+        {
+            string got = PromptBuilder.IsGreeting(said) ? PromptBuilder.GetGreetingResponse(said) : PromptBuilder.GetSmallTalkResponse(said);
+            Check(got == expect, $"'{said}' gets '{expect}' (got '{got}')");
+        }
+        foreach (var (said, _) in pleasantries)
+        {
+            string got = PromptBuilder.IsGreeting(said) ? PromptBuilder.GetGreetingResponse(said) : PromptBuilder.GetSmallTalkResponse(said);
+            Check(!got.Contains('!') && !got.Contains("excited", StringComparison.OrdinalIgnoreCase) && !got.StartsWith("Hey"),
+                $"'{said}' reply is calm: no exclamation, no 'excited', no 'Hey'");
+        }
+
         string angle = "What other angle would you take to reduce the latency here?";
         Check(!PromptBuilder.IsCandidateQuestionInvitation(angle),
             "technical 'other angle' question is not a closing turn");

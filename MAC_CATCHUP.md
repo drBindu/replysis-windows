@@ -4956,3 +4956,13 @@ used with the greeting, small talk and closing replies (no request, no charge, n
 holds ("Give me a moment", "Let me check something", "I'm just taking notes", "Let me share my screen") gets "Sure, take
 your time."; a call check gets "Yes, I can see your screen." / "Yes, I can hear you clearly."; an acknowledgement gets
 "Sure." (a thank-you gets "Thank you."). A question after any of them still goes to the model. 22 tests. Mac: same.
+
+## 2026-11-30 (round 25): the built-in greeting and small talk replies fit what was said
+
+The local replies never reach the model, so no live check had seen them. One line answered every greeting ("Hey, great
+to be here, really looking forward to this conversation!") and one every pleasantry ("Doing really well, thanks! Excited
+to be here and learn more about the role."), so "Nice to meet you.", "Thanks for coming." and "Good to see you." were
+answered "Doing really well". PromptBuilder.GetGreetingResponse(said) and GetSmallTalkResponse(said) now fit it, calmly:
+"Hi, thank you for having me." / "Good morning, thank you for having me." / "I'm doing well, thank you. How are you?" /
+"Nice to meet you too." / "Good to see you too." / "Thank you for having me." / "It's been good, thank you. How about
+yours?" / "I am, thank you. I hope you are too." No exclamation marks, no "excited", no "Hey". 22 tests. Mac: same lines.

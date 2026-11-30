@@ -6039,8 +6039,8 @@ namespace InterviewCopilot
             [EnumeratorCancellation] System.Threading.CancellationToken ct = default)
         {
             // Fast-path: local responses that need no network call
-            if (PromptBuilder.IsGreeting(question)) { yield return PromptBuilder.GetGreetingResponse(); yield break; }
-            if (PromptBuilder.IsSmallTalk(question)) { yield return PromptBuilder.GetSmallTalkResponse(); yield break; }
+            if (PromptBuilder.IsGreeting(question)) { yield return PromptBuilder.GetGreetingResponse(question); yield break; }
+            if (PromptBuilder.IsSmallTalk(question)) { yield return PromptBuilder.GetSmallTalkResponse(question); yield break; }
             // Holds, acknowledgements and call checks: nothing to answer, so no request and no charge (round 24).
             if (PromptBuilder.TryGetHoldResponse(question, out string holdReply)) { yield return holdReply; yield break; }
             if (PromptBuilder.TryGetClosingResponse(question, out string closingResponse))

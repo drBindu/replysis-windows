@@ -441,11 +441,26 @@ namespace InterviewCopilot
             return leftovers.Length == 0;
         }
 
-        public static string GetGreetingResponse() =>
-            "Hey, great to be here, really looking forward to this conversation!";
+        // Round 25 (2026-11-30): one line answered every greeting ("Hey, great to be here, really looking forward to this
+        // conversation!") and one every pleasantry ("Doing really well, thanks! Excited to be here and learn more about the
+        // role."), so "Nice to meet you." was answered "Doing really well". These are the first words of every interview,
+        // read aloud: each now fits what was said, calmly.
+        public static string GetGreetingResponse(string greeting = "")
+        {
+            var time = Regex.Match((greeting ?? "").ToLowerInvariant(), @"\bgood (morning|afternoon|evening)\b");
+            return time.Success ? $"Good {time.Groups[1].Value}, thank you for having me." : "Hi, thank you for having me.";
+        }
 
-        public static string GetSmallTalkResponse() =>
-            "Doing really well, thanks! Excited to be here and learn more about the role.";
+        public static string GetSmallTalkResponse(string said = "")
+        {
+            string t = (said ?? "").ToLowerInvariant();
+            if (Regex.IsMatch(t, @"\b(?:nice|pleasure|good|great) to meet\b")) return "Nice to meet you too.";
+            if (Regex.IsMatch(t, @"\b(?:good|nice|great) to see you\b")) return "Good to see you too.";
+            if (Regex.IsMatch(t, @"\bthanks? (?:you )?for (?:coming|joining|having)")) return "Thank you for having me.";
+            if (Regex.IsMatch(t, @"\bhope you(?:'re| are) doing well\b")) return "I am, thank you. I hope you are too.";
+            if (Regex.IsMatch(t, @"\bhow (?:is|was|'s) your (?:day|evening|night|morning|week)\b")) return "It's been good, thank you. How about yours?";
+            return "I'm doing well, thank you. How are you?";
+        }
 
         /// <summary>
         /// A turn with nothing to answer: the interviewer holding ("Give me a moment", "Let me check something", "I'm just
