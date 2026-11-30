@@ -55,6 +55,11 @@ internal static class InterviewTurnTests
         Check(PromptBuilder.DefinitionTerm("What is the meaning of encapsulation?") == "encapsulation", "'the meaning of encapsulation' defines encapsulation");
         Check(PromptBuilder.DefinitionTerm("What is the use of static keyword in Java?").Length == 0, "'the use of X' asks what it is for, like 'used for'");
 
+        // Round 13: a date question is not a story.
+        Check(T("When did you join your current company?") != PromptBuilder.QuestionType.Behavioral, "'When did you join...' asks for a date, not a story");
+        Check(T("When did you graduate?") != PromptBuilder.QuestionType.Behavioral, "'When did you graduate?' too");
+        Check(T("When did you last disagree with your manager?") == PromptBuilder.QuestionType.Behavioral, "'When did you last disagree...' is still a story");
+
         // "And what are the trade-offs?" asks about what was just said; it was defined like a term ("Trade-offs is that...",
         // 104 words, live model 2026-11-30).
         foreach (string ask in new[] { "And what are the trade-offs?", "What are the pros and cons?", "What were the challenges?",

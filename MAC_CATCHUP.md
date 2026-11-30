@@ -4819,3 +4819,18 @@ the facts only: no other tool, cloud service, protocol or earlier job; the live 
 Store). The Intro format's "one line connecting the earlier background" now applies only when the facts give one.
 Live model after: experience 36 words from the resume, resume walk-through 73, roles 74, architecture 71 to 81 with only
 resume tools, polymorphism defined as polymorphism. Mac: same classifier and format changes.
+
+## 2026-11-30 (round 13): short screening questions get honest one-line answers
+
+23 Indian HR screening fragments ("Current CTC?", "Notice period?", "Total experience?") are all treated as complete
+questions by Auto mode, so they are answered. On the live model three answers were wrong. "Highest qualification?" got
+"a bachelor's degree in a technical field" for a resume with no education (invented). "When did you join your current
+company?" was Behavioral (its "when did you") and came back 94 words with an invented onboarding story. "Current CTC?"
+sometimes got the expected-pay reply ("I'm flexible and would like to consider the role's scope").
+Fixes in PromptBuilder: the rule above every question now covers names and dates too: a degree, college, employer, city
+or year the facts do not give is [your degree], [your college], [your company], [your city] or [year]; "when did you
+join / start / graduate / finish / leave..." is not a story (Behavioral keeps "when did you last disagree"); the Salary
+format answers current pay in one sentence with [your number] unless the facts give it. After: "My highest qualification
+is [your degree]", "I graduated from [your college]", "I started at my current company in [year]", "My current CTC is
+[your number]" (2 of 2), expected CTC unchanged; with a full resume the real degree, college, year and employer are used.
+Mac: same three changes.

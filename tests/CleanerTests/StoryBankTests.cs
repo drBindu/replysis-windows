@@ -139,6 +139,13 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
             try { File.Delete(file); } catch { }
         }
 
+        // Exploration aid: REPLYSIS_DUMP_AUTO_QUESTIONS="a|b" prints how Auto mode judges each phrasing as heard.
+        string? autoList = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_AUTO_QUESTIONS");
+        if (!string.IsNullOrWhiteSpace(autoList))
+            foreach (string raw in autoList.Split('|'))
+                Console.WriteLine($"AUTO  {raw,-55} complete={AutoTurnRules.IsLikelyCompleteQuestion(raw)} reason='{AutoTurnRules.IncompleteQuestionReason(raw)}' " +
+                                  $"opens={PromptBuilder.StartsLikeAQuestion(raw)} toCandidate={AutoTurnRules.IsQuestionToTheCandidate(raw)} type={PromptBuilder.DetectType(raw)}");
+
         // Exploration aid: REPLYSIS_DUMP_NORMALIZE=1 prints how real phrasings are cleaned before they are sent.
         if (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_NORMALIZE") == "1")
         {

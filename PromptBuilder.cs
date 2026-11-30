@@ -1185,10 +1185,13 @@ namespace InterviewCopilot
                 Regex.IsMatch(t, @"\b(?:tell|brief|describe|talk|say|share)\b[^?.]{0,25}\babout yourself\b"))
                 return QuestionType.Intro;
 
+            // "When did you join your current company?" asks for a date, not a story: as Behavioral it came back 94
+            // words with an invented onboarding narrative (round 13).
+            bool asksWhenFact = Regex.IsMatch(t, @"\bwhen did (?:you|u) (?:join|start|begin|graduate|finish|complete|leave|move|get|switch|pass)\b");
             if (t.Contains("tell me a time") || t.Contains("tell me about a time") ||
                 t.Contains("give me an example") || t.Contains("describe a situation") ||
                 t.Contains("walk me through a time") || t.Contains("share an example") ||
-                t.Contains("have you ever faced") || t.Contains("when did you"))
+                t.Contains("have you ever faced") || (t.Contains("when did you") && !asksWhenFact))
                 return QuestionType.Behavioral;
 
             if (t.Contains("weakness") || t.Contains("weaknesses") ||
@@ -1965,6 +1968,11 @@ namespace InterviewCopilot
                            "If they ask why or for a preference, give the answer plus one genuine reason, 2-3 sentences maximum.";
 
                 case QuestionType.Salary:
+                    // "Current CTC?" got the expected-pay answer ("I'm flexible and would like to consider the role's
+                    // scope"), which dodges a plain question about today's pay (round 13).
+                    if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous)\b") && !Regex.IsMatch(q, @"\bexpect"))
+                        return "1 short sentence giving current pay. Use the figure only if the facts or live hints give it; " +
+                               "otherwise write [your number]. Do not talk about flexibility or the new role's package.";
                     return "2-3 sentences. State a range only when it appears in the resume or live hints. " +
                            "Otherwise express flexibility and ask to consider the role scope and total package. Never invent a salary number.";
 
@@ -2238,7 +2246,12 @@ namespace InterviewCopilot
                 // got "I designed the Kafka topic" and "I added logic to compute the partition", for a resume that says
                 // neither. The candidate knows their own facts; only the model does not.
                 "Never say you do not know or do not have a detail about the candidate's own work: they know it, so " +
-                "leave the gap for them, \"a team of [your number]\". For a choice or design the facts do not credit to " +
+                "leave the gap for them, \"a team of [your number]\". " +
+                // Round 13: "Highest qualification?" got "a bachelor's degree in a technical field" for a resume with no
+                // education, and "Your current company name?" got "an e-commerce company", which sounds like dodging.
+                "The same for names and dates the facts do not give: a degree, college, employer, city or year is written " +
+                "as [your degree], [your college], [your company], [your city] or [year], never guessed and never made vague. " +
+                "For a choice or design the facts do not credit to " +
                 "the candidate, say \"we\", never \"I designed\", \"I chose\" or \"I built\". " +
                 // A real answer about distributed training named Horovod, "NCCL 2.14"
                 // and "four to sixteen GPUs" at an employer whose resume lists none of
