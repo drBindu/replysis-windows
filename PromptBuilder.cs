@@ -990,12 +990,12 @@ namespace InterviewCopilot
 
         internal static readonly string[] WeaknessKinds =
         {
-            "a skill next to this candidate's own work that the verified facts show little of, and that this role does not depend on; name the skill",
+            "a skill in this candidate's own field, next to their own work, that the verified facts show little of and that this role does not depend on; name the skill, and never programming or software unless the facts show the candidate writes software",
             "raising a problem, or asking for help, later than they should",
             "taking on more work than they can finish well, because they find it hard to say no",
             "estimating how long their work will take; they tend to guess too low",
             "leaving notes and documentation until the end, so others wait on them",
-            "a skill next to this candidate's own work that the verified facts show little of, and that this role does not depend on; name the skill",
+            "a skill in this candidate's own field, next to their own work, that the verified facts show little of and that this role does not depend on; name the skill, and never programming or software unless the facts show the candidate writes software",
         };
 
         /// <summary>The same number for the same text on every computer and every run (string.GetHashCode changes per run).</summary>
@@ -2115,7 +2115,7 @@ namespace InterviewCopilot
                     // Kafka buffering and CloudWatch alerts (CloudWatch not in the resume): pressure on the system, not
                     // on the person.
                     return "One short spoken paragraph, 60 to 90 words, about 25-35 seconds. Say concretely what you actually do, in a few plain steps, and why it works, " +
-                           "the way an experienced engineer would. When the question is about pressure, stress, deadlines, criticism, " +
+                           "the way an experienced person in this candidate's own field would. When the question is about pressure, stress, deadlines, criticism, " +
                            "a teammate or a manager, answer about how you work and behave, not about the software or its load. " +
                            "Give a past example only if one is in the verified facts; " +
                            "otherwise stay with your approach and never invent an incident, teammate, project or outcome.";

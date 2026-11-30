@@ -4877,3 +4877,13 @@ format now says 60 to 90 words and, for pressure, stress, deadlines, criticism, 
 how you work and behave, not about the software or its load. After: pressure and stress answers lead with breaking work
 down, ranking by impact and keeping the team updated, no invented tools; "a teammate not contributing" now goes to a
 one-on-one, then the lead or manager (it had said to raise it in stand-up). Mac: same wording.
+
+## 2026-11-30 (round 18): candidates outside software get answers from their own field
+
+Live model, a sales executive and a mathematics teacher, six questions each: answers stayed in their own world (HubSpot,
+demos, closing; classes, exams, parents). One slip: the teacher's weakness came out as "Coding is a skill I haven't used
+much" (3 of 3 runs, even after the first fix), because the skill-gap kind said only "next to their own work" and the
+situational format said "the way an experienced engineer would". Now the situational format says "an experienced person
+in this candidate's own field", and the skill-gap weakness kind says "in this candidate's own field ... never programming
+or software unless the facts show the candidate writes software". After: the teacher's gap is statistical software (R,
+SPSS), 3 of 3; a frontend developer's is advanced data-visualisation design. Mac: same wording.
