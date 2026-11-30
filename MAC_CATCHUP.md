@@ -5156,3 +5156,14 @@ stack / company ..." or "we use / have / build / are migrating ..." (after so / 
 addressed to the candidate and no question word, is now ContextStatement. Team background followed by a question stays
 the question. Live: "That sounds like a big shift...", "Sounds like a solid stack for streaming data. I've worked with
 Kafka a lot in our order and payment services." Sweeps 57/60, 60/60, 40/40. 2 tests. Mac: same.
+
+## 2026-11-30 (round 45): short follow-ups are follow-ups; an example is a general illustration
+
+After an answer, "Why?", "How?", "Any example?", "And the downside?", "Which one would you pick?", "When would you not use
+it?", "Any drawbacks?" were General. PromptBuilder now makes them FollowUp, only right after an answer and up to 9
+words ("Why do you want to join us?" stays WhyRole; "What about Docker?" stays its own question). Live, "Any example?"
+after a Redis answer invented the candidate's own work every time ("For a simple product-price cache we used Memcached",
+then with the follow-up format "we store session tokens in Redis"). A follow-up asking for an example now has its own
+format: one paragraph, 50 to 90 words, the example as a general illustration ("say an app needs...", "take a shopping
+cart..."), the candidate's own work only when the facts state that exact use, never "in our" / "we" otherwise. Live, 3
+runs: 6 of 6 examples are general illustrations, nothing invented. Sweeps 57/60, 60/60, 40/40. 12 tests. Mac: same.

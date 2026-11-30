@@ -1227,6 +1227,21 @@ namespace InterviewCopilot
             @"\b(?:project|work|thing|achievement|accomplishment|feature|system)s? (?:that )?(?:you are|you're|you were|u are) (?:most |really |particularly |very )?proud of\b",
             RegexOptions.Compiled);
 
+        private const string FollowUpLead = @"^(?:(?:and|so|okay|ok|right|alright|hmm|got it)[,\s]+)*";
+
+        /// <summary>A one or two word follow-up on the answer just given: "Why?", "How so?", "What else?" (round 45).</summary>
+        private static readonly Regex ShortFollowUpAlone = new(
+            FollowUpLead + @"(?:why|why is that|why not|why so|how|how so|how exactly|how come|what else|anything else|pros and cons|which is better)\s*[?.!]*$",
+            RegexOptions.Compiled);
+
+        /// <summary>A short follow-up that may name its point: "Any example from your project?", "And the downside?" (round 45).</summary>
+        private static readonly Regex ShortFollowUpAbout = new(
+            FollowUpLead + @"(?:(?:any|an|one|another) example|for example|(?:can|could) you give (?:me |us )?(?:an |one |a quick )?example|" +
+            @"give (?:me |us )?an example|(?:the |any |what are the |what's the |what is the )?(?:downsides?|drawbacks?|trade-?offs?|cons|" +
+            @"disadvantages?|limitations?)|which one(?: would you (?:pick|choose|use|prefer|go with))?|" +
+            @"when would(?:n't| not)? you (?:not )?use (?:it|that|them|this))\b[^?.!]{0,30}[?.!]*$",
+            RegexOptions.Compiled);
+
         /// <summary>The introduction asked as a walk-through: "Walk me through your resume / background / career" (round 33).</summary>
         private static readonly Regex WalkThroughBackground = new(
             @"\bwalk me through (?:yourself\b|(?:your|ur) (?:\w+ ){0,2}(?:resume|cv|background|experience|career|journey|profile|bio)\b(?! (?:with|in|on|using|of|at)\b))",
@@ -1435,6 +1450,11 @@ namespace InterviewCopilot
                 t.Contains("go on") || t.Contains("continue") ||
                 // "Can you give me more details?" was General (round 30).
                 t.Contains("more details") || t.Contains("more detail") || t.Contains("explain more") || t.Contains("say more"))
+                return QuestionType.FollowUp;
+            // Round 45: "Why?", "Any example?", "And the downside?" after an answer were General, and on the live model "Any
+            // example?" invented a Memcached cache in the candidate's own system. Only right after an answer.
+            if (History.Count > 0 && (ShortFollowUpAlone.IsMatch(t) || ShortFollowUpAbout.IsMatch(t)) &&
+                Regex.Matches(t, @"[\p{L}\p{N}']+").Count <= 9)
                 return QuestionType.FollowUp;
 
             // Coding requests are detected at the top of this method, before the
@@ -2557,6 +2577,13 @@ namespace InterviewCopilot
 
                 case QuestionType.MemoryRecall:
                     return "1-2 SHORT sentences ONLY. Answer exactly what was asked. DO NOT add your own background. Stop there.";
+
+                case QuestionType.FollowUp when Regex.IsMatch(q, @"\bexample\b"):
+                    // Round 45, live model: "Any example?" after a Redis answer made up the candidate's own work twice ("we
+                    // store session tokens in Redis", "a list of recent transaction IDs"), the general rule notwithstanding.
+                    return "One short spoken paragraph, 50 to 90 words. Give one concrete example of what was just said, as a general " +
+                           "illustration (\"say an app needs...\", \"take a shopping cart...\"). Use the candidate's own work only when the " +
+                           "verified facts state that exact use; never say \"in our\" or \"we\" about anything the facts do not state.";
 
                 case QuestionType.FollowUp:
                     // 2026-11-30, live model: "Can you elaborate on that?" after a Kafka answer came back 138 words, two

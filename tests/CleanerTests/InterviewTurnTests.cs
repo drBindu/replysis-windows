@@ -150,6 +150,23 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 45 (overnight): after a Redis answer, "Why?", "Any example?", "And the downside?" were General, and on the live
+        // model "Any example?" invented "For a simple product-price cache we used Memcached". The follow-up format keeps new
+        // claims about the candidate's own work to the facts.
+        PromptBuilder.ClearHistory();
+        PromptBuilder.AddToHistory("What is the difference between Redis and Memcached?", "Redis keeps richer data types and can persist; Memcached is a plain cache.");
+        foreach (string f in new[] { "Why?", "Any example?", "And the downside?", "How?", "Okay, and when would you not use it?", "Which one would you pick?",
+                                     "Can you give me an example?", "Any drawbacks?", "Why not?" })
+            Check(PromptBuilder.DetectType(f) == PromptBuilder.QuestionType.FollowUp, $"'{f}' after an answer is a follow-up");
+        Check(PromptBuilder.DetectType("What about Docker?") != PromptBuilder.QuestionType.FollowUp &&
+              PromptBuilder.DetectType("Why do you want to join us?") == PromptBuilder.QuestionType.WhyRole,
+            "a new topic or a full question after an answer keeps its own type");
+        string examplePrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Any example?", true));
+        Check(examplePrompt.Contains("general illustration") && examplePrompt.Contains("in our"),
+            "an example request asks for a general illustration, never the candidate's own unstated work");
+        PromptBuilder.ClearHistory();
+        Check(PromptBuilder.DetectType("Any example?") != PromptBuilder.QuestionType.FollowUp, "with nothing said before, it is not a follow-up");
+
         // Round 44 (overnight): "Our team handles the payments platform and we are migrating from a monolith to microservices
         // this year." is 17 words, one short of the explanation rule, so it was a question; after Space the live model said
         // "We've done that before" and invented a migration with feature flags. Short team background is context too.
