@@ -2056,8 +2056,12 @@ namespace InterviewCopilot
                     return "One short spoken paragraph, about 20-30 seconds, 60 to 90 words and never more: three or four sentences. " +
                            "No code block: this is said out loud, unless the interviewer asks you to write or show code. " +
                            "Give the direct answer first, then how it works in plain words, then one real example or trade-off. Name the key idea once and explain it simply; never a string of technical terms. " +
+                           // Round 20: the example that stood here ("I use it in the payment services") was copied word for word
+                           // into a frontend developer's answers ("I use it in the payment services dashboard"), whose resume
+                           // has no payment services. Only describing the clause brought setup claims back (4 of 4 Redis
+                           // answers said which persistence modes "we" use), so the quoted shape is one that is true for anyone.
                            "Only if the tool itself is named in the verified facts, you may add one short clause of this shape and stop there: " +
-                           "\"I use it in the payment services\", naming only work the facts give. Never say how you set it up, which mode, " +
+                           "\"I use it in my current work\", or the same naming a product or service the verified facts name. Never say how you set it up, which mode, " +
                            "option or collector you chose, or what happened: the facts do not say, and a follow-up question would expose it. " +
                            "Never invent a project, incident, result or personal story, and never say you use a tool that is not named in the verified facts: " +
                            "other tools can come up as options, not as things you use. Name at most two tools unless they ask for tooling.";
@@ -2266,8 +2270,10 @@ namespace InterviewCopilot
                 // said nothing about the second part.
                 "FORMAT (read BEFORE answering): " + formatReminder + "\n" +
                 depthInstruction +
+                // "the checkout page loads under a second", "processed messages in under a second": the only invented
+                // figures in 296 live answers on 2026-11-30, both a timing in words, which the model did not count as a metric.
                 "Nothing in either part may be invented: no employer, percentage, " +
-                "metric, team size, salary or project name that is not in the " +
+                "metric, timing or speed (\"under a second\" too), team size, salary or project name that is not in the " +
                 "verified facts. Where a figure belongs and none is known, write " +
                 "[your number] rather than choosing one. " +
                 // 2026-11-30, live model, follow-ups after a Kafka answer: "How big was the team?" got "I don't have a

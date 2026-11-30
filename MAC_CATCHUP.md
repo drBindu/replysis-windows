@@ -4897,3 +4897,14 @@ AutoTurnRules.IsHinglishQuestionToCandidate now counts a Hinglish line as a ques
 "you" (aap, aapka, apna, apne, tum...), a Hindi question or request word (kya, kyun, kitna, batao, samjhao, do, bolo...)
 and a topic word that is not everyday Hindi ("introduction", "project", "experience"). Side talk such as "Tum kya kar
 rahe ho yaar", "Aap kaise ho", "Aapko pani chahiye kya" stays unanswered. 11 tests. Mac: same rule in its Auto check.
+
+## 2026-11-30 (round 20): the technical answer's example line was copied into other people's answers
+
+Live model, a frontend developer's resume (React, Next.js, a fintech dashboard): "I use it in the payment services" was
+copied word for word from the Technical format's example (round 9), and "the payment services dashboard" appeared too,
+though that resume has no payment services. Describing the clause instead of quoting it brought setup claims back (4 of
+4 Redis answers said which persistence modes "we" use). The quoted shape is now one that is true for anyone: "I use it
+in my current work", or the same naming a product or service the facts name. After: frontend 0 "payment" in 11 answers,
+own-work lines name Next.js, Tailwind and "the fintech dashboard"; Kafka "I use Kafka in my current work"; Redis still
+names a mode in 2 of 3 (mild). Also from a scan of all 296 live answers tonight: the only invented figures were timings
+in words ("under a second", 2 of 296); the rule above every question now names timings and speeds. Mac: same wording.
