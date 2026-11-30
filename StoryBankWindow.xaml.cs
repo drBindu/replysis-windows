@@ -230,6 +230,8 @@ namespace InterviewCopilot
             {
                 StoryBank.Save(_rows.Where(r => !string.IsNullOrWhiteSpace(r.Text))
                                     .Select(r => new Story(r.Id, r.Title.Trim(), r.Text.Trim(), DateTime.UtcNow)));
+                // For the admin page: how many stories people keep. Never a title or a word of them.
+                ActivityDiary.Track("stories_saved", ("count", StoryBank.Stories.Count));
             }
             catch (Exception ex)
             {

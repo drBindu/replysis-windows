@@ -157,9 +157,9 @@ internal static class AutoQuestionTests
         Check(!AutoTurnRules.CanAskEarly(false, 2, Array.Empty<DateTime>(), DateTime.UtcNow), "not with the last two answers");
         Check(AutoTurnRules.CanAskEarly(true, 0, Array.Empty<DateTime>(), DateTime.UtcNow), "an unlimited plan is never short");
         var now0 = DateTime.UtcNow;
-        Check(!AutoTurnRules.CanAskEarly(false, 50, new[] { now0.AddSeconds(-50), now0.AddSeconds(-40), now0.AddSeconds(-30), now0.AddSeconds(-20), now0.AddSeconds(-10) }, now0),
-            "at most five early asks a minute, well under the server's twelve");
-        Check(!AutoTurnRules.CanAskEarly(false, 50, new[] { now0.AddMilliseconds(-400) }, now0), "and not two within a second");
+        Check(!AutoTurnRules.CanAskEarly(false, 50, new[] { now0.AddSeconds(-55), now0.AddSeconds(-50), now0.AddSeconds(-40), now0.AddSeconds(-30), now0.AddSeconds(-20), now0.AddSeconds(-10) }, now0),
+            "at most six early asks a minute, under the server's twelve");
+        Check(AutoTurnRules.CanAskEarly(false, 50, new[] { now0.AddMilliseconds(-400) }, now0), "a dropped early ask can be made again for the same question");
 
         // Owner, 2026-11-29: at the start of a call the candidate's own "Can you hear me?" was answered as a question.
         foreach (string check in new[] { "Can you hear me?", "Hello, can you hear me now?", "Am I audible?", "Can you see my screen?",

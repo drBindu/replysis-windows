@@ -7,8 +7,8 @@ import unittest
 
 source = Path(__file__).resolve().parents[2] / "speechmatics_engine.py"
 tree = ast.parse(source.read_text(encoding="utf-8-sig"))
-wanted = {"_turn_confidence", "_room_conf_floor", "_drop_room_speech"}
-constants = {"ROOM_CONF_DURING_INTERVIEW", "ROOM_CONF_PRACTISING_ALONE", "INTERVIEW_RECENT_S"}
+wanted = {"_turn_confidence", "_room_conf_floor", "_drop_room_speech", "_trim_unclear_lead"}
+constants = {"ROOM_CONF_DURING_INTERVIEW", "ROOM_CONF_PRACTISING_ALONE", "INTERVIEW_RECENT_S", "LEAD_TRIM_CONF", "LEAD_TRIM_REST_CONF"}
 scope = {"os": os}
 exec(compile(ast.Module(body=[n for n in tree.body
                              if (isinstance(n, ast.FunctionDef) and n.name in wanted)
@@ -52,6 +52,28 @@ class UnclearRoomSpeech(unittest.TestCase):
         self.assertTrue(drop("candidate", 0.30, 6, final=True, interviewer_recent=False))
         # During an interview the same 0.55 is clutter on screen, never a question.
         self.assertTrue(drop("candidate", 0.55, 6, final=True, interviewer_recent=True))
+
+    def test_room_speech_in_front_of_the_question_is_trimmed(self):
+        trim = scope["_trim_unclear_lead"]
+        text = "From Cerro Lindo, patchabo What is the difference between a process and a thread?"
+        confs = [0.5, 0.4, 0.55, 0.45] + [0.99] * 10
+        words = [{"word": t, "confidence": c} for t, c in zip(text.split(), confs)]
+        self.assertEqual(trim(text, words), ("What is the difference between a process and a thread?", 4))
+
+    def test_a_clear_question_is_left_alone(self):
+        trim = scope["_trim_unclear_lead"]
+        text = "What is the difference between a process and a thread?"
+        words = [{"word": t, "confidence": 0.98} for t in text.split()]
+        self.assertEqual(trim(text, words), (text, 0))
+        # One unsure first word (a name, a mumble) is not enough to cut anything.
+        words[0]["confidence"] = 0.3
+        self.assertEqual(trim(text, words), (text, 0))
+
+    def test_an_unclear_whole_turn_is_not_trimmed_to_nothing(self):
+        trim = scope["_trim_unclear_lead"]
+        text = "one two three four five"
+        words = [{"word": t, "confidence": 0.4} for t in text.split()]
+        self.assertEqual(trim(text, words), (text, 0))
 
     def test_it_can_be_turned_off(self):
         os.environ["REPLYSIS_ROOM_CONF"] = "0"

@@ -25,7 +25,7 @@ TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
 FUNCS = {"_run_deepgram_loop", "_send_with_stall_guard", "_slow_line_requested", "_pcm16_to_mulaw", "_build_mulaw_table",
          "_http_status", "_looks_like_no_network", "_network_is_down", "_is_line_problem", "_deepgram_only", "_deepgram_flux",
          "_write_lag", "_drop_replayed_words", "_replay_overlap", "_without_last_word", "_note_flux_error", "_signal_level", "_new_turnmap", "_turnmap_add", "_turn_source", "_print_source",
-         "_turn_confidence", "_room_conf_floor", "_drop_room_speech"}
+         "_turn_confidence", "_room_conf_floor", "_drop_room_speech", "_trim_unclear_lead"}
 CLASSES = {"SendStalled", "DeadConnection"}
 CONSTS = {"_MULAW_TABLE", "_SLOW_LINE_FLAG", "_SLOW_LINE_FRESH_SECONDS", "_DEEPGRAM_REFUSED", "_DEEPGRAM_MAX_FAILURES",
           "_DEEPGRAM_OPEN_SECONDS", "_DEEPGRAM_HEALTHY_SECONDS", "_DEEPGRAM_SILENT_SECONDS", "_DEEPGRAM_LINE_PROBLEMS_HEARD",
@@ -34,7 +34,7 @@ CONSTS = {"_MULAW_TABLE", "_SLOW_LINE_FLAG", "_SLOW_LINE_FRESH_SECONDS", "_DEEPG
           "_DEEPGRAM_FIRST_ANSWER_WINDOW", "SAMPLE_RATE", "LAG_FILE",
           "_FLUX_QUIET_REFRESH_SECONDS", "_FLUX_SILENT_SECONDS", "_flux_given_up", "_flux_server_errors",
           "_SPEECH_LEVEL", "_WATCHDOG_VOICE_LEVEL", "_WATCHDOG_SECONDS", "_pending_levels", "_chunk_levels", "_chunk_order",
-          "ROOM_CONF_DURING_INTERVIEW", "ROOM_CONF_PRACTISING_ALONE", "INTERVIEW_RECENT_S"}
+          "ROOM_CONF_DURING_INTERVIEW", "ROOM_CONF_PRACTISING_ALONE", "INTERVIEW_RECENT_S", "LEAD_TRIM_CONF", "LEAD_TRIM_REST_CONF"}
 
 
 def engine_scope(app, url, buffered_class, printed, deepgram_only=False):

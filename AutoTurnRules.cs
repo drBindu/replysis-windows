@@ -83,22 +83,21 @@ namespace InterviewCopilot
 
         /// <summary>Answers that must remain before an early request is made (it is charged until refunded).</summary>
         internal const int EarlyAskMinAnswersLeft = 3;
-        /// <summary>Early requests a minute, well under the server's 12 a minute for all answers together.</summary>
-        internal const int EarlyAsksPerMinute = 5;
+        /// <summary>Early requests a minute, under the server's 12 a minute for all answers together.</summary>
+        internal const int EarlyAsksPerMinute = 6;
 
         /// <summary>
         /// Whether an early request may go out now: enough answers left that an unused one cannot hold the last of them,
-        /// at most five a minute and one a second, so the real questions never meet the server's rate limit.
+        /// and at most six a minute, so the real questions never meet the server's rate limit. There was also a "one a
+        /// second" rule; the real-audio test showed it cost speed: an early request dropped 40 ms in because the final
+        /// words changed slightly could not be made again for the same question.
         /// </summary>
         internal static bool CanAskEarly(bool unlimited, int answersLeft, IEnumerable<DateTime> recentAsks, DateTime now)
         {
             if (!unlimited && answersLeft < EarlyAskMinAnswersLeft) return false;
             int lastMinute = 0;
             foreach (var t in recentAsks)
-            {
-                if (now - t < TimeSpan.FromSeconds(1)) return false;
                 if (now - t < TimeSpan.FromMinutes(1)) lastMinute++;
-            }
             return lastMinute < EarlyAsksPerMinute;
         }
 

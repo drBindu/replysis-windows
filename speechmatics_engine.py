@@ -2392,6 +2392,34 @@ def _room_conf_floor(interviewer_recent=True):
         return default
 
 
+LEAD_TRIM_CONF = 0.6        # a word under this at the start of a clear interviewer turn is room speech
+LEAD_TRIM_REST_CONF = 0.85  # ...only when the rest of the turn is this clear
+
+
+def _trim_unclear_lead(text, words):
+    """Room speech the interviewer's question then joined in the same turn: the leading run of words the recogniser could
+    barely make out, in front of a clearly heard question, is taken off. Measured 2026-11-29: someone talking near the
+    microphone, then the question, came out as "From Cerro Lindo, Villanuelle del Segnolli patchabo What is the difference
+    between a process and a thread?", one turn averaging 0.83 with the garbled run near 0.59 and the question near 1.00.
+    Returns (text, words_removed). Nothing is removed unless at least two words lead the run and the rest stays clear."""
+    confs = []
+    for w in words or []:
+        c = w.get("confidence") if isinstance(w, dict) else None
+        if not isinstance(c, (int, float)):
+            return text, 0
+        confs.append(float(c))
+    n = 0
+    while n < len(confs) and confs[n] < LEAD_TRIM_CONF:
+        n += 1
+    rest = confs[n:]
+    if n < 2 or len(rest) < 3 or sum(rest) / len(rest) < LEAD_TRIM_REST_CONF:
+        return text, 0
+    tokens = (text or "").split()
+    if len(tokens) != len(confs):     # the text and the word list do not line up: leave it as it is
+        return text, 0
+    return " ".join(tokens[n:]), n
+
+
 def _drop_room_speech(source, conf, words, final, interviewer_recent=True):
     if source != "candidate" or conf is None:
         return False
@@ -3720,6 +3748,10 @@ async def _run_deepgram_loop(holder) -> str:
                                         transcript["dropped_turn"] = None
                                         transcript["eager"] = False
                                     continue
+                            if text and turn_src == "interviewer":
+                                text, trimmed = _trim_unclear_lead(text, msg.get("words"))
+                                if trimmed and event == "EndOfTurn":
+                                    print(f">>> TURN TRIMMED: {trimmed} unclear words before the interviewer's question", flush=True)
                             if event == "EndOfTurn" and turn_src == "interviewer":
                                 transcript["interviewer_at"] = time.monotonic()
                             if event == "EndOfTurn" and conf is not None:

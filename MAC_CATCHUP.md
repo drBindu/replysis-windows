@@ -4680,3 +4680,18 @@ the hold-and-go calls.
 - Engine: the dropped-turn marker is tied to its connection (Flux restarts turn numbers on reconnect, so a stale marker
   could swallow a real turn), and a dropped turn that the interviewer's computer audio joins is no longer dropped.
 Mac: same rules where Mac has the same features.
+
+## 2026-11-29: admin page reports for the new features; room speech in front of a question trimmed (Windows + engine)
+
+- Activity diary (admin App activity shows any event, no website change): answer_shown gains story (true/false: a saved
+  story was in the prompt) and early (true/false: the early request was used); turn_ignored gains why=callcheck and
+  why=unclear (engine dropped unclear microphone speech, once a minute); new audio_followed_meeting (to=meeting_device
+  or default) and stories_saved (count). Labels and numbers only, never words, titles or device names. Checked the diary
+  is live: 50 batches from 5 users on 1.0.54 this week, including problems (out of answers, wrong password, stealth
+  refused, nothing heard).
+- Engine: a run of at least two words under 0.6 confidence at the start of an interviewer turn whose rest averages 0.85
+  or more is trimmed (_trim_unclear_lead). Real case from the re-test: "From Cerro Lindo, Villanuelle del Segnolli
+  patchabo What is the difference between a process and a thread?" (someone talking near the mic, then the question,
+  one turn: 0.83 overall, garbled run about 0.59). Logs ">>> TURN TRIMMED: n unclear words...".
+- Early ask: the one-a-second limit is gone (it blocked a second try after a 40 ms drop); at most 6 a minute.
+Mac: same diary names and props; same trim if Mac's engine uses Flux.

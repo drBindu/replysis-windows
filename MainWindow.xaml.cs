@@ -2645,10 +2645,18 @@ namespace InterviewCopilot
             _diaryScrolledThisAnswer = false;
             int words = 0;
             try { words = Regex.Matches(answer ?? "", @"[\p{L}\p{N}']+").Count; } catch { }
+            // Whether the answer drew on one of the person's stories and whether it came from the early request (2026-11-29):
+            // the admin page shows how often each helps. Yes or no only, never which story.
             ActivityDiary.Track("answer_shown",
                 ("ms_to_first_words", Math.Max(0, msToFirstWords)), ("ms_total", Math.Max(0, msTotal)),
-                ("source", source), ("words", words));
+                ("source", source), ("words", words), ("story", _answerUsedStory), ("early", _answerUsedEarly));
+            _answerUsedStory = false;
+            _answerUsedEarly = false;
         }
+
+        // Set while an answer is being asked for, read when it is shown (DiaryAnswerShown).
+        private bool _answerUsedStory;
+        private bool _answerUsedEarly;
 
         /// <summary>The person scrolled an answer with the wheel: once per answer.</summary>
         private void DiaryAnswerScrolled(object? sender, System.Windows.Input.MouseWheelEventArgs e)
@@ -3813,7 +3821,8 @@ namespace InterviewCopilot
                 {
                     _lastAutoIgnoredBoundaryTicks = boundaryTicks;
                     ActivityDiary.Track("turn_ignored", ("why",
-                        PromptBuilder.IsGreeting(candidateQuestion) || PromptBuilder.IsSmallTalk(candidateQuestion) ? "greeting" : "filler"));
+                        AutoTurnRules.IsCallCheck(AutoTurnRules.DropLeadingAcknowledgements(candidateQuestion)) ? "callcheck"
+                        : PromptBuilder.IsGreeting(candidateQuestion) || PromptBuilder.IsSmallTalk(candidateQuestion) ? "greeting" : "filler"));
                     DebugWindow.Log("AUTO", $"Completed utterance not submitted ({candidateQuestion.Length} chars; " +
                         $"{AutoTurnRules.IncompleteQuestionReason(candidateQuestion)}); transcript omitted.");
                 }
@@ -6324,6 +6333,8 @@ namespace InterviewCopilot
             string question, string resume, System.Threading.CancellationToken ct)
         {
             string payloadJson = BuildAnswerPayload(question, resume, out int messageCount);
+            _answerUsedStory = payloadJson.Contains("YOUR OWN STORIES", StringComparison.Ordinal);
+            _answerUsedEarly = false;
             DebugWindow.Log("AI", $"Request prepared: {messageCount} messages, {Encoding.UTF8.GetByteCount(payloadJson)} bytes");
 
             // Asked already, at the speech service's first end signal, with exactly these bytes: use that request
@@ -6363,6 +6374,7 @@ namespace InterviewCopilot
                 try
                 {
                     HttpResponseMessage response = await early.Response;
+                    _answerUsedEarly = true;
                     DebugWindow.Log("AI", $"Used the request asked {early.Clock.ElapsedMilliseconds}ms earlier (go: HTTP {go}).");
                     return response;
                 }
@@ -8179,6 +8191,12 @@ namespace InterviewCopilot
                                 // their connection keeps dropping (tester's log, 2026-10-22). Voice always comes first.
                                 DebugWindow.Log("SCREEN", "The voice upload stalled; pausing screenshots sent ahead so speech keeps the line.");
                                 NoteUplinkOutcome(false, UplinkGovernor.UploadTimeout, 0);
+                            }
+                            else if (line.StartsWith(">>> TURN DROPPED", StringComparison.Ordinal))
+                            {
+                                // Unclear speech near the microphone the engine took off the screen (room voices, another
+                                // language): once a minute at most, for the admin page.
+                                ActivityDiary.TrackThrottled(TimeSpan.FromMinutes(1), "turn_ignored", "unclear", ("why", "unclear"));
                             }
                             else if (line.StartsWith(">>> SOURCE ", StringComparison.Ordinal))
                             {

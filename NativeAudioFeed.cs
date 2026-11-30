@@ -464,6 +464,8 @@ namespace InterviewCopilot
                 Note(newFollow != null
                     ? $">>> NATIVE {_label}: the meeting is playing on \"{name}\"; following it there."
                     : $">>> NATIVE {_label}: back to the Windows default \"{name}\".");
+                // For the admin page: how often a meeting plays somewhere other than the default. Never a device name.
+                ActivityDiary.Track("audio_followed_meeting", ("to", newFollow != null ? "meeting_device" : "default"));
             }
             catch { /* the default stays in use */ }
         }
