@@ -1229,6 +1229,13 @@ namespace InterviewCopilot
 
         private const string FollowUpLead = @"^(?:(?:and|so|okay|ok|right|alright|hmm|got it)[,\s]+)*";
 
+        /// <summary>A short follow-up on the answer just given (round 45), for Auto as well (round 46).</summary>
+        internal static bool IsShortFollowUp(string text)
+        {
+            string t = (text ?? "").ToLowerInvariant().Trim();
+            return (ShortFollowUpAlone.IsMatch(t) || ShortFollowUpAbout.IsMatch(t)) && Regex.Matches(t, @"[\p{L}\p{N}']+").Count <= 9;
+        }
+
         /// <summary>A one or two word follow-up on the answer just given: "Why?", "How so?", "What else?" (round 45).</summary>
         private static readonly Regex ShortFollowUpAlone = new(
             FollowUpLead + @"(?:why|why is that|why not|why so|how|how so|how exactly|how come|what else|anything else|pros and cons|which is better)\s*[?.!]*$",
@@ -1453,8 +1460,7 @@ namespace InterviewCopilot
                 return QuestionType.FollowUp;
             // Round 45: "Why?", "Any example?", "And the downside?" after an answer were General, and on the live model "Any
             // example?" invented a Memcached cache in the candidate's own system. Only right after an answer.
-            if (History.Count > 0 && (ShortFollowUpAlone.IsMatch(t) || ShortFollowUpAbout.IsMatch(t)) &&
-                Regex.Matches(t, @"[\p{L}\p{N}']+").Count <= 9)
+            if (History.Count > 0 && IsShortFollowUp(t))
                 return QuestionType.FollowUp;
 
             // Coding requests are detected at the top of this method, before the

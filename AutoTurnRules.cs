@@ -691,6 +691,12 @@ namespace InterviewCopilot
 
             if (hasQuestionMark) return words.Length >= 2;
 
+            // "Any example", "And the downside", "Any drawbacks" heard without a question mark waited for Space (round 46).
+            // Two words at least: a lone "Why" or "How" with no mark is as likely a thought said aloud.
+            // Never "For example, ...": our own answers say it, and in Practice the candidate reads them aloud.
+            if (words.Length >= 2 && PromptBuilder.IsShortFollowUp(core) &&
+                !Regex.IsMatch(core, @"^\W*for example\b", RegexOptions.IgnoreCase)) return true;
+
             if (IsHinglishQuestionToCandidate(words)) return true;
             if (IsHinglishInterviewQuestion(core)) return true;
 

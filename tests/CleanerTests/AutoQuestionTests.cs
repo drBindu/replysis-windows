@@ -178,6 +178,13 @@ internal static class AutoQuestionTests
             Check(AutoTurnRules.IsLikelyCompleteQuestion(N(hi)), $"Hinglish question to the candidate is answered: \"{hi}\"");
         foreach (string chat in new[] { "Tum kya kar rahe ho yaar", "Aap kaise ho", "Accha theek hai", "Haan bhai bolo", "Aapko pani chahiye kya" })
             Check(!AutoTurnRules.IsLikelyCompleteQuestion(N(chat)), $"Hindi side talk is not answered: \"{chat}\"");
+        // Round 46: short follow-ups heard without a question mark waited for Space ("Any example", "And the downside").
+        foreach (string f in new[] { "Any example", "And the downside", "Any drawbacks", "Can you give me an example", "Any example from your project",
+                                     "What are the trade-offs", "How so" })
+            Check(AutoTurnRules.IsLikelyCompleteQuestion(N(f)), $"a short follow-up without a question mark is answered: \"{f}\"");
+        foreach (string f in new[] { "Why", "How", "Example", "And the team", "Any updates on the build", "For example, an online shop" })
+            Check(!AutoTurnRules.IsLikelyCompleteQuestion(N(f)), $"a single word or an unrelated fragment still waits: \"{f}\"");
+
         // Round 37: round 19 needed a Hindi "you", and most Hinglish technical questions have none, so these waited for
         // Space while "What is Spring Boot" in English is answered at once.
         foreach (string hi in new[] { "Java mein polymorphism kya hai", "REST aur SOAP mein kya difference hai", "Java mein multithreading kaise kaam karta hai",

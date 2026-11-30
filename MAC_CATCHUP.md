@@ -5167,3 +5167,11 @@ then with the follow-up format "we store session tokens in Redis"). A follow-up 
 format: one paragraph, 50 to 90 words, the example as a general illustration ("say an app needs...", "take a shopping
 cart..."), the candidate's own work only when the facts state that exact use, never "in our" / "we" otherwise. Live, 3
 runs: 6 of 6 examples are general illustrations, nothing invented. Sweeps 57/60, 60/60, 40/40. 12 tests. Mac: same.
+
+## 2026-11-30 (round 46): Auto answers short follow-ups heard without a question mark
+
+AutoTurnRules.IsLikelyCompleteQuestion judged "Any example", "And the downside", "Any drawbacks", "Any example from your
+project" not complete when recognition dropped the question mark, so they waited for Space (the 20 second follow-up path
+does not match them either). The round 45 follow-up shapes, now PromptBuilder.IsShortFollowUp, count as questions when
+they have two words or more and do not open with "For example" (our own answers say it, and in Practice the candidate
+reads them aloud). A lone "Why" or "How" with no mark still waits. 13 tests. Mac: same.
