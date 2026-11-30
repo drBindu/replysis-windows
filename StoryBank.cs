@@ -1,0 +1,266 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+
+namespace InterviewCopilot
+{
+    /// <summary>One thing that really happened, in the candidate's own words: a project, a conflict, a failure, a win.</summary>
+    internal sealed record Story(string Id, string Title, string Text, DateTime UpdatedUtc)
+    {
+        public static Story New(string title, string text) =>
+            new(Guid.NewGuid().ToString("N"), (title ?? "").Trim(), (text ?? "").Trim(), DateTime.UtcNow);
+    }
+
+    internal sealed record StoryHit(Story Story, float Score);
+
+    /// <summary>
+    /// The candidate's stories, kept on this computer, and the search that picks the one or two that fit a question.
+    ///
+    /// Hybrid search (owner, 2026-11-29: "hybrid RAG"): a dense meaning score and a sparse word score together, because
+    /// each misses what the other catches. Meaning (StoryEmbedder, per sentence and for the whole story) finds "a time
+    /// you disagreed with a colleague" in a story that never says "disagree", and exact terms like "Kafka"; the
+    /// interview-theme word families below find "your biggest mistake" in a story about an outage, which meaning alone
+    /// missed. Tuned on 18 question and story pairs: all 18 right, including 6 unrelated questions given no story, where
+    /// meaning alone picked 5 of 8 and gave a story to an unrelated question.
+    ///
+    /// Everything runs in memory in well under a millisecond for a few dozen stories, at the moment the prompt is built,
+    /// so it adds nothing a candidate could feel. Nothing here touches the network.
+    /// </summary>
+    internal static class StoryBank
+    {
+        public const int MaxStories = 60;
+        public const int MaxStoryChars = 2_000;
+        /// <summary>The most story text one question can carry: the prompt's size is part of the answer's speed.</summary>
+        public const int MaxPromptChars = 1_600;
+        public const float MinScore = 0.32f;
+
+        private static readonly object Gate = new();
+        private static List<Story> _stories = new();
+        private static StoryIndex _index = StoryIndex.Build(Array.Empty<Story>(), null);
+        private static string? _pathOverride;
+
+        public static string FilePath => _pathOverride ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "InterviewCopilot", "story-bank.json");
+
+        public static IReadOnlyList<Story> Stories { get { lock (Gate) return _stories.ToList(); } }
+
+        public static event Action? Changed;
+
+        /// <summary>Reads the saved stories and builds the index off the UI thread, so the first question pays for nothing.</summary>
+        public static Task LoadAsync() => Task.Run(() =>
+        {
+            List<Story> loaded = new();
+            try
+            {
+                if (File.Exists(FilePath))
+                {
+                    // Encrypted for this Windows user, like saved resumes: these are personal accounts of real work.
+                    var file = JsonSerializer.Deserialize<StoryFile>(SecureDataProtector.ReadProtectedFile(FilePath));
+                    loaded = (file?.Stories ?? new()).Where(s => !string.IsNullOrWhiteSpace(s.Text)).Take(MaxStories).ToList();
+                }
+            }
+            catch { /* a damaged file is treated as empty; it is replaced on the next save */ }
+            Apply(loaded, save: false);
+        });
+
+        public static void Save(IEnumerable<Story> stories) => Apply(stories.ToList(), save: true);
+
+        /// <summary>For tests: use these stories, and write to this file instead of the real one.</summary>
+        internal static void UseForTests(IEnumerable<Story> stories, string? path = null)
+        {
+            _pathOverride = path;
+            Apply(stories.ToList(), save: false);
+        }
+
+        private static void Apply(List<Story> stories, bool save)
+        {
+            var clean = stories
+                .Where(s => !string.IsNullOrWhiteSpace(s.Text))
+                .Select(s => s with
+                {
+                    Title = Cap(s.Title, 120),
+                    Text = Cap(s.Text, MaxStoryChars),
+                })
+                .Take(MaxStories)
+                .ToList();
+            var index = StoryIndex.Build(clean, StoryEmbedder.Default);
+            lock (Gate) { _stories = clean; _index = index; }
+            if (save)
+                SecureDataProtector.WriteProtectedFile(FilePath, JsonSerializer.Serialize(new StoryFile { Stories = clean }));
+            Changed?.Invoke();
+        }
+
+        /// <summary>The stories that fit this question, best first; none when nothing fits well enough.</summary>
+        public static IReadOnlyList<StoryHit> Search(string question)
+        {
+            StoryIndex index;
+            lock (Gate) index = _index;
+            return index.Search(question);
+        }
+
+        private static string Cap(string s, int max)
+        {
+            s = (s ?? "").Trim();
+            return s.Length <= max ? s : s[..max].TrimEnd();
+        }
+
+        private sealed class StoryFile
+        {
+            public int Version { get; set; } = 1;
+            public List<Story> Stories { get; set; } = new();
+        }
+    }
+
+    /// <summary>The searchable form of the stories. Built once per change; read-only afterwards, so it is safe to share.</summary>
+    internal sealed class StoryIndex
+    {
+        private sealed record Entry(Story Story, float[]? Whole, List<float[]> Sentences, Dictionary<string, int> Themes, HashSet<string> Words);
+
+        private readonly List<Entry> _entries;
+        private readonly StoryEmbedder? _embedder;
+
+        private StoryIndex(List<Entry> entries, StoryEmbedder? embedder) { _entries = entries; _embedder = embedder; }
+
+        public int Count => _entries.Count;
+
+        public static StoryIndex Build(IReadOnlyList<Story> stories, StoryEmbedder? embedder)
+        {
+            var entries = new List<Entry>(stories.Count);
+            foreach (var s in stories)
+            {
+                string full = string.IsNullOrWhiteSpace(s.Title) ? s.Text : s.Title + ". " + s.Text;
+                var sentences = new List<float[]>();
+                if (embedder != null)
+                    foreach (string sentence in Sentences(full))
+                        sentences.Add(embedder.Embed(sentence));
+                entries.Add(new Entry(s, embedder?.Embed(full), sentences, Themes(full), ContentWords(full)));
+            }
+            return new StoryIndex(entries, embedder);
+        }
+
+        public IReadOnlyList<StoryHit> Search(string question)
+        {
+            if (_entries.Count == 0 || string.IsNullOrWhiteSpace(question)) return Array.Empty<StoryHit>();
+            float[]? q = _embedder?.Embed(question);
+            var qThemes = Themes(question);
+            var qWords = ContentWords(question);
+
+            // Weights and threshold tuned on 18 recorded question and story pairs (2026-11-29), all 18 right. An exact
+            // word score was tried and dropped: it pulled "a production incident you caused" to a story that says "no
+            // incidents", and the meaning side already finds exact terms such as "Kafka" (0.70 on its own sentence).
+            var scored = new List<StoryHit>(_entries.Count);
+            foreach (var e in _entries)
+            {
+                float theme = ThemeCosine(qThemes, e.Themes);
+                float score;
+                if (q != null && e.Whole != null)
+                {
+                    float whole = StoryEmbedder.Cosine(q, e.Whole);
+                    float best = e.Sentences.Count == 0 ? whole : e.Sentences.Max(v => StoryEmbedder.Cosine(q, v));
+                    score = 0.5f * best + 0.5f * whole + 0.45f * theme;
+                }
+                else
+                {
+                    // No model file: themes and shared words, scaled to the same threshold.
+                    float words = qWords.Count == 0 ? 0f : (float)qWords.Count(e.Words.Contains) / qWords.Count;
+                    score = 0.6f * theme + 0.4f * words;
+                }
+                scored.Add(new StoryHit(e.Story, score));
+            }
+
+            // Best first; ties broken by the story id so the same question always builds the same prompt.
+            scored.Sort((a, b) => b.Score != a.Score ? b.Score.CompareTo(a.Score) : string.CompareOrdinal(a.Story.Id, b.Story.Id));
+            var hits = new List<StoryHit>(2);
+            if (scored[0].Score < StoryBank.MinScore) return hits;
+            hits.Add(scored[0]);
+            // A second story only when it fits nearly as well: two half-fitting examples make a muddled answer.
+            if (scored.Count > 1 && scored[1].Score >= StoryBank.MinScore + 0.15f && scored[1].Score >= 0.9f * scored[0].Score)
+                hits.Add(scored[1]);
+            return hits;
+        }
+
+        // ── Interview themes: the families of words a behavioural question and a story about it tend to use ───────────
+        // Whole words, listed with their usual forms rather than stemmed: "down" is not here because "wrote down" is not
+        // an outage, and stemming made that kind of mistake.
+        private static readonly Dictionary<string, HashSet<string>> ThemeWords = new()
+        {
+            ["conflict"] = Set("conflict conflicts disagree disagreed disagreement disagreements argument argued argue pushback tension clash clashed difficult coworker colleague colleagues teammate teammates stakeholder stakeholders"),
+            ["failure"] = Set("failure failures fail failed mistake mistakes error errors incident incidents outage outages downtime broke broken bug bugs postmortem rollback regret wrong"),
+            ["leadership"] = Set("lead led leading leader leadership mentor mentored mentoring managed manage managing owned ownership drove"),
+            ["learning"] = Set("learn learned learnt learning quickly new technology picked ramp taught studied course"),
+            ["pressure"] = Set("deadline deadlines pressure tight urgent stress stressful overtime crunch"),
+            ["success"] = Set("proud achievement accomplishment accomplished impact success successful win result results"),
+            ["change"] = Set("migration migrate migrated migrating moved cloud aws azure gcp eks kubernetes modernize modernized rewrite rewrote upgrade upgraded"),
+            ["performance"] = Set("performance latency slow faster optimize optimized optimise optimised speed throughput lag scale scaled scaling bottleneck"),
+            ["teamwork"] = Set("team teams collaborate collaborated collaboration together cross-functional helped support supported"),
+            ["customer"] = Set("customer customers client clients user users complaint complaints escalation escalated"),
+            ["ambiguity"] = Set("ambiguous ambiguity unclear uncertain uncertainty vague requirements changing"),
+            ["initiative"] = Set("initiative proactive volunteered beyond improved improve improvement automated automate"),
+            ["feedback"] = Set("feedback criticism criticised criticized review reviews constructive"),
+            ["communication"] = Set("explain explained communicate communicated communication presentation presented non-technical"),
+            ["priorities"] = Set("prioritize prioritise prioritized priorities priority tradeoff trade-off tradeoffs juggle juggled"),
+            ["debugging"] = Set("debug debugged debugging root cause investigate investigated troubleshoot troubleshooting diagnose diagnosed"),
+        };
+
+        private static HashSet<string> Set(string words) => new(words.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+
+        private static readonly Regex WordRx = new(@"[a-z0-9][a-z0-9+#.\-]*", RegexOptions.Compiled);
+
+        private static IEnumerable<string> Words(string text) =>
+            WordRx.Matches((text ?? "").ToLowerInvariant()).Select(m => m.Value.TrimEnd('.', '-'));
+
+        internal static Dictionary<string, int> Themes(string text)
+        {
+            var found = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (string w in Words(text))
+                foreach (var (theme, words) in ThemeWords)
+                    if (words.Contains(w)) found[theme] = found.TryGetValue(theme, out int n) ? n + 1 : 1;
+            return found;
+        }
+
+        private static float ThemeCosine(Dictionary<string, int> a, Dictionary<string, int> b)
+        {
+            if (a.Count == 0 || b.Count == 0) return 0f;
+            double dot = 0, na = 0, nb = 0;
+            foreach (var (k, v) in a) { na += v * v; if (b.TryGetValue(k, out int w)) dot += v * w; }
+            foreach (var v in b.Values) nb += v * v;
+            return (float)(dot / (Math.Sqrt(na) * Math.Sqrt(nb)));
+        }
+
+        // Words that say nothing about which story fits: question scaffolding and everyday glue.
+        private static readonly HashSet<string> StopWords = Set(
+            "the a an and or but of to in on for with that this these those it its is are was were be been being am " +
+            "i me my we us our you your they them their he she his her from at by as so if then than there here out up " +
+            "about tell describe give example examples can could would should will do does did done have has had how what " +
+            "why when where which who whom time times one two any some more most much very just also like get got make made " +
+            "please explain walk through share talk experience worked work working into over again ever");
+
+        internal static HashSet<string> ContentWords(string text)
+        {
+            var set = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string w in Words(text))
+            {
+                if (w.Length < 3 && !w.Any(char.IsDigit) && w != "go" && w != "c#" ) continue;
+                if (StopWords.Contains(w)) continue;
+                set.Add(Stem(w));
+            }
+            return set;
+        }
+
+        private static string Stem(string w)
+        {
+            if (w.Length > 5 && w.EndsWith("ing", StringComparison.Ordinal)) return w[..^3];
+            if (w.Length > 4 && w.EndsWith("ed", StringComparison.Ordinal)) return w[..^2];
+            if (w.Length > 4 && w.EndsWith("es", StringComparison.Ordinal)) return w[..^2];
+            if (w.Length > 3 && w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal)) return w[..^1];
+            return w;
+        }
+
+        internal static IEnumerable<string> Sentences(string text) =>
+            Regex.Split(text ?? "", @"(?<=[.!?])\s+|\n+").Select(s => s.Trim()).Where(s => s.Length > 0);
+    }
+}

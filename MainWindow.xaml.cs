@@ -310,6 +310,9 @@ namespace InterviewCopilot
             NuclearKillOldProcesses();
             _ = RemoteAppConfig.RefreshAsync();   // early, so the first engine start already has the server's settings
             _ = ResolvePythonExecutableAsync();
+            // The story bank and its meaning model load in the background, so the first question pays for neither.
+            StoryBank.Changed += () => Dispatcher.BeginInvoke(new Action(UpdateStoriesCount));
+            _ = StoryBank.LoadAsync();
             // Start transcription before the window is painted. The engine owns
             // an early-audio prebuffer, so an immediate Space press can open the
             // pause flag and have those first words retained while its websocket
@@ -9990,7 +9993,7 @@ namespace InterviewCopilot
             return ResumeFileSafety.ReadFile(filePath);
         }
 
-        private static string ExtractDocxText(string filePath)
+        internal static string ExtractDocxText(string filePath)
         {
             byte[] bytes = ReadFileShared(filePath);
             ResumeFileSafety.ValidateDocx(bytes);
@@ -10033,7 +10036,7 @@ namespace InterviewCopilot
             return sb.ToString().Trim();
         }
 
-        private static string ExtractPdfText(string filePath)
+        internal static string ExtractPdfText(string filePath)
         {
             using var doc = UglyToad.PdfPig.PdfDocument.Open(ReadFileShared(filePath));
             var sb = new System.Text.StringBuilder();
@@ -11454,6 +11457,21 @@ namespace InterviewCopilot
         // ══════════════════════════════════════════════════════════════════════
         // SAVED RESUMES
         // ══════════════════════════════════════════════════════════════════════
+        // ── Your stories (StoryBank) ─────────────────────────────────────────────
+        private void StoriesBtn_Click(object sender, RoutedEventArgs e)
+        {
+            var w = new StoryBankWindow { Owner = this, Topmost = Topmost };
+            w.ShowDialog();
+            UpdateStoriesCount();
+        }
+
+        private void UpdateStoriesCount()
+        {
+            if (StoriesCountText == null) return;
+            int n = StoryBank.Stories.Count;
+            StoriesCountText.Text = n == 0 ? "Add" : n == 1 ? "1 story" : $"{n} stories";
+        }
+
         private void SavedResumesBtn_Click(object sender, RoutedEventArgs e)
         {
             if (SavedResumesPopup.IsOpen) { SavedResumesPopup.IsOpen = false; return; }

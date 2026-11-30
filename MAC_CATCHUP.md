@@ -4562,3 +4562,18 @@ Why held on the server rather than cancelled by the app: writes into a connectio
 round trip, enough to pass the 120 characters that count a cut-off answer as delivered, so cancelling could charge.
 Mac: if Mac Auto has the same confirmation wait, the same two calls apply (header on /ask, POST /ask/go), and only
 after seeing X-Answer-Hold on the status ping.
+
+## 2026-11-29: Story bank, hybrid search over the candidate's own stories (Windows, local, not released)
+
+Setup has "Your stories" under Resume: a window where the candidate writes real projects, conflicts, failures and wins
+(title + up to 2,000 characters, at most 60; import from PDF, Word or text splits at blank lines, a short line above text
+becomes its title). Saved encrypted (DPAPI, like saved resumes) in %LOCALAPPDATA%\InterviewCopilot\story-bank.json.
+For each question the one story that fits (a second only if it fits nearly as well) goes into the user message above the
+QUESTION as "YOUR OWN STORIES ... verified facts", only for behavioural, situational, intro, why-role, weakness, technical,
+general and follow-up questions. Search = dense meaning + sparse theme words: minishlab/potion-base-8M static embeddings
+(MIT, 8-bit copy in Assets/storybank, 7.7 MB; average of word piece vectors, per sentence and whole story) at 0.5/0.5,
+plus 0.45 x cosine of 16 interview-theme word families; threshold 0.32. 18 of 18 right on the test set, 0.04 ms a search,
+offline. With a story, behavioural answers are 1-2 short paragraphs told only from it, and the story block forbids
+supplying causes, findings, tests, tools, numbers or team details it lacks (measured on the live model: without that it
+invented them). Mac: the tokenizer must be BERT uncased WordPiece exactly; tests/CleanerTests/storybank-golden.json has
+reference ids and vectors to match. Same block text and weights so both apps answer alike.

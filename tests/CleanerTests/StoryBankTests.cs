@@ -1,0 +1,182 @@
+using System.IO;
+using System.Text.Json;
+using InterviewCopilot;
+
+namespace CleanerTests;
+
+/// <summary>
+/// The story bank (hybrid search over the candidate's own stories, 2026-11-29). The meaning model must read text exactly
+/// as its reference tokenizer does, or every score drifts silently; the search must pick the right story for questions
+/// worded differently from it, and give nothing for questions no story answers.
+/// </summary>
+internal static class StoryBankTests
+{
+    internal static int Run()
+    {
+        int failed = 0;
+        void Check(bool ok, string label, string detail = "")
+        {
+            Console.WriteLine($"{(ok ? "ok  " : "FAIL")}  {label}{(ok || detail.Length == 0 ? "" : "  -> " + detail)}");
+            if (!ok) failed++;
+        }
+
+        // ── The model reads text exactly like the reference (HF tokenizers + numpy, see the golden file) ───────────────
+        var embedder = StoryEmbedder.Default;
+        Check(embedder != null, "the meaning model ships with the app and loads");
+        string? golden = FindUp("tests/CleanerTests/storybank-golden.json");
+        Check(golden != null, "golden vectors found");
+        if (embedder != null && golden != null)
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(golden));
+            foreach (var c in doc.RootElement.GetProperty("cases").EnumerateArray())
+            {
+                string text = c.GetProperty("text").GetString() ?? "";
+                var want = c.GetProperty("ids").EnumerateArray().Select(x => x.GetInt32()).ToList();
+                var got = embedder.TokenIds(text);
+                Check(got.SequenceEqual(want), $"word pieces match the reference: \"{Short(text)}\"",
+                      $"got [{string.Join(",", got.Take(12))}] want [{string.Join(",", want.Take(12))}]");
+                var wantVec = c.GetProperty("embedding").EnumerateArray().Select(x => (float)x.GetDouble()).ToArray();
+                var gotVec = embedder.Embed(text);
+                float cos = want.Count == 0 ? (gotVec.All(v => v == 0) ? 1f : 0f) : StoryEmbedder.Cosine(gotVec, wantVec);
+                Check(cos > 0.9999f, $"vector matches the reference ({cos:F6}): \"{Short(text)}\"");
+            }
+        }
+
+        // ── The search picks the story that answers the question ───────────────────────────────────────────────────
+        var stories = new[]
+        {
+            new Story("conflict", "Disagreement on the payments team", "A senior engineer wanted to rewrite the retry logic; I thought it was too risky before the holiday freeze. We wrote down both options, ran a load test, and agreed to ship a smaller fix first. The rewrite went out in January with no incidents.", DateTime.UtcNow),
+            new Story("kafka", "Kafka consumer lag", "Lag grew to two hours in the order service during a sale. I found one partition was hot because of a bad key, changed the partition key to the order id, added two consumers and an alert on lag. Lag stayed under one minute after that.", DateTime.UtcNow),
+            new Story("failure", "A failed release", "I pushed a database migration without a rollback plan and the checkout page was down for 25 minutes. I owned it in the postmortem, wrote a migration checklist and we added a dry run step to the pipeline.", DateTime.UtcNow),
+            new Story("leadership", "Moving to Kubernetes", "Led three engineers to move 40 services to Kubernetes on EKS over six months. I planned the order, paired with each person on the first service and set up shared Helm charts. Costs fell by about 30 percent.", DateTime.UtcNow),
+            new Story("learning", "Learning Go fast", "Learned Go in two weeks to fix a performance problem in our API gateway. Read the tour, rewrote the hot path, and cut p99 latency from 900 ms to 120 ms.", DateTime.UtcNow),
+        };
+        var index = StoryIndex.Build(stories, embedder);
+        var cases = new (string Q, string? Want)[]
+        {
+            ("Tell me about a time you disagreed with a colleague.", "conflict"),
+            ("How do you handle conflict in a team?", "conflict"),
+            ("Have you dealt with consumer lag or backpressure in a streaming system?", "kafka"),
+            ("Tell me about a production incident you caused.", "failure"),
+            ("What is your biggest mistake?", "failure"),
+            ("Have you ever led a project or mentored people?", "leadership"),
+            ("Tell me about a migration you did to the cloud.", "leadership"),
+            ("How do you learn a new technology quickly?", "learning"),
+            ("What is polymorphism in Java?", null),
+            ("Where do you see yourself in five years?", null),
+            ("What is your expected salary?", null),
+            ("Explain the difference between a process and a thread.", null),
+            ("Walk me through how you handled a tight deadline.", null),
+            ("Tell me about your experience with Kafka.", "kafka"),
+            ("Describe a time you improved the performance of a system.", "learning"),
+            ("Have you ever had to roll back a deployment?", "failure"),
+            ("How do you work with a difficult stakeholder?", "conflict"),
+            ("Tell me about yourself.", null),
+        };
+        foreach (var (q, want) in cases)
+        {
+            var hits = index.Search(q);
+            string got = hits.Count == 0 ? "nothing" : $"{hits[0].Story.Id} ({hits[0].Score:F2})";
+            Check(want == null ? hits.Count == 0 : hits.Count > 0 && hits[0].Story.Id == want,
+                  $"\"{Short(q)}\" -> {want ?? "nothing"}", "got " + got);
+        }
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 100; i++) index.Search("Tell me about a time you disagreed with a colleague.");
+        Check(timer.Elapsed.TotalMilliseconds / 100 < 5, $"a search takes {timer.Elapsed.TotalMilliseconds / 100:F2} ms, nothing a person could feel");
+
+        // ── Into the prompt, only where a story can help, and the same bytes every time ─────────────────────────────
+        string file = Path.Combine(Path.GetTempPath(), $"replysis-stories-{Guid.NewGuid():N}.json");
+        try
+        {
+            StoryBank.UseForTests(stories, file);
+            string block = PromptBuilder.BuildStoryBlock(PromptBuilder.DetectType("Tell me about a time you disagreed with a colleague."),
+                "Tell me about a time you disagreed with a colleague.", out string facts);
+            Check(block.Contains("holiday freeze") && facts.Contains("holiday freeze"), "a behavioural question carries the matching story");
+            Check(!block.Contains("Kafka"), "and not an unrelated one");
+            string none = PromptBuilder.BuildStoryBlock(PromptBuilder.DetectType("What is your expected salary?"), "What is your expected salary?", out _);
+            Check(none.Length == 0, "a salary question carries no story");
+            string m1 = JsonSerializer.Serialize(PromptBuilder.BuildMessages("Backend engineer.", "What is your biggest mistake?", true));
+            string m2 = JsonSerializer.Serialize(PromptBuilder.BuildMessages("Backend engineer.", "What is your biggest mistake?", true));
+            Check(m1 == m2 && m1.Contains("checkout page was down"), "the prompt with a story is built the same way twice (an early request can be matched)");
+            // For a live check against the answer model: REPLYSIS_DUMP_STORY_PROMPTS=<folder> writes real prompts there.
+            string? dump = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STORY_PROMPTS");
+            if (!string.IsNullOrWhiteSpace(dump))
+            {
+                Directory.CreateDirectory(dump);
+                string resume = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, AWS (EKS). Payments and orders at an e-commerce company.";
+                int n = 0;
+                foreach (string q in new[] { "What is your biggest mistake?", "Tell me about a time you disagreed with a colleague.",
+                                             "Tell me about your experience with Kafka.", "What is polymorphism in Java?" })
+                    File.WriteAllText(Path.Combine(dump, $"prompt{++n}.json"),
+                        JsonSerializer.Serialize(new { question = q, messages = PromptBuilder.BuildMessages(resume, q, true) }));
+            }
+
+            StoryBank.Save(stories.Take(2));
+            Check(File.Exists(file) && File.ReadAllText(file).StartsWith("dpapi:"), "stories are saved encrypted");
+            StoryBank.UseForTests(Array.Empty<Story>(), file);
+            StoryBank.LoadAsync().Wait();
+            Check(StoryBank.Stories.Count == 2 && StoryBank.Stories[0].Text.Contains("holiday freeze"), "and read back");
+        }
+        finally
+        {
+            StoryBank.UseForTests(Array.Empty<Story>(), null);
+            try { File.Delete(file); } catch { }
+        }
+
+        // ── Import: a document becomes stories at its blank lines, a short line above text is its title ─────────────
+        var parts = StoryBankWindow.SplitIntoStories(
+            "Kafka lag\n\nLag grew during the sale. I fixed the partition key.\n\nA failed release\n\nI pushed a migration without a rollback plan.", "notes");
+        Check(parts.Count == 2 && parts[0].Title == "Kafka lag" && parts[1].Body.Contains("rollback"), "an imported document splits into titled stories");
+
+        // A picture of the window, for review without opening the app: REPLYSIS_STORY_PREVIEW=<png path>.
+        string? preview = Environment.GetEnvironmentVariable("REPLYSIS_STORY_PREVIEW");
+        if (!string.IsNullOrWhiteSpace(preview)) RenderPreview(stories, preview);
+
+        Console.WriteLine();
+        Console.WriteLine(failed == 0 ? "story bank: all passed" : $"story bank: {failed} FAILED");
+        return failed;
+    }
+
+    private static void RenderPreview(IEnumerable<Story> stories, string png)
+    {
+        var t = new Thread(() =>
+        {
+            try
+            {
+                // Loading App.xaml makes the app's one Application, with its styles, which the window's StaticResources need.
+                if (System.Windows.Application.Current == null)
+                    System.Windows.Application.LoadComponent(new Uri("/InterviewCopilot;component/App.xaml", UriKind.Relative));
+                StoryBank.UseForTests(stories, Path.Combine(Path.GetTempPath(), "replysis-preview-stories.json"));
+                var w = new StoryBankWindow();
+                var root = (System.Windows.FrameworkElement)w.Content;
+                w.Content = null;
+                root.Measure(new System.Windows.Size(w.Width, w.Height));
+                root.Arrange(new System.Windows.Rect(0, 0, w.Width, w.Height));
+                root.UpdateLayout();
+                var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)w.Width, (int)w.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                bmp.Render(root);
+                var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bmp));
+                using var f = File.Create(png);
+                enc.Save(f);
+                StoryBank.UseForTests(Array.Empty<Story>(), null);
+            }
+            catch (Exception ex) { Console.WriteLine("preview failed: " + ex.GetBaseException().Message); }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join(TimeSpan.FromSeconds(30));
+    }
+
+    private static string Short(string s) => s.Length <= 48 ? s : s[..48] + "...";
+
+    private static string? FindUp(string relative)
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
+        {
+            string p = Path.Combine(dir.FullName, relative);
+            if (File.Exists(p)) return p;
+        }
+        return null;
+    }
+}

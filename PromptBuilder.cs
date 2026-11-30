@@ -2025,7 +2025,16 @@ namespace InterviewCopilot
             // Format reminder goes BEFORE the question so the model commits to length FIRST.
 
             string lockBlock      = BuildLockedConstraintBlock(currentQuestion);
-            string formatReminder = BuildFormatReminder(qType, currentQuestion, drillDown, resumeFacts);
+            // The candidate's own stories that fit this question (StoryBank). They count as verified facts, so the
+            // format rules that check "is this in the facts" see them too.
+            string storyBlock     = BuildStoryBlock(qType, currentQuestion, out string storyFacts);
+            string formatReminder = BuildFormatReminder(qType, currentQuestion, drillDown,
+                                        storyFacts.Length > 0 ? resumeFacts + "\n" + storyFacts : resumeFacts);
+            // A behavioural answer told from a story: its usual three paragraphs were filled, measured against the live
+            // model, with steps and findings the story never had. The story's own facts set the shape instead.
+            if (storyFacts.Length > 0 && qType is QuestionType.Behavioral or QuestionType.Situational or QuestionType.Weakness)
+                formatReminder = "1-2 SHORT spoken paragraphs, about 25-40 seconds, told only from the story below: " +
+                                 "the situation in a sentence, what YOU did, and how it ended. NOT textbook STAR.";
             string contextNote    = BuildContextNote();
 
             string historyHint = "";
@@ -2072,11 +2081,56 @@ namespace InterviewCopilot
                 "that is not named in the verified facts; describe the approach instead.\n\n" +
                 contextNote +
                 BuildScreenContextNote() +
+                storyBlock +
                 historyHint +
                 "QUESTION: " + currentQuestion;
 
             messages.Add(new { role = "user", content = userMsg });
             return messages;
+        }
+
+        /// <summary>
+        /// The one or two stories from the candidate's story bank that fit this question, ready to sit above it. Empty for
+        /// questions a story cannot help (logistics, salary, coding, small talk) and when nothing fits well enough.
+        /// </summary>
+        internal static string BuildStoryBlock(QuestionType qType, string question, out string storyFacts)
+        {
+            storyFacts = "";
+            if (qType is not (QuestionType.Behavioral or QuestionType.Situational or QuestionType.Intro or
+                              QuestionType.WhyRole or QuestionType.Weakness or QuestionType.Technical or
+                              QuestionType.General or QuestionType.FollowUp))
+                return "";
+            IReadOnlyList<StoryHit> hits;
+            try { hits = StoryBank.Search(question); }
+            catch { return ""; }
+            if (hits.Count == 0) return "";
+
+            var block = new System.Text.StringBuilder(
+                "YOUR OWN STORIES (written by the candidate about their real work; verified facts, as good as the resume):\n");
+            var facts = new System.Text.StringBuilder();
+            int budget = StoryBank.MaxPromptChars;
+            foreach (var hit in hits)
+            {
+                if (budget <= 80) break;
+                string text = hit.Story.Text.Replace("\r", "").Trim();
+                if (text.Length > budget) text = text[..budget].TrimEnd() + "...";
+                budget -= text.Length;
+                string title = string.IsNullOrWhiteSpace(hit.Story.Title) ? "" : hit.Story.Title.Trim() + ": ";
+                block.Append("- ").Append(title).Append(text).Append('\n');
+                facts.Append(title).Append(text).Append('\n');
+            }
+            // Measured against the live answer model (2026-11-29): told only to add no details, it still supplied a cause the
+            // story never gave ("the script assumed existing data..."), a test result it never reported and a second
+            // consumer where the story had two. Naming the kinds of gap-filling it reaches for is what stops it.
+            // Second round: the length asked for by the format (three paragraphs for a behavioural question) is what the
+            // model was filling with invented steps when the story was shorter. A story sets the length.
+            block.Append("Use a story above only if it truly answers this question. Tell it in the first person, in your own " +
+                         "spoken words. Every fact you state must be in the story or the verified facts: where the story is " +
+                         "silent, do not supply a cause, a finding, a test, a tool, a number or a team detail. The story sets " +
+                         "the length: a shorter answer than the format asks for is right when the story is short. Under MORE " +
+                         "TO SAY, name topics you could expand on, never new events or results. Never mention notes or stories.\n\n");
+            storyFacts = facts.ToString();
+            return block.ToString();
         }
 
         // =====================================================================

@@ -188,6 +188,8 @@ internal static class Program
 
         Console.WriteLine("\n15. What is X? sounds like the candidate, never claims a tool they lack");
         _failed += DefinitionVoiceTests.Run();
+        Console.WriteLine("\n15b. Story bank: hybrid search over the candidate's own stories");
+        _failed += StoryBankTests.Run();
 
         Console.WriteLine("\n16. Turns from real interviews reach the right answer path");
         _failed += InterviewTurnTests.Run();
