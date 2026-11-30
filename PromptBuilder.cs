@@ -1164,6 +1164,78 @@ namespace InterviewCopilot
             @"workload|(?:changing|unclear|vague) requirements|requirements? changes?|scope creep)\b",
             RegexOptions.Compiled);
 
+        /// <summary>Words that mark a Hinglish question (round 36).</summary>
+        private static readonly Regex HinglishMarker = new(
+            @"\b(?:kya|kia|hai|hain|mein|batao|bataiye|bataye|bolo|boliye|karo|kariye|kijiye|karein|likho|likhiye|aap|aapka|aapki|aapke|" +
+            @"aapne|aapko|apne|apna|apni|apka|apki|apke|kyun|kyon|kyu|humare|hamare|sakte|kaise|kab|koi|kuch|samjhao|samjhaiye)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private const string HinglishTell = @"(?:kuch\s+)?(?:batao|bataiye|bataye|batayein|batayiye|bolo|boliye|samjhao|samjhaiye|explain karo|share karo|share kijiye)";
+        private const string HinglishIs = @"(?:hai|hain|he|hota hai|hoti hai|hote hain|hote hai|hota he)";
+
+        /// <summary>
+        /// The English question a Hinglish one asks, for choosing the kind of answer only; what is sent to the model is
+        /// untouched. Auto answers Hinglish questions (round 19), but every one of them went to the general format:
+        /// "Reverse a string Python mein likho" came back "Sure, here's a tiny Python function" with no explanation, and
+        /// "Koi conflict situation batao" was a 104 word answer (round 36, live model). Text with no Hinglish word, or a
+        /// shape not listed here, comes back unchanged.
+        /// </summary>
+        internal static string HinglishForType(string question)
+        {
+            string original = question ?? "";
+            if (original.Trim().Length == 0 || !HinglishMarker.IsMatch(original)) return original;
+            string s = Regex.Replace(original.Trim().ToLowerInvariant(), @"[\s?.!]+$", "");
+            s = Regex.Replace(s, @"^(?:(?:acha|accha|achha|ok|okay|so|to|toh|chalo|haan|ab|now)[,\s]+)+", "");
+
+            static string Your(string x) => Regex.Replace(x, @"\b(?:aapka|aapki|aapke|apka|apki|apke|apna|apni|apne|tumhara|tumhari|tumhare)\b", "your").Trim();
+            // "Java mein polymorphism" is polymorphism in Java; "Kafka ka use" is the use of Kafka.
+            static string Topic(string x)
+            {
+                x = Your(x);
+                var inLang = Regex.Match(x, @"^(.+?)\s+(?:mein|me|main)\s+(.+)$");
+                if (inLang.Success) x = inLang.Groups[2].Value + " in " + inLang.Groups[1].Value;
+                var of = Regex.Match(x, @"^(.+?)\s+(?:ka|ki|ke)\s+(.+)$");
+                if (of.Success) x = "the " + of.Groups[2].Value + " of " + of.Groups[1].Value;
+                return x.Trim();
+            }
+
+            if (Regex.IsMatch(s, @"\b(?:koi|kuch)\s+(?:questions?|sawal|sawaal|query|queries|doubts?)\b|\bkuch\s+(?:puchna|poochna|pochna)\b"))
+                return "Do you have any questions for us?";
+            var diff = Regex.Match(s, @"^(.+?)\s+(?:aur|and|or)\s+(.+?)\s+(?:mein|me|main|ka|ke|ki)\s+(?:kya\s+)?(?:difference|antar|fark|farak)\b");
+            if (diff.Success) return $"What is the difference between {diff.Groups[1].Value} and {diff.Groups[2].Value}?";
+            var works = Regex.Match(s, @"^(.+?)\s+kaise\s+(?:kaam\s+|work\s+)?(?:karta|karti|karte)\b");
+            if (works.Success) return $"How does {Topic(works.Groups[1].Value)} work?";
+            if (Regex.IsMatch(s, @"^(?:apne|aapke|apke|aap|khud)\s+(?:baare|bare)\s+(?:mein|me|main)\s+" + HinglishTell + "$"))
+                return "Tell me about yourself.";
+            if (Regex.IsMatch(s, @"^(?:apna|apni|aapka|aapki)\s+(?:introduction|intro|parichay)\s+(?:do|dijiye|dein|deejiye|batao|bataiye)$"))
+                return "Please give your introduction.";
+            var about = Regex.Match(s, @"^(.+?)\s+(?:ke|ki|ka)\s+(?:baare|bare)\s+(?:mein|me|main)\s+" + HinglishTell + "$");
+            if (about.Success) return $"Tell me about {Your(about.Groups[1].Value)}.";
+            var when = Regex.Match(s, @"^(?:koi|ek)\s+(?:time|situation|example|waqt|baar)\s+(?:batao|bataiye|bataye|share karo)\s+jab\s+(.+)$");
+            if (when.Success) return $"Tell me about a time when {when.Groups[1].Value}.";
+            var story = Regex.Match(s, @"^(?:koi|ek)\s+(.+?)\s+(?:situation|example|instance|incident|time|experience|waqt)\s+(?:batao|bataiye|bataye|share karo|share kijiye|boliye)\b");
+            if (story.Success) return $"Tell me about a time you faced a {story.Groups[1].Value} situation.";
+            var explain = Regex.Match(s, @"^(.+?)\s+(?:explain|describe|samjhao|samjhaiye)(?:\s+(?:karo|kariye|kijiye|kijie|karein|kar do|kar dijiye|karna))?$");
+            if (explain.Success) return $"Explain {Your(explain.Groups[1].Value)}.";
+            var write = Regex.Match(s, @"^(.+?)\s+(?:likho|likhiye|likh do|likh ke dikhao|likh kar dikhao|likhkar dikhao|code karo|implement karo)$");
+            if (write.Success)
+                return "Write " + Regex.Replace(write.Groups[1].Value,
+                    @"\b(python|java|javascript|typescript|c\+\+|c#|sql|golang|go|kotlin|swift|ruby|rust|scala|php)\s+(?:mein|me|main)\b", "in $1") + ".";
+            if (Regex.IsMatch(s, @"\bkab\s+(?:se\s+)?join\b|\bjoin\s+kab\b|\bjoining\s+kab\b"))
+                return "When can you join?";
+            if (Regex.IsMatch(s, @"\b(?:kyun|kyon|kyu)\s+(?:hire|select|choose)\b|\b(?:hire|select)\s+(?:kyun|kyon|kyu)\b"))
+                return "Why should we hire you?";
+            if (Regex.IsMatch(s, @"\b(?:kyun|kyon|kyu)\b") && Regex.IsMatch(s, @"\b(?:role|company|job|position|team|naukri|organi[sz]ation|profile)\b"))
+                return "Why do you want this role?";
+            // "Kya aap night shift kar sakte ho?" is yes or no, unless it asks to be told or shown something.
+            if (Regex.IsMatch(s, @"^(?:kya|kia)\s+(?:aap|ap|aapne|apne|tum|tumne|aapko|apko)\b") &&
+                !Regex.IsMatch(s, @"\b(?:bata|samjha|explain|describe|likh|dikha)\w*"))
+                return "Are you able to do this?";
+            var what = Regex.Match(s, @"^(.+?)\s+(?:kya|kia)\s+" + HinglishIs + "$");
+            if (what.Success) return $"What is {Topic(what.Groups[1].Value)}?";
+            return original;
+        }
+
         /// <summary>"Why is there a gap in your resume?", "Can you explain the gap in your career?" (round 30).</summary>
         internal static readonly Regex CareerGapQuestion = new(
             @"\b(?:gap|career break|break in (?:your )?(?:career|employment|work)|time off)\b[^?.]{0,40}\b(?:resume|cv|career|employment|work|experience)\b|" +
@@ -1172,7 +1244,8 @@ namespace InterviewCopilot
         private static readonly Regex PersonalQuestion = new(
             @"^what (?:is|are) your (?:\w+ ){0,2}(?:style|hobbies|hobby|interests|passions?|goals?|values|motivations?|routine)\b|" +
             @"^what (?:is|was) your (?:current |previous |last |present |highest |latest )?(?:company|employer|organi[sz]ation|designation|" +
-            @"title|qualification|degree|college|university|location|city|team size)\b|" +
+            @"title|qualification|degree|college|university|location|city|team size|(?:total |overall |work |relevant )?experience|background|" +
+            @"profile|domain|tech stack|skill ?set|skills|area of expertise|expertise)\b|" +
             @"^how do (?:you|u) (?:prioriti[sz]e|keep (?:your skills|yourself|up)|stay (?:up to date|current|updated|motivated|organi[sz]ed)|" +
             @"learn new|manage your time|balance|unwind|relax)\b", RegexOptions.Compiled);
 
@@ -1182,6 +1255,7 @@ namespace InterviewCopilot
 
         internal static QuestionType DetectType(string q)
         {
+            q = HinglishForType(q);   // round 36: classified as the English question it asks
             string t = q.ToLower().Trim();
             bool hasQuestionMark = t.Contains('?');
 

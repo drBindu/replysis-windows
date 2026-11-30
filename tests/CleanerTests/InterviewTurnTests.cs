@@ -121,6 +121,29 @@ internal static class InterviewTurnTests
         Check(T("Count the vowels in a string.") == PromptBuilder.QuestionType.Coding, "'Count the vowels in a string' is coding");
         Check(PromptBuilder.IsInterviewEndStatement("We will get back to you soon.") && PromptBuilder.IsInterviewEndStatement("Thank you for your time today."),
             "'We will get back to you soon' and 'Thank you for your time today' end the interview");
+        // Round 36: Hinglish questions, which Auto answers since round 19, all went to the general format. On the live model
+        // "Reverse a string Python mein likho" came back "Sure, here's a tiny Python function" with no spoken explanation.
+        Check(T("Java mein polymorphism kya hai?") == PromptBuilder.QuestionType.Technical, "'Java mein polymorphism kya hai' is a definition");
+        Check(T("REST aur SOAP mein kya difference hai?") == PromptBuilder.QuestionType.Technical, "'REST aur SOAP mein kya difference hai' is a comparison");
+        Check(T("Java mein multithreading kaise kaam karta hai?") == PromptBuilder.QuestionType.Technical, "'kaise kaam karta hai' asks how it works");
+        Check(T("Apne baare mein batao.") == PromptBuilder.QuestionType.Intro, "'Apne baare mein batao' is the introduction");
+        Check(T("Apne last project ke baare mein batao.") == PromptBuilder.QuestionType.General, "'Apne last project ke baare mein batao' is about their own work");
+        Check(T("Aap kab join kar sakte ho?") == PromptBuilder.QuestionType.Availability, "'Aap kab join kar sakte ho' asks the start date");
+        Check(T("Hum aapko kyun hire karein?") == PromptBuilder.QuestionType.WhyRole, "'Hum aapko kyun hire karein' is why hire you");
+        Check(T("Koi conflict situation batao jo aapne handle kiya.") == PromptBuilder.QuestionType.Behavioral, "'Koi conflict situation batao' asks for a story");
+        Check(T("Reverse a string Python mein likho.") == PromptBuilder.QuestionType.Coding, "'Reverse a string Python mein likho' is coding");
+        Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
+        Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
+            "'Aapki current CTC / weakness kya hai' keep their types");
+        Check(T("Kya aap night shift kar sakte ho?") == PromptBuilder.QuestionType.YesNo, "'Kya aap night shift kar sakte ho' is yes or no");
+        Check(T("Aapko yeh role kyun chahiye?") == PromptBuilder.QuestionType.WhyRole, "'Aapko yeh role kyun chahiye' is why this role");
+        Check(T("What is your experience?") == PromptBuilder.QuestionType.General && T("Aapka experience kya hai?") == PromptBuilder.QuestionType.General &&
+              T("What is your total experience in Java?") == PromptBuilder.QuestionType.General,
+            "'What is your experience?' is about the person, not a term to define");
+        Check(T("What is Kafka?") == PromptBuilder.QuestionType.Technical && T("Tell me about yourself.") == PromptBuilder.QuestionType.Intro &&
+              PromptBuilder.HinglishForType("Who is the hiring manager?") == "Who is the hiring manager?",
+            "English questions are left as they are");
+
         // Round 33: a third batch of 40 harder turns.
         Check(T("Can you walk me through a project you are proud of?") == PromptBuilder.QuestionType.Behavioral, "'walk me through a project you are proud of' is a story, not the introduction");
         Check(T("Walk me through how you would design a chat app.") != PromptBuilder.QuestionType.Intro, "'walk me through how you would design...' is not the introduction");

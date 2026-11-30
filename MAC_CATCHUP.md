@@ -5056,3 +5056,17 @@ answer line and dropped blank lines. A saved coding answer came back with no ind
 session would not run, and code and paragraphs lost their spacing. Each answer line now keeps its leading spaces and blank
 lines stay; only the blank lines between exchanges are trimmed. Matching a local session with its cloud copy is unchanged
 (it compares with spaces collapsed). 2 tests. Mac: if the Mac past sessions view trims answer lines, the same.
+
+## 2026-11-30 (round 36): Hinglish questions get the right kind of answer; "What is your experience?" is about the person
+
+Auto answers Hinglish questions since round 19, but 8 of 16 common ones went to the general format. Live model:
+"Reverse a string Python mein likho" came back "Sure, here's a tiny Python function" with no spoken explanation, and
+"Java mein polymorphism kya hai?" was answered in Hinglish. New PromptBuilder.HinglishForType gives the English question
+a Hinglish one asks, used ONLY to choose the kind of answer (the model still gets the words as said): "X kya hai" (what
+is X, "Java mein X" is X in Java), "X aur Y mein kya difference / fark hai", "X kaise kaam karta hai", "apne baare mein
+batao" (introduction), "X ke baare mein batao", "koi conflict situation batao" / "ek time batao jab ..." (a story),
+"X explain karo", "X Python mein likho" (coding), "kab join kar sakte ho", "kyun hire karein" / "yeh role kyun",
+"kya aap ... sakte ho" (yes or no), "koi questions hain humare liye". Text with no Hinglish word is untouched. Also
+English: "What is your experience?" was Technical (any "what is"); "your experience / background / profile / domain /
+tech stack / skills" now join the questions about the person. Live: coding opens with the code and explains it, the
+polymorphism answer comes back in English, 79 words. Sweeps 57/60, 60/60, 40/40, Hinglish 22/22. 16 tests. Mac: same.
