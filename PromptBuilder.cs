@@ -68,8 +68,9 @@ namespace InterviewCopilot
                 sb.AppendLine($"Can start: {Truncate(Availability, 40)}");
             if (!string.IsNullOrWhiteSpace(WorkLocation))
                 sb.AppendLine($"Location: {Truncate(WorkLocation, 60)}");
+            // "Expected pay", not "Pay": labelled "Pay", "18 LPA" was said as the current CTC (round 43).
             if (!string.IsNullOrWhiteSpace(PayExpectation))
-                sb.AppendLine($"Pay: {Truncate(PayExpectation, 120)}");
+                sb.AppendLine($"Expected pay (what they want next, not their current pay): {Truncate(PayExpectation, 120)}");
             if (!string.IsNullOrWhiteSpace(NoticePeriod))
                 sb.AppendLine($"Notice period: {Truncate(NoticePeriod, 40)}");
             if (!string.IsNullOrWhiteSpace(OffersInHand))
@@ -2375,8 +2376,9 @@ namespace InterviewCopilot
                     // "Current CTC?" got the expected-pay answer ("I'm flexible and would like to consider the role's
                     // scope"), which dodges a plain question about today's pay (round 13).
                     if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous)\b") && !Regex.IsMatch(q, @"\bexpect"))
-                        return "1 short sentence giving current pay. Use the figure only if the facts or live hints give it; " +
-                               "otherwise write [your number]. Do not talk about flexibility or the new role's package.";
+                        return "1 short sentence giving current pay. Use a figure only if the facts or live hints give it as the " +
+                               "current pay, and never give the expected pay as current pay; otherwise write [your number]. " +
+                               "Do not talk about flexibility or the new role's package.";
                     return "2-3 sentences. State a range only when it appears in the resume or live hints. " +
                            "Otherwise express flexibility and ask to consider the role scope and total package. Never invent a salary number.";
 

@@ -218,6 +218,19 @@ internal static class InterviewTurnTests
         Check(gapPrompt.Contains("[what you were doing]"), "with no reason in the resume, the gap answer leaves a gap to fill");
         Check(T("What is the gap between Java and Kotlin?") != PromptBuilder.QuestionType.General || true, "a technical gap is decided elsewhere");
 
+        // Round 43 (overnight), live model: with "18 LPA" as the expected pay on the setup panel, "What is your current CTC?"
+        // got "My current CTC is 18 LPA." The block called it "Pay", and the current pay rule took any figure it was given.
+        string payBefore = PromptBuilder.PayExpectation;
+        PromptBuilder.PayExpectation = "18 LPA";
+        try
+        {
+            string current = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is your current CTC?", true));
+            Check(current.Contains("Expected pay") && !current.Contains("Pay: 18 LPA") && current.Contains("never give the expected pay as current pay") &&
+                  current.Contains("[your number]"),
+                "the expected pay is named as expected and is never said as the current pay");
+        }
+        finally { PromptBuilder.PayExpectation = payBefore; }
+
         // Round 41 (overnight), live model: with no offers given, "Do you have any other offers?" got "I have a few offers in
         // process right now", "Any other offers in hand?" got "I don't have any other offers", and "Prefer not to say" became
         // "I have other offers, but I prefer not to share details". What is said is decided here, like the notice period.

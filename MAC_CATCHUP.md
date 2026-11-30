@@ -5137,3 +5137,12 @@ CPT, TN visa, L2 EAD = "I'm on ..." / "I have ..." with nothing about sponsorshi
 authorized to work here and don't need sponsorship"; Will need sponsorship = "I will need sponsorship"; Prefer not to
 answer = "I'd prefer to share my work authorization details with HR". Free text from older settings reads as before.
 Live: every choice says its sentence, H4 EAD says nothing about sponsorship. 5 tests. Mac: same.
+
+## 2026-11-30 (round 43): the expected pay is never said as the current pay
+
+Live model, "18 LPA" as the expected pay on the setup panel: "What is your current CTC?" = "My current CTC is 18 LPA." The
+setup facts block labelled it "Pay:", and the current pay format used any figure the facts gave. Said in an interview
+that is a false statement a background check catches, and it gives away the negotiation. The line is now "Expected pay
+(what they want next, not their current pay): ..." and the current pay format says never give the expected pay as current
+pay, otherwise [your number]. Live, twice: current CTC, current salary and "how much are you making right now" all say
+[your number] (10 of 10); expected CTC and salary expectations say 18 LPA. 1 test. Mac: same.
