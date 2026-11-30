@@ -4641,3 +4641,16 @@ managed or headed anything or a title like lead unless the facts say so; the beh
 from the facts' roles and keep it general where they are silent, with [your number] for a figure; the strengths format
 bans throughput or scale figures. After: no leadership claims and no exact invented figures in the same questions; a
 vague "a few weeks" can still appear. Technical answers unchanged. Mac: same wording.
+
+## 2026-11-29 (overnight round 4): the interviewer is heard on the device the meeting plays on, not only the default
+
+System audio was captured from Windows' default output only. Proved on a real PC: questions played on the laptop speakers
+while the default was another device were not heard at all, which is what happens when Zoom or Teams is set to a headset
+or Windows has a separate default communication device: the interviewer unheard, and the candidate's own microphone
+answered all interview. NativeAudioFeed (loopback) now checks every two seconds which output devices have an active
+audio session from a meeting app (Zoom, Teams, Webex, Slack, Discord, Skype, RingCentral, BlueJeans, GoTo, WhatsApp,
+Telegram, and browsers for Meet and web Teams) and listens there (MeetingAudio.ChooseLoopback: stay on the current device
+while the meeting plays there; else the default if it plays there; else the loudest). Back to the default only after the
+meeting has been gone 20 seconds, so a browser call that drops its stream between sentences does not cause restarts.
+After the fix the same test heard all 4 questions. Mac: macOS routes per app too; if Mac captures only the default
+output, the same gap exists.

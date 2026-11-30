@@ -159,9 +159,20 @@ namespace InterviewCopilot
             return false;
         }
 
+        // The output device the meeting app is actually playing on, when that is not the Windows default (MeetingAudio).
+        private volatile string? _followId;
+        private DateTime _meetingSeenUtc = DateTime.MinValue;
+
         private MMDevice PickDevice(MMDeviceEnumerator en)
         {
             DataFlow flow = _loopback ? DataFlow.Render : DataFlow.Capture;
+
+            if (_loopback && _followId is string follow)
+            {
+                foreach (MMDevice d in en.EnumerateAudioEndPoints(flow, DeviceState.Active))
+                    if (d.ID == follow) return d;
+                _followId = null;   // unplugged: back to the default below
+            }
 
             // A microphone the person chose in Settings is honoured while it is plugged in, unless it is a
             // virtual device: those carry silence unless another app feeds them, which is how a laptop ended
@@ -360,6 +371,7 @@ namespace InterviewCopilot
             if (Interlocked.Exchange(ref _watching, 1) == 1) return;
             try
             {
+                if (_loopback) FollowTheMeeting();
                 string? want = CurrentDefaultId();
                 bool moved = want != null && want != _deviceId;
                 // A microphone that delivers nothing for five seconds has died without saying so (a USB headset
@@ -373,7 +385,9 @@ namespace InterviewCopilot
 
                 if ((moved || _captureStopped || silentDeath || noCapture) && backoffOver)
                 {
-                    if (moved) Note($">>> NATIVE {_label}: Windows default changed; moving to it.");
+                    if (moved) Note(_followId != null
+                        ? $">>> NATIVE {_label}: moving to the device the meeting plays on."
+                        : $">>> NATIVE {_label}: Windows default changed; moving to it.");
                     else if (silentDeath) Note($">>> NATIVE {_label}: no sound packets for 5 s; reopening the device.");
                     try
                     {
@@ -391,6 +405,56 @@ namespace InterviewCopilot
             }
             catch { }
             finally { Interlocked.Exchange(ref _watching, 0); }
+        }
+
+        /// <summary>
+        /// Points the system-audio capture at the output device a meeting app is playing on. Proved on 2026-11-29: questions
+        /// played on the laptop speakers while Windows' default was another device were not heard at all, which is what
+        /// happens when Zoom or Teams is set to a headset or to Windows' separate default communication device.
+        /// </summary>
+        private void FollowTheMeeting()
+        {
+            try
+            {
+                using var en = new MMDeviceEnumerator();
+                string? defaultId = null;
+                try { if (en.HasDefaultAudioEndpoint(DataFlow.Render, Role.Console)) defaultId = en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Console).ID; } catch { }
+                var states = new List<MeetingAudio.RenderDevice>();
+                foreach (MMDevice d in en.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active))
+                {
+                    bool meeting = false;
+                    float peak = 0;
+                    try
+                    {
+                        var sessions = d.AudioSessionManager.Sessions;
+                        for (int i = 0; i < sessions.Count; i++)
+                        {
+                            var s = sessions[i];
+                            if (s.State != NAudio.CoreAudioApi.Interfaces.AudioSessionState.AudioSessionStateActive) continue;
+                            if (!MeetingAudio.IsMeetingProcess(MeetingAudio.ProcessName((int)s.GetProcessID))) continue;
+                            meeting = true;
+                            try { peak = Math.Max(peak, s.AudioMeterInformation.MasterPeakValue); } catch { }
+                        }
+                    }
+                    catch { }
+                    states.Add(new MeetingAudio.RenderDevice(d.ID, d.FriendlyName ?? "", d.ID == defaultId, meeting, peak));
+                }
+
+                string current = _deviceId ?? "";
+                string? choice = MeetingAudio.ChooseLoopback(current, states);
+                string? newFollow = choice == null || choice == defaultId ? null : choice;
+                // A browser call can drop its sound stream for a moment between sentences. Leaving the meeting's device for
+                // that, then coming back, would restart the capture twice and lose words; only a meeting gone for 20 s is left.
+                if (choice != null) _meetingSeenUtc = DateTime.UtcNow;
+                if (choice == null && _followId != null && DateTime.UtcNow - _meetingSeenUtc < TimeSpan.FromSeconds(20)) return;
+                if (newFollow == _followId) return;
+                _followId = newFollow;
+                string name = states.Find(s => s.Id == (newFollow ?? defaultId))?.Name ?? "the default";
+                Note(newFollow != null
+                    ? $">>> NATIVE {_label}: the meeting is playing on \"{name}\"; following it there."
+                    : $">>> NATIVE {_label}: back to the Windows default \"{name}\".");
+            }
+            catch { /* the default stays in use */ }
         }
 
         private void OnData(object? sender, WaveInEventArgs e)
