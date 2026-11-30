@@ -1047,6 +1047,40 @@ namespace InterviewCopilot
                    "not even a common one: say \"My notice period is [your notice period]\" and that you are happy to agree a start date.";
         }
 
+        /// <summary>"Do you have any other offers?", "Any offers in hand?", "Are you interviewing anywhere else?" (round 41).</summary>
+        internal static bool IsOffersQuestion(string question) => Regex.IsMatch(question ?? "",
+            @"\b(?:other|any|competing|multiple|more)\s+(?:job\s+)?offers?\b|\boffers?\s+in\s+hand\b|\bholding\s+(?:any\s+)?offers?\b|" +
+            @"\binterviewing\s+(?:anywhere|elsewhere|with\s+(?:any\s+)?other|at\s+other)\b|\bother\s+interviews\b|" +
+            @"\b(?:process|processes|interviews?|talks|conversations)\s+(?:with|at)\s+(?:any\s+)?other\s+(?:companies|firms|organi[sz]ations)\b|" +
+            @"\b(?:exploring|considering|looking\s+at)\s+other\s+(?:opportunities|roles|offers|companies)\b|\bin\s+(?:final|last)\s+rounds?\s+(?:with|at|elsewhere)\b",
+            RegexOptions.IgnoreCase);
+
+        /// <summary>
+        /// What the candidate says about other offers, decided here (round 41). With nothing given, the live model claimed
+        /// "I have a few offers in process right now" to one question and "I don't have any other offers" to the next, and
+        /// turned "Prefer not to say" into "I have other offers, but I prefer not to share details".
+        /// </summary>
+        internal static string OffersReminder(string offers)
+        {
+            string given = (offers ?? "").Trim();
+            string said = given.ToLowerInvariant() switch
+            {
+                "no other offers" => "I don't have any other offers right now",
+                "have an offer in hand" => "I do have an offer in hand",
+                "in final rounds elsewhere" => "I'm in final rounds with another company",
+                "prefer not to say" => "I'd rather keep my other conversations private for now",
+                "" or "not specified" => "",
+                _ => "About other offers, " + Truncate(given.TrimEnd('.'), 60),
+            };
+            if (said.Length > 0)
+                return $"1 short sentence spoken by the candidate, built on this: \"{said}.\" Smooth the wording so it sounds natural, " +
+                       "but never change or add to what it says: never say whether there are other offers when it does not, and never " +
+                       "name a company, a number of offers, a salary or a deadline.";
+            return "1 short sentence. The candidate has not said whether they have other offers or interviews, so never claim either: " +
+                   "start the sentence with \"[your other offers]\" exactly as written, brackets included, with no words before it " +
+                   "(not \"I have\"), then say that you are keen on this role.";
+        }
+
         // The setup panel's own choices, each as the sentence a person says. Put after "my notice period is" / "I can start",
         // the live model read them out as they stood: "My notice period is serving notice." and "I can start flexible.",
         // twice each (round 39). Anything else is used as before.
@@ -1408,6 +1442,9 @@ namespace InterviewCopilot
             // H-1B cap-gap) was explained like a technical term, stating immigration
             // rules as fact. These are answered from the profile only.
             if (IsWorkAuthorizationQuestion(t))
+                return QuestionType.YesNo;
+            // "Any other offers?" was General (round 41).
+            if (IsOffersQuestion(t))
                 return QuestionType.YesNo;
 
             if (Regex.IsMatch(t, @"^(are you|do you|can you|will you|have you|is your|would you|did you|are u|r u)"))
@@ -2232,7 +2269,7 @@ namespace InterviewCopilot
                 case QuestionType.CandidateQuestions:
                 case QuestionType.ContextStatement:
                     return rule;
-                case QuestionType.YesNo when IsWorkAuthorizationQuestion(q) || q.Contains("relocat") ||
+                case QuestionType.YesNo when IsWorkAuthorizationQuestion(q) || q.Contains("relocat") || IsOffersQuestion(q) ||
                                              q.Contains("background") || q.Contains("drug"):
                     return rule;
             }
@@ -2295,6 +2332,8 @@ namespace InterviewCopilot
                         return WorkAuthorizationReminder(WorkAuth, resumeFacts);
                     if (q.Contains("relocat"))
                         return RelocationReminder(WorkLocation);
+                    if (IsOffersQuestion(q))
+                        return OffersReminder(OffersInHand);
                     if (q.Contains("background") || q.Contains("drug"))
                         return "1 short sentence. Confident yes, no fluff.";
                     return "1-2 short sentences. Direct answer + one detail.";

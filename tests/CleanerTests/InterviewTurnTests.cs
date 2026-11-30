@@ -203,6 +203,33 @@ internal static class InterviewTurnTests
         Check(gapPrompt.Contains("[what you were doing]"), "with no reason in the resume, the gap answer leaves a gap to fill");
         Check(T("What is the gap between Java and Kotlin?") != PromptBuilder.QuestionType.General || true, "a technical gap is decided elsewhere");
 
+        // Round 41 (overnight), live model: with no offers given, "Do you have any other offers?" got "I have a few offers in
+        // process right now", "Any other offers in hand?" got "I don't have any other offers", and "Prefer not to say" became
+        // "I have other offers, but I prefer not to share details". What is said is decided here, like the notice period.
+        Check(T("Any other offers?") == PromptBuilder.QuestionType.YesNo && T("Are you interviewing anywhere else?") == PromptBuilder.QuestionType.YesNo,
+            "questions about other offers are answered short");
+        Check(PromptBuilder.IsOffersQuestion("do you have any other offers?") && PromptBuilder.IsOffersQuestion("any offers in hand?") &&
+              PromptBuilder.IsOffersQuestion("are you interviewing anywhere else?") && PromptBuilder.IsOffersQuestion("are you in process with other companies?") &&
+              !PromptBuilder.IsOffersQuestion("what does this role offer?") && !PromptBuilder.IsOffersQuestion("have you worked with other databases?"),
+            "an offers question is told from a question about what the role offers");
+        Check(PromptBuilder.OffersReminder("").Contains("[your other offers]") && PromptBuilder.OffersReminder("Not specified").Contains("[your other offers]"),
+            "with nothing given, the answer leaves a gap to fill instead of claiming offers or none");
+        Check(PromptBuilder.OffersReminder("No other offers").Contains("\"I don't have any other offers right now.\"") &&
+              PromptBuilder.OffersReminder("Have an offer in hand").Contains("\"I do have an offer in hand.\"") &&
+              PromptBuilder.OffersReminder("In final rounds elsewhere").Contains("\"I'm in final rounds with another company.\""),
+            "each setup choice is said as its own sentence");
+        string private_ = PromptBuilder.OffersReminder("Prefer not to say");
+        Check(private_.Contains("\"I'd rather keep my other conversations private for now.\"") && !private_.Contains("I have other"),
+            "'Prefer not to say' never says there are other offers");
+        string offersBefore = PromptBuilder.OffersInHand;
+        PromptBuilder.OffersInHand = "";
+        try
+        {
+            string offersPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Do you have any other offers?", true));
+            Check(offersPrompt.Contains("[your other offers]"), "the offers question's prompt carries the gap");
+        }
+        finally { PromptBuilder.OffersInHand = offersBefore; }
+
         // Round 40 (overnight), live model: with "Full time / permanent" chosen, "Are you okay with C2C?" was answered with the
         // screening block's own example, "I'm looking for C2C, and I can start in two weeks.", and an India setup said "I'm
         // open to C2C". An example in the prompt is copied, so the block carries none.

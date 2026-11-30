@@ -5113,3 +5113,15 @@ agree to the other; only for a field with no line, say it is open. Live, twice: 
 looking for a full time permanent role"; India contract gets "No, I'm looking for contract work" to full time.
 Also MainWindow.CleanAiOutput now drops a MORE TO SAY heading with nothing under it (3 of 13 short screening answers ended
 with the bare heading). 3 tests. Mac: same, both.
+
+## 2026-11-30 (round 41): what the candidate says about other offers is decided in code
+
+Live model, nothing given: "Do you have any other offers?" = "I have a few offers in process right now", "Any other offers
+in hand?" = "I don't have any other offers at the moment", "Are you interviewing anywhere else?" = "I'm focusing on this
+opportunity"; with "Prefer not to say": "I have other offers, but I prefer not to share details". New
+PromptBuilder.IsOffersQuestion (other / competing offers, offers in hand, interviewing elsewhere, other interviews, in
+process with other companies, exploring other opportunities) makes the question YesNo ("Any other offers?" was General),
+and OffersReminder gives the sentence: No other offers = "I don't have any other offers right now", Have an offer in hand
+= "I do have an offer in hand", In final rounds elsewhere = "I'm in final rounds with another company", Prefer not to say =
+"I'd rather keep my other conversations private for now"; nothing given = start with "[your other offers]", then keen on
+this role. Live: every choice says its sentence; with nothing given 8 of 8 start with the gap. 9 tests. Mac: same.
