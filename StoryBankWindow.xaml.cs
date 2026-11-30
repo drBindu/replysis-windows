@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -43,17 +44,39 @@ namespace InterviewCopilot
         private readonly ObservableCollection<Row> _rows = new();
         private bool _loading;
         private bool _saved;
+        // Saved only when something was actually changed here: closing the window must never rewrite the stories as they
+        // happened to be shown (see StoryBank.IsLoaded).
+        private bool _dirty;
 
         public StoryBankWindow()
         {
             InitializeComponent();
-            foreach (var s in StoryBank.Stories)
-                _rows.Add(new Row { Id = s.Id, Title = s.Title, Text = s.Text });
             StoryList.ItemsSource = _rows;
-            if (_rows.Count > 0) StoryList.SelectedIndex = 0;
-            Refresh();
+            if (StoryBank.IsLoaded) Fill();
+            else
+            {
+                // Opened in the first moments after start: the saved stories are still being read.
+                EmptyListText.Text = "Loading your stories";
+                NewBtn.IsEnabled = ImportBtn.IsEnabled = false;
+                Refresh();
+                StoryBank.WhenLoaded.ContinueWith(_ => Dispatcher.BeginInvoke(new Action(() =>
+                {
+                    EmptyListText.Text = "No stories yet. Start with the project you are proudest of, then a time something went wrong.";
+                    ImportBtn.IsEnabled = true;
+                    Fill();
+                })), TaskScheduler.Default);
+            }
             Closing += (_, _) => SaveOnce();
             Loaded += (_, _) => WindowStealth.SetStealthMode(this, SettingsWindow.GetStealthMode());
+        }
+
+        private void Fill()
+        {
+            _rows.Clear();
+            foreach (var s in StoryBank.Stories)
+                _rows.Add(new Row { Id = s.Id, Title = s.Title, Text = s.Text });
+            if (_rows.Count > 0) StoryList.SelectedIndex = 0;
+            Refresh();
         }
 
         private Row? Current => StoryList.SelectedItem as Row;
@@ -88,7 +111,7 @@ namespace InterviewCopilot
         {
             UpdateHints();
             if (_loading || Current == null) return;
-            Current.Title = TitleBox.Text;
+            _dirty = true;
             Current.Text = StoryTextBox.Text;
             int written = _rows.Count(r => !string.IsNullOrWhiteSpace(r.Text));
             CountText.Text = written == 1 ? "1 story" : $"{written} stories";
@@ -98,7 +121,7 @@ namespace InterviewCopilot
         {
             // Reuse an empty one rather than piling up blanks.
             var blank = _rows.FirstOrDefault(r => string.IsNullOrWhiteSpace(r.Text) && string.IsNullOrWhiteSpace(r.Title));
-            if (blank == null) { blank = new Row(); _rows.Insert(0, blank); }
+            if (blank == null) { blank = new Row(); _rows.Insert(0, blank); _dirty = true; }
             StoryList.SelectedItem = blank;
             Refresh();
             TitleBox.Focus();
@@ -156,6 +179,7 @@ namespace InterviewCopilot
                 if (_rows.Count >= StoryBank.MaxStories) break;
                 var row = new Row { Title = title, Text = body };
                 _rows.Add(row);
+                _dirty = true;
                 first ??= row;
             }
             if (first != null) StoryList.SelectedItem = first;
@@ -196,7 +220,7 @@ namespace InterviewCopilot
 
         private void SaveOnce()
         {
-            if (_saved) return;
+            if (_saved || !_dirty) return;
             _saved = true;
             try
             {

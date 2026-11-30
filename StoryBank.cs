@@ -50,6 +50,14 @@ namespace InterviewCopilot
 
         public static event Action? Changed;
 
+        // Whether the saved stories have been read yet. Until they have, what is in memory is not the candidate's stories,
+        // so nothing may be saved: the stories window opened in the first moments after start showed none, and closing it
+        // wrote that empty list over the real file (overnight round 1, 2026-11-29, proved by a test before the fix).
+        private static volatile bool _loaded;
+        private static TaskCompletionSource _whenLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public static bool IsLoaded => _loaded;
+        public static Task WhenLoaded => _whenLoaded.Task;
+
         /// <summary>Reads the saved stories and builds the index off the UI thread, so the first question pays for nothing.</summary>
         public static Task LoadAsync() => Task.Run(() =>
         {
@@ -63,17 +71,42 @@ namespace InterviewCopilot
                     loaded = (file?.Stories ?? new()).Where(s => !string.IsNullOrWhiteSpace(s.Text)).Take(MaxStories).ToList();
                 }
             }
-            catch { /* a damaged file is treated as empty; it is replaced on the next save */ }
+            catch (Exception ex)
+            {
+                // Cannot be read here (damaged, or encrypted for another Windows account). Kept aside under another name
+                // rather than overwritten by the next save, so it can still be recovered.
+                try
+                {
+                    string aside = Path.Combine(Path.GetDirectoryName(FilePath)!,
+                        Path.GetFileNameWithoutExtension(FilePath) + $".unreadable-{DateTime.Now:yyyyMMdd-HHmmss}" + Path.GetExtension(FilePath));
+                    File.Move(FilePath, aside);
+                    DebugWindow.Log("STORIES", $"The story file could not be read ({ex.GetType().Name}); kept aside as {Path.GetFileName(aside)}.");
+                }
+                catch { /* left where it is; a later save still replaces only what could not be read */ }
+            }
             Apply(loaded, save: false);
+            _loaded = true;
+            _whenLoaded.TrySetResult();
         });
 
-        public static void Save(IEnumerable<Story> stories) => Apply(stories.ToList(), save: true);
+        public static void Save(IEnumerable<Story> stories)
+        {
+            if (!_loaded)
+            {
+                DebugWindow.Log("STORIES", "Not saved: the saved stories have not been read yet.");
+                return;
+            }
+            Apply(stories.ToList(), save: true);
+        }
 
         /// <summary>For tests: use these stories, and write to this file instead of the real one.</summary>
-        internal static void UseForTests(IEnumerable<Story> stories, string? path = null)
+        internal static void UseForTests(IEnumerable<Story> stories, string? path = null, bool loaded = true)
         {
             _pathOverride = path;
             Apply(stories.ToList(), save: false);
+            _loaded = loaded;
+            if (loaded) _whenLoaded.TrySetResult();
+            else if (_whenLoaded.Task.IsCompleted) _whenLoaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         }
 
         private static void Apply(List<Story> stories, bool save)

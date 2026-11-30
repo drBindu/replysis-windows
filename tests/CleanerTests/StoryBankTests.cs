@@ -143,6 +143,40 @@ internal static class StoryBankTests
             "Kafka lag\n\nLag grew during the sale. I fixed the partition key.\n\nA failed release\n\nI pushed a migration without a rollback plan.", "notes");
         Check(parts.Count == 2 && parts[0].Title == "Kafka lag" && parts[1].Body.Contains("rollback"), "an imported document splits into titled stories");
 
+        // ── Never lose saved stories (overnight round 1, 2026-11-29) ───────────────────────────────────────────────
+        // The window shows what is in memory. Opened before the saved stories had loaded (they load in the background at
+        // start), or after a load that failed, it showed none, and closing it saved that empty list over the real file.
+        string keepFile = Path.Combine(Path.GetTempPath(), $"replysis-stories-keep-{Guid.NewGuid():N}.json");
+        try
+        {
+            StoryBank.UseForTests(stories, keepFile);
+            StoryBank.Save(stories.Take(2));
+            StoryBank.UseForTests(Array.Empty<Story>(), keepFile, loaded: false);   // as at start, before the load finishes
+            string? windowProblem = OnSta(() => { var w = new StoryBankWindow(); w.Close(); });
+            Check(windowProblem == null, "the stories window opens and closes before the stories have loaded", windowProblem ?? "");
+            StoryBank.UseForTests(Array.Empty<Story>(), keepFile, loaded: false);
+            StoryBank.LoadAsync().Wait();
+            Check(StoryBank.Stories.Count == 2, "opening and closing it then does not wipe the saved stories",
+                  $"{StoryBank.Stories.Count} left of 2");
+
+            string? untouched = OnSta(() => { var w = new StoryBankWindow(); w.Close(); });
+            StoryBank.LoadAsync().Wait();
+            Check(untouched == null && StoryBank.Stories.Count == 2, "closing it without a change keeps them as they were");
+
+            // A file that cannot be read is kept aside, never overwritten by the next save.
+            File.WriteAllText(keepFile, "dpapi:not-really-encrypted");
+            StoryBank.UseForTests(Array.Empty<Story>(), keepFile, loaded: false);
+            StoryBank.LoadAsync().Wait();
+            bool keptAside = Directory.GetFiles(Path.GetDirectoryName(keepFile)!, Path.GetFileNameWithoutExtension(keepFile) + ".unreadable-*").Length > 0;
+            Check(keptAside, "a story file that cannot be read is kept aside before anything new is saved");
+        }
+        finally
+        {
+            StoryBank.UseForTests(Array.Empty<Story>(), null);
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(keepFile)!, Path.GetFileNameWithoutExtension(keepFile) + "*"))
+                try { File.Delete(f); } catch { }
+        }
+
         // A picture of the window, for review without opening the app: REPLYSIS_STORY_PREVIEW=<png path>.
         string? preview = Environment.GetEnvironmentVariable("REPLYSIS_STORY_PREVIEW");
         if (!string.IsNullOrWhiteSpace(preview)) RenderPreview(stories, preview);
@@ -150,6 +184,26 @@ internal static class StoryBankTests
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "story bank: all passed" : $"story bank: {failed} FAILED");
         return failed;
+    }
+
+    /// <summary>Runs WPF work on its own STA thread with the app's styles loaded. Returns the failure, or null.</summary>
+    private static string? OnSta(Action work)
+    {
+        string? problem = null;
+        var t = new Thread(() =>
+        {
+            try
+            {
+                if (System.Windows.Application.Current == null)
+                    System.Windows.Application.LoadComponent(new Uri("/InterviewCopilot;component/App.xaml", UriKind.Relative));
+                work();
+            }
+            catch (Exception ex) { problem = ex.GetBaseException().Message; }
+        });
+        t.SetApartmentState(ApartmentState.STA);
+        t.Start();
+        t.Join(TimeSpan.FromSeconds(30));
+        return problem;
     }
 
     private static void RenderPreview(IEnumerable<Story> stories, string png)

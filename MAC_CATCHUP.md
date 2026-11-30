@@ -4611,3 +4611,11 @@ with greetings and "sir / now / okay" around them. Never a question whoever says
 question is dropped like an acknowledgement, so "Can you hear me? Great. Tell me about yourself." is still answered.
 Similar real questions stay questions ("Can you see yourself in this role?", "Do you see any risk in that design?").
 Mac: same phrases and the same rule.
+
+## 2026-11-29 (overnight round 1): saved stories can no longer be wiped by opening the stories window early
+
+The stories window showed what was in memory. Opened before the saved stories had finished loading at start (or after a
+load that failed), it showed none, and closing it saved that empty list over the real file: a test left 0 of 2 stories.
+Now StoryBank.Save is refused until the saved stories have been read (StoryBank.IsLoaded / WhenLoaded), the window waits
+for them ("Loading your stories") and saves only when something was changed in it, and a story file that cannot be read
+is renamed story-bank.unreadable-<time>.json instead of being overwritten. Mac: if Mac gets the story bank, same three rules.
