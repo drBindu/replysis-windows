@@ -4945,3 +4945,14 @@ the app's instant local thank-you. PromptBuilder.IsInterviewEndStatement now als
 for today", unless a question or a move to something else follows (a bare "that's it" is a confirmation and does not
 count). 12 tests, including "That's all from my side. Do you have any questions for me?" carrying on. Also checked:
 "Hi, how are you?", "Nice to meet you", "How was your day?" already get the local reply. Mac: same phrases.
+
+## 2026-11-30 (round 24): holds, acknowledgements and call checks get an instant reply, no charge
+
+Auto already ignores fillers (all 10 tested). After Space, the model got them alone: "Let me check something." and "Hold
+on a second." came back empty (its reasoning: "a filler, no answer needed ... output nothing"), "Okay, interesting." as
+only MORE TO SAY, all shown as "No answer was returned" and each costing an answer; "Can you see my screen now?" got
+"No, I can't see your screen", which a candidate would read out while looking at it. PromptBuilder.TryGetHoldResponse,
+used with the greeting, small talk and closing replies (no request, no charge, not asked early): a whole turn that only
+holds ("Give me a moment", "Let me check something", "I'm just taking notes", "Let me share my screen") gets "Sure, take
+your time."; a call check gets "Yes, I can see your screen." / "Yes, I can hear you clearly."; an acknowledgement gets
+"Sure." (a thank-you gets "Thank you."). A question after any of them still goes to the model. 22 tests. Mac: same.

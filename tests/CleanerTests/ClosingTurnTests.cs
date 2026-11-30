@@ -98,6 +98,22 @@ internal static class ClosingTurnTests
                                         "Is that all you know about Docker?" })
             Check(!PromptBuilder.IsInterviewEndStatement(more), $"'{more}' carries on");
 
+        // Round 24: after Space, the model got these alone and came back empty or with only MORE TO SAY (3 of 10), shown as
+        // "No answer was returned", and "Can you see my screen now?" got "No, I can't see your screen".
+        foreach (string hold in new[] { "Give me a moment.", "Hold on a second.", "Let me check something.", "I'm just taking notes.",
+                                        "Let me share my screen.", "Okay, bear with me.", "Just a second." })
+            Check(PromptBuilder.TryGetHoldResponse(hold, out string r1) && r1.Contains("take your time"), $"'{hold}' gets a short reply at once");
+        foreach (string ack in new[] { "Got it.", "Okay, interesting.", "Right, makes sense." })
+            Check(PromptBuilder.TryGetHoldResponse(ack, out string r2) && r2.Length < 20, $"'{ack}' gets a short reply at once");
+        Check(PromptBuilder.TryGetHoldResponse("Can you see my screen now?", out string seen) && seen.Contains("can see your screen"),
+            "'Can you see my screen now?' is never answered no");
+        Check(PromptBuilder.TryGetHoldResponse("Can you hear me?", out string heard) && heard.Contains("hear you"), "'Can you hear me?' gets yes");
+        Check(PromptBuilder.TryGetHoldResponse("Thank you.", out string thanked) && thanked == "Thank you.", "a plain thank-you is thanked back");
+        foreach (string real in new[] { "Give me a moment. How does Kafka guarantee ordering?", "Got it. Tell me about your last project.",
+                                        "Let me check, what is your notice period?", "Can you see the bug in this code?",
+                                        "Let me share my screen, then walk me through this function." })
+            Check(!PromptBuilder.TryGetHoldResponse(real, out _), $"'{real}' still goes to the model");
+
         string angle = "What other angle would you take to reduce the latency here?";
         Check(!PromptBuilder.IsCandidateQuestionInvitation(angle),
             "technical 'other angle' question is not a closing turn");

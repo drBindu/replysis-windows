@@ -448,6 +448,38 @@ namespace InterviewCopilot
             "Doing really well, thanks! Excited to be here and learn more about the role.";
 
         /// <summary>
+        /// A turn with nothing to answer: the interviewer holding ("Give me a moment", "Let me check something", "I'm just
+        /// taking notes"), acknowledging ("Got it", "Okay, interesting") or checking the call ("Can you see my screen now?").
+        /// Sent to the model after Space, 3 of 10 came back empty or with only MORE TO SAY, shown as "No answer was returned"
+        /// and charged, and "Can you see my screen now?" got "No, I can't see your screen" (round 24, 2026-11-30). Answered
+        /// here instead, only when the whole turn is that and nothing else follows.
+        /// </summary>
+        internal static bool TryGetHoldResponse(string question, out string reply)
+        {
+            reply = "";
+            string t = Regex.Replace((question ?? "").ToLowerInvariant(), @"\s+", " ").Trim();
+            if (t.Length == 0) return false;
+            if (HoldTurn.IsMatch(t)) { reply = "Sure, take your time."; return true; }
+            if (t.Contains('?') && !AutoTurnRules.IsCallCheck(t)) return false;
+            if (AutoTurnRules.IsCallCheck(t) && Regex.Matches(t, @"[\p{L}\p{N}']+").Count <= 9)
+            {
+                reply = Regex.IsMatch(t, @"\b(?:see|screen|share)\b") ? "Yes, I can see your screen."
+                      : Regex.IsMatch(t, @"\b(?:hear|audible|voice|sound|audio|mute)\b") ? "Yes, I can hear you clearly."
+                      : "Yes, all good on my side.";
+                return true;
+            }
+            if (IsAcknowledgement(t)) { reply = Regex.IsMatch(t, @"\bthank") ? "Thank you." : "Sure."; return true; }
+            return false;
+        }
+
+        private static readonly Regex HoldTurn = new(
+            @"^(?:(?:okay|ok|alright|sure|so|yeah|right|sorry)[,.!]?\s+)*(?:" +
+            @"(?:give me|just|wait|one|hold on)\s*(?:a|one)?\s*(?:moment|second|sec|minute|min)|hold on|bear with me|" +
+            @"let me (?:quickly |just )?(?:check|look|see|pull|find|share|open|get|note|write)\b(?:[^?.!]{0,40})|" +
+            @"(?:i'?m|i am) (?:just )?(?:taking|making|writing) (?:a few |some )?notes)" +
+            @"(?:\s+(?:please|quickly|here|there|now|real quick|a second|a moment))?[,.!]*$", RegexOptions.Compiled);
+
+        /// <summary>
         /// Words that begin a genuine question or task. When one appears AFTER a
         /// closing phrase, the turn did not end there.
         ///

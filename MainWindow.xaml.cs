@@ -4744,7 +4744,7 @@ namespace InterviewCopilot
                 q = PromptBuilder.NormalizeInterviewerQuestion(rawQuestion);
                 if (string.IsNullOrWhiteSpace(q)) { isProcessing = false; UpdateMicUi(); return; }
                 bool isLocalReply = PromptBuilder.IsGreeting(q) || PromptBuilder.IsSmallTalk(q) ||
-                                    PromptBuilder.TryGetClosingResponse(q, out _);
+                                    PromptBuilder.TryGetClosingResponse(q, out _) || PromptBuilder.TryGetHoldResponse(q, out _);
                 bool allowClosingQuestion = PromptBuilder.IsCandidateQuestionInvitation(q);
                 if (!string.Equals(rawQuestion, q, StringComparison.Ordinal))
                     DebugWindow.Log("AI", $"Ignored opening transcript filler: {rawQuestion.Length - q.Length} chars");
@@ -6041,6 +6041,8 @@ namespace InterviewCopilot
             // Fast-path: local responses that need no network call
             if (PromptBuilder.IsGreeting(question)) { yield return PromptBuilder.GetGreetingResponse(); yield break; }
             if (PromptBuilder.IsSmallTalk(question)) { yield return PromptBuilder.GetSmallTalkResponse(); yield break; }
+            // Holds, acknowledgements and call checks: nothing to answer, so no request and no charge (round 24).
+            if (PromptBuilder.TryGetHoldResponse(question, out string holdReply)) { yield return holdReply; yield break; }
             if (PromptBuilder.TryGetClosingResponse(question, out string closingResponse))
             {
                 // Once the candidate has already asked a question, another
@@ -6457,7 +6459,8 @@ namespace InterviewCopilot
                 string q = PredictAutoQuestion(transcript);
                 if (string.IsNullOrWhiteSpace(q)) return;
                 // Answered here without a request, or from the screen, or not at all: nothing to ask early.
-                if (PromptBuilder.IsGreeting(q) || PromptBuilder.IsSmallTalk(q) || PromptBuilder.TryGetClosingResponse(q, out _))
+                if (PromptBuilder.IsGreeting(q) || PromptBuilder.IsSmallTalk(q) || PromptBuilder.TryGetClosingResponse(q, out _) ||
+                    PromptBuilder.TryGetHoldResponse(q, out _))
                     return;
                 if (WouldAnswerFromScreen(q) || OutOfAnswersHere()) return;
                 // Only where it cannot cost anyone: a server that holds early answers, and a signed-in person (a guest's
