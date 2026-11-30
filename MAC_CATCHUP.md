@@ -4705,3 +4705,16 @@ theme words now include how resumes say it (fixed, leak, crashed, heap dumps). L
 experience questions: with a detailed resume the model already used real bullets; with resume stories the disagreement
 answer went from 117 words with invented details to 74 words that stick to the resume line, the rest about the same.
 All 18 earlier search cases still right. Mac: same if Mac gets the story bank.
+
+## 2026-11-29 (overnight round 7): screen share hiding reports, false alarms removed and Windows 10 refusals explained
+
+Real reports from 21 days: 8 Windows 11 customers sent "hiding refused" for SysHeader32 and SHELLDLL_DefView (err 87).
+Those are the file dialog's column header and file list. The file dialog hook hid every window that appeared, children
+included, and Windows refuses a child window on its own with err 87 (proved with a hidden test window); the child is hidden
+with its dialog anyway. Now the hook, like the guard, only asks for top-level windows of the app that have an area
+(WindowStealth.IsHideable), and a refused child is never reported.
+Separately, all 3 Windows 10 customers (Intel HD 520 and 620) are refused for the main window with err 8, black box too,
+and no Windows 11 customer is. The cause is not proven yet. The report now goes once per kind of window (one laptop sent
+the same one three times a run) and, for a window that shows answers, says what two hidden test windows got (plain and
+see-through), whether it is a remote session and whether drawing is in software, so the next report tells a computer
+that refuses everything from one that refuses only the see-through glass. Mac: nothing to do (no display affinity).

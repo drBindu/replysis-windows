@@ -38,9 +38,15 @@ namespace InterviewCopilot
         private const uint WDA_EXCLUDEFROMCAPTURE = 0x00000011;
         private const uint WDA_MONITOR = 0x00000001;   // the window shows as a black box in a capture
 
-        private static int _hideFailureReports;
         private static int _warned;
         private static readonly System.Collections.Generic.HashSet<IntPtr> _refusedLogged = new();
+        /// <summary>
+        /// One report per kind of window and error, three at most. The guard tries again every second, and a laptop that
+        /// refused the main window sent the same report three times in one run (2026-11-22 and 29), so nothing was ever
+        /// learned about its other windows.
+        /// </summary>
+        private static readonly System.Collections.Generic.HashSet<string> _reportedKinds = new();
+        private static string? _probeResult;
 
         /// <summary>Set once Windows refuses full hiding on this computer: true when the black box took over, false when nothing hides.</summary>
         internal static bool? HidingRefusedBlackBox { get; private set; }
@@ -108,12 +114,20 @@ namespace InterviewCopilot
             // A window with no area shows nothing in a screen share. 1.0.52 skipped these in the guard only, and the popup path
             // still reported a 251x0 and a 302x0 SysHeader32 (err 87) from two customers, which emailed the owner (2026-11-01).
             if (!GetWindowRect(hwnd, out RECT area) || area.Right - area.Left <= 0 || area.Bottom - area.Top <= 0) return blackBox;
-            if (System.Threading.Interlocked.Increment(ref _hideFailureReports) <= 3)
+            // Only a top-level window can be hidden; its child windows go with it. Windows refuses a child with err 87, which
+            // the file dialog's hook used to ask for: 8 customers reported SysHeader32 and SHELLDLL_DefView (2026-11-29).
+            if (GetAncestor(hwnd, GA_ROOT) != hwnd) return blackBox;
+            bool report;
+            lock (_reportedKinds) report = _reportedKinds.Count < 3 && _reportedKinds.Add(ReportKey(kind, err));
+            if (report)
             {
                 string gpu = GraphicsDriverName();
-                ClientErrorReporter.NoteEngineLine($">>> STEALTH: full hiding refused for {kind} (err {err}); black box {(blackBox ? "applied" : "refused")}; graphics device: {gpu}; Windows {Environment.OSVersion.Version}");
+                // Every Windows 10 customer so far (3 of 3, Intel HD 520 and 620) is refused for the main window with err 8,
+                // and no Windows 11 one is. These say whether this computer refuses every window or only see-through ones.
+                string probe = showsAnswers ? "; " + (_probeResult ??= ProbeHiding()) : "";
+                ClientErrorReporter.NoteEngineLine($">>> STEALTH: full hiding refused for {kind} (err {err}); black box {(blackBox ? "applied" : "refused")}; graphics device: {gpu}; Windows {Environment.OSVersion.Version}{probe}");
                 ClientErrorReporter.ReportProblem("stealth", showsAnswers ? "stealth-refused" : "stealth-refused-minor",
-                    $"Hiding from screen share was refused for {kind} (err {err}); black box {(blackBox ? "on" : "also refused")}; graphics: {gpu}");
+                    $"Hiding from screen share was refused for {kind} (err {err}); black box {(blackBox ? "on" : "also refused")}; graphics: {gpu}{probe}");
             }
             if (showsAnswers && System.Threading.Interlocked.Exchange(ref _warned, 1) == 0)
             {
@@ -162,6 +176,92 @@ namespace InterviewCopilot
                 return ($"{name}, {(layered ? "layered" : "not layered")}, {size}", answers);
             }
             catch { return (name, answers); }
+        }
+
+        /// <summary>"MainWindow, layered (err 8)" from "MainWindow, layered, 1395x840" and 8: the same window at another size is the same report.</summary>
+        internal static string ReportKey(string kind, int err)
+        {
+            int cut = kind.LastIndexOf(", ", StringComparison.Ordinal);
+            string head = cut > 0 && kind.AsSpan(cut + 2).Contains('x') ? kind[..cut] : kind;
+            return $"{head} (err {err})";
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr CreateWindowEx(int exStyle, string className, string name, uint style,
+            int x, int y, int width, int height, IntPtr parent, IntPtr menu, IntPtr instance, IntPtr param);
+
+        [DllImport("user32.dll")]
+        private static extern bool DestroyWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int index);
+
+        private const uint WS_POPUP = 0x80000000;
+        private const uint WS_CHILD = 0x40000000;
+        private const int SM_REMOTESESSION = 0x1000;
+
+        /// <summary>
+        /// Tries hiding on two test windows that are never shown, one plain and one see-through (layered, like the glass
+        /// windows), plus a child window, and says what Windows answered:
+        /// "test windows: plain hidden, layered refused (err 8), child refused (err 87); remote session no; drawing on the graphics card".
+        /// Run once, only after a window that shows answers was refused. Never fails.
+        /// </summary>
+        internal static string ProbeHiding()
+        {
+            string Try(int exStyle, bool child, IntPtr parent)
+            {
+                IntPtr h = IntPtr.Zero;
+                try
+                {
+                    h = CreateWindowEx(exStyle, "STATIC", "", child ? WS_CHILD : WS_POPUP, 0, 0, 64, 64, parent, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                    if (h == IntPtr.Zero) return "not made";
+                    if (SetWindowDisplayAffinity(h, WDA_EXCLUDEFROMCAPTURE) != 0) return "hidden";
+                    return $"refused (err {Marshal.GetLastWin32Error()})";
+                }
+                catch { return "unknown"; }
+                finally { if (h != IntPtr.Zero && !child) DestroyWindow(h); }
+            }
+            string plain = "unknown", layered = "unknown", childResult = "unknown";
+            IntPtr parentWindow = IntPtr.Zero;
+            try
+            {
+                plain = Try(0, false, IntPtr.Zero);
+                layered = Try(WS_EX_LAYERED, false, IntPtr.Zero);
+                parentWindow = CreateWindowEx(0, "STATIC", "", WS_POPUP, 0, 0, 64, 64, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+                if (parentWindow != IntPtr.Zero) childResult = Try(0, true, parentWindow);
+            }
+            catch { }
+            finally { if (parentWindow != IntPtr.Zero) DestroyWindow(parentWindow); }   // takes its child with it
+            string remote = "unknown";
+            try { remote = GetSystemMetrics(SM_REMOTESESSION) != 0 ? "yes" : "no"; } catch { }
+            string drawing = "unknown";
+            try
+            {
+                if (Application.Current?.Dispatcher.CheckAccess() == true)
+                    drawing = (System.Windows.Media.RenderCapability.Tier >> 16) == 0 ? "in software" : "on the graphics card";
+            }
+            catch { }
+            return $"test windows: plain {plain}, layered {layered}, child {childResult}; remote session {remote}; drawing {drawing}";
+        }
+
+        /// <summary>
+        /// Whether hiding can be asked for this window: a top-level window of this app with an area. A child window is hidden
+        /// with its top-level window and Windows refuses it on its own (err 87); a window with no area shows nothing.
+        /// </summary>
+        internal static bool CanBeHidden(bool topLevel, bool ownedByUs, int width, int height) =>
+            topLevel && ownedByUs && width > 0 && height > 0;
+
+        internal static bool IsHideable(IntPtr hwnd)
+        {
+            try
+            {
+                if (hwnd == IntPtr.Zero) return false;
+                GetWindowThreadProcessId(hwnd, out uint owner);
+                bool hasRect = GetWindowRect(hwnd, out RECT r);
+                return CanBeHidden(GetAncestor(hwnd, GA_ROOT) == hwnd, owner == (uint)Environment.ProcessId,
+                    hasRect ? r.Right - r.Left : 0, hasRect ? r.Bottom - r.Top : 0);
+            }
+            catch { return false; }
         }
 
         /// <summary>The display adapter's name from the registry, e.g. "Microsoft Basic Display Adapter" when no driver is installed.</summary>
@@ -234,13 +334,10 @@ namespace InterviewCopilot
             try
             {
                 if (_guardEnabled == null || !_guardEnabled()) return;
-                if (GetAncestor(hwnd, GA_ROOT) != hwnd) return;      // only top-level windows can be excluded
-                GetWindowThreadProcessId(hwnd, out uint owner);
-                if (owner != (uint)Environment.ProcessId) return;
-                // A window with no area shows nothing to a screen share, and Windows refuses to hide some of them (a 302x0
-                // SysHeader32 on an AMD laptop, err 87, 2026-10-28), which was reported as a problem. The sweep runs every
-                // second, so it is hidden as soon as it has a size.
-                if (!GetWindowRect(hwnd, out RECT r) || r.Right - r.Left <= 0 || r.Bottom - r.Top <= 0) return;
+                // Only top-level windows of this app with an area. A window with no area shows nothing to a screen share, and
+                // Windows refused to hide a 302x0 SysHeader32 (err 87, 2026-10-28); the sweep runs every second, so it is
+                // hidden as soon as it has a size.
+                if (!IsHideable(hwnd)) return;
                 if (GetWindowDisplayAffinity(hwnd, out uint current) != 0 &&
                     (current == WDA_EXCLUDEFROMCAPTURE || current == WDA_MONITOR)) return;
                 ApplyHide(hwnd);
@@ -298,8 +395,9 @@ namespace InterviewCopilot
             WinEventDelegate callback = (_, _, hwnd, objectId, _, _, _) =>
             {
                 if (hwnd == IntPtr.Zero || objectId != 0) return;
-                GetWindowThreadProcessId(hwnd, out uint ownerProcess);
-                if (ownerProcess == thisProcess) TrySetCaptureExclusion(hwnd, true);
+                // The dialog's own window, not its parts: the file list (SHELLDLL_DefView) and its column header
+                // (SysHeader32) are child windows, hidden with the dialog, and Windows refuses them on their own (err 87).
+                if (IsHideable(hwnd)) TrySetCaptureExclusion(hwnd, true);
             };
             IntPtr hook = SetWinEventHook(EVENT_OBJECT_SHOW, EVENT_OBJECT_SHOW, IntPtr.Zero,
                 callback, thisProcess, 0, WINEVENT_OUTOFCONTEXT);
