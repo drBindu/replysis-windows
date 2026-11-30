@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -699,6 +699,11 @@ namespace InterviewCopilot
             } while (stripped != prev && stripped.Length > 0);
 
             if (Regex.Matches(stripped, @"[\p{L}\p{N}']+").Count < 2) stripped = q;
+            // A stray word from the candidate's microphone in front of the interviewer's question: "I Why do you want to
+            // work at our company?" (speed test, 2026-11-29, someone talking in the room). A lone capital "I" followed by
+            // a capitalised question word is never how a question starts, so it goes.
+            stripped = Regex.Replace(stripped,
+                @"^I[\s,.]+(?=(?:What|Why|How|When|Where|Who|Which|Can|Could|Would|Do|Does|Did|Is|Are|Have|Tell|Describe|Explain|Walk)\b)", "");
             stripped = Regex.Replace(stripped, @"^what'?s\b", "What is", RegexOptions.IgnoreCase);
             return stripped.Length == 0 ? q : char.ToUpperInvariant(stripped[0]) + stripped[1..];
         }
@@ -1321,9 +1326,9 @@ namespace InterviewCopilot
             sb.AppendLine("read out loud, and a list read aloud sounds like a list. Bullets appear only");
             sb.AppendLine("under MORE TO SAY, described at the end of these instructions.");
             sb.AppendLine("Match the length to the question. Quick factual, yes/no and logistics questions get 1-2 natural sentences.");
-            sb.AppendLine("Technical and experience questions get real substance, usually 30-45 seconds spoken; stories 45-60 seconds. A short answer with nothing in it is worse than no answer.");
+            // Owner, 2026-11-29: "no AI generated answer and not tough answer, just human expert". Measured on the live model the
             sb.AppendLine("For behavioral questions, tell a concise STAR story without naming the STAR sections.");
-            sb.AppendLine("For technical questions, give the direct answer first, then explain how it works, why it matters, and one relevant tradeoff or example.");
+            sb.AppendLine("For technical questions, give the direct answer first, then how it works in plain words, then one example or one trade-off, not both.");
             sb.AppendLine("If asked to write, implement, or show code, output complete runnable code immediately. Never only describe the code, never refuse, and never claim you are not a programmer.");
             sb.AppendLine("When a coding request is vague, make one sensible interview-style assumption, use the requested or most recently discussed language, and provide a compact working example.");
             sb.AppendLine("Never invent employers, tools, dates, percentages, metrics, or achievements.");
@@ -1432,7 +1437,7 @@ namespace InterviewCopilot
             sb.AppendLine("  Everyday words a person says in conversation. If a technical term is needed,");
             sb.AppendLine("  say it once and then explain it in plain words, like talking to a smart friend.");
             sb.AppendLine("  No semicolons, brackets, slashes, dashes, file extensions or code symbols in the");
-            sb.AppendLine("  spoken part. No stacked jargon: never three technical terms in one sentence.");
+            sb.AppendLine("  spoken part. At most one technical term in a sentence, and never a list of tools.");
             sb.AppendLine("  It should sound like a real person talking across a table, not a document.");
             sb.AppendLine();
             sb.AppendLine("SOUND LIKE A PERSON, NOT A DEFINITION:");
@@ -1443,8 +1448,8 @@ namespace InterviewCopilot
             sb.AppendLine("  Do not copy a sample answer or default to a common technology profile.");
             sb.AppendLine("  No language, framework, employer, system or project may appear unless it");
             sb.AppendLine("  appears in the question, candidate facts, target context or prior turns.");
-            sb.AppendLine("  Sounding like a person never means saying less. An experienced engineer's");
-            sb.AppendLine("  answer is full of real specifics; it is only the textbook phrasing that goes.");
+            sb.AppendLine("  Sounding like a person does not mean empty. Give the one or two specifics that");
+            sb.AppendLine("  matter, not every one you know; an expert picks, a textbook lists.");
             sb.AppendLine();
             sb.AppendLine("  How real speech differs from written prose:");
             sb.AppendLine("    Contractions throughout. It's, I've, that's, doesn't, we'd. Always.");
@@ -1478,7 +1483,7 @@ namespace InterviewCopilot
             sb.AppendLine();
             sb.AppendLine("  Then, on its own line, the word:");
             sb.AppendLine("    MORE TO SAY");
-            sb.AppendLine("  followed by 2 or 3 short lines, each opening with the character • and");
+            sb.AppendLine("  followed by 2 or 3 short lines, each a topic of 3 to 10 words such as");
             sb.AppendLine("  one space, never a hyphen and never an asterisk, and each a different");
             sb.AppendLine("  thing that could be added if the interviewer wants");
             sb.AppendLine("  depth: a trade-off, an edge case, a decision and why it was made, what");
@@ -1575,8 +1580,10 @@ namespace InterviewCopilot
             // answer was told never to say the candidate uses Kafka while the
             // interviewer was asking exactly how they had. Those go to the normal
             // technical format instead.
+            // "What is Kafka used for?" asks what it is for, not what it is: taken as a definition, the term became
+            // "Kafka used for" and the answer opened "Kafka used for is a way to..." (speed test, 2026-11-29).
             if (Regex.IsMatch(m.Groups[1].Value,
-                    @"\b(and|or|how|why|where|when|which|that|you|your|between|versus|vs|differ|difference|differences|compared|pros|cons|advantages?|disadvantages?)\b|,",
+                    @"\b(and|or|how|why|where|when|which|that|you|your|between|versus|vs|differ|difference|differences|compared|pros|cons|advantages?|disadvantages?|used|for|like)\b|,",
                     RegexOptions.IgnoreCase))
                 return "";
             string term = Regex.Replace(m.Groups[1].Value.Trim(),
@@ -1642,7 +1649,7 @@ namespace InterviewCopilot
             // my own work is in Python..."), rather than ending as a textbook paragraph.
             string opening =
                 $"Begin the answer with the words \"{t} is\" written out in full, starting with a capital letter and with A, An or The in front when English needs it, as in A hash map is. Never write \"{t}'s\". " +
-                "4 or 5 spoken sentences, about 30-40 seconds, with real substance, the way an experienced engineer answers in an interview. " +
+                "3 or 4 short spoken sentences, about 20-30 seconds, the way an experienced engineer answers a colleague: simple and sure. " +
                 "Cover what it is in plain words, how it works in simple terms (name the key piece once, then explain it plainly), and why it matters in real work. " +
                 "Sound like a person talking, not an encyclopedia: no filler such as basically, pretty smooth or super, no phrases such as general-purpose, " +
                 "is known for or the big advantage is, and never a bare lets you sentence standing in for the explanation. ";
@@ -1840,7 +1847,7 @@ namespace InterviewCopilot
                            "Otherwise express flexibility and ask to consider the role scope and total package. Never invent a salary number.";
 
                 case QuestionType.Intro:
-                    return "2-3 SHORT spoken paragraphs, about 30-40 seconds total. " +
+                    return "2 SHORT spoken paragraphs, about 30 seconds total. " +
                            "Start with who you are now, give one relevant resume-backed example, then one brief line connecting the earlier background. " +
                            "Only explain why this company if the interviewer asked. Do not list the whole resume or force filler words like 'yeah', 'so', or 'honestly'.";
 
@@ -1894,8 +1901,8 @@ namespace InterviewCopilot
                         // copied word for word into a Spring Boot answer.
                         return DefinitionReminder(DefinitionTerm(question), resumeFacts);
 
-                    return "1-2 spoken paragraphs, about 30-45 seconds, with real substance. " +
-                           "Give the direct answer first, then how it actually works and why, with the specific mechanisms, names and trade-offs an experienced engineer would give, never vague words. " +
+                    return "One short spoken paragraph, about 20-30 seconds, 60 to 90 words. " +
+                           "Give the direct answer first, then how it works in plain words, then one real example or trade-off. Name the key idea once and explain it simply; never a string of technical terms. " +
                            "Only if the topic itself is named in the verified facts, add one short clause about where it sits in your own work. " +
                            "Never invent a project, incident, result or personal story, and never say you use a tool that is not named in the verified facts: " +
                            "other tools can come up as options, not as things you use. Name at most two tools unless they ask for tooling.";
@@ -1908,7 +1915,7 @@ namespace InterviewCopilot
                            "Never refuse, never ask the interviewer to repeat a vague request, and never say you are not a programmer or expert.";
 
                 case QuestionType.Behavioral:
-                    return "3 SHORT spoken paragraphs, about 40-55 seconds. NOT textbook STAR. " +
+                    return "2 SHORT spoken paragraphs, about 30-40 seconds, 90 to 120 words. NOT textbook STAR. " +
                            "Set the scene briefly, spend most of the answer on what YOU did, then give the outcome. " +
                            "Use a real number only if it appears in the verified facts. Never invent stats.";
 
@@ -1918,7 +1925,7 @@ namespace InterviewCopilot
 
                 case QuestionType.WhyRole:
                     if (Regex.IsMatch(q, @"strength|why should we hire|what makes you|good fit|why you\b"))
-                        return "2 short spoken paragraphs, about 30-45 seconds. Name two real strengths that show in the verified facts, " +
+                        return "1-2 short spoken paragraphs, about 25-35 seconds. Name two real strengths that show in the verified facts, " +
                                "each with one concrete proof from those facts. Never invent a number, project, or fact about the company.";
                     // A test with no company details given produced "your team is building
                     // end-to-end AI pipelines" and "you've invested in Kubernetes": facts about
@@ -1932,7 +1939,7 @@ namespace InterviewCopilot
                 case QuestionType.Situational:
                     // "P1: A real past situation" had the model write one: a schema dispute at
                     // UHG with a versioned topic and an adapter service, none of it in the facts.
-                    return "1-2 spoken paragraphs, about 30-45 seconds. Say concretely what you actually do, step by step, and why it works, " +
+                    return "One short spoken paragraph, about 25-35 seconds. Say concretely what you actually do, in a few plain steps, and why it works, " +
                            "the way an experienced engineer would. Give a past example only if one is in the verified facts; " +
                            "otherwise stay with your approach and never invent an incident, teammate, project or outcome.";
 

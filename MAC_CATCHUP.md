@@ -4577,3 +4577,15 @@ offline. With a story, behavioural answers are 1-2 short paragraphs told only fr
 supplying causes, findings, tests, tools, numbers or team details it lacks (measured on the live model: without that it
 invented them). Mac: the tokenizer must be BERT uncased WordPiece exactly; tests/CleanerTests/storybank-golden.json has
 reference ids and vectors to match. Same block text and weights so both apps answer alike.
+
+## 2026-11-29: plainer, shorter answers; three small turn fixes (Windows, local, not released)
+
+Owner: "no AI generated answer and not tough answer, just human expert". Measured on the live model with 8 interview
+questions: spoken parts ran 64 to 170 words (median about 110), dense with tool names; now 68 to 119 (median about 90).
+Length targets: technical 60 to 90 words (about 20-30 s), stories 30-40 s, behavioural 2 short paragraphs (90-120
+words), definitions 3 or 4 short sentences; at most one technical term a sentence, never a list of tools; "give the one or
+two specifics that matter, not every one you know". MORE TO SAY lines are 3 to 10 word topics ("How we handled retries"),
+never "I could..." sentences. Fixes from the real-audio speed test: "What is Kafka used for?" is not a definition (the
+answer opened "Kafka used for is..."); a question ending on a preposition with a question mark and a question opening
+("used for?", "work with?") is finished (it waited 0.65 s as unclear); a stray "I" from the room in front of a capitalised
+question word is dropped ("I Why do you want to work here?"). Mac: same wording and the same three rules.

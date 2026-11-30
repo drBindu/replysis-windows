@@ -4111,6 +4111,8 @@ namespace InterviewCopilot
 
         /// <summary>Joining words that can trail a finished question while the speaker draws breath.</summary>
         private static readonly HashSet<string> JoiningTails = new(StringComparer.OrdinalIgnoreCase) { "and", "or", "but", "plus" };
+        private static readonly HashSet<string> StrandedPrepositions = new(StringComparer.OrdinalIgnoreCase)
+            { "for", "about", "with", "to", "from", "on", "in", "of", "at", "by", "into" };
 
         private static TurnEnding ClassifyTurnEnding(string question)
         {
@@ -4134,6 +4136,12 @@ namespace InterviewCopilot
                 // the "And" merges into it and the answer is redone (LooksLikeContinuation).
                 string before = trimmed.Substring(0, words[^1].Index).TrimEnd();
                 if (JoiningTails.Contains(tail) && words.Count >= 4 && before.Length > 0 && before[^1] is '?' or '.')
+                    return TurnEnding.Finished;
+                // English questions end on a preposition all the time: "What is Kafka used for?", "Who did you work
+                // with?", "What was it about?". With the question mark and a question opening, that is a finished
+                // question; held as unclear it waited 0.65 s more (speed test, 2026-11-29).
+                if (last == '?' && StrandedPrepositions.Contains(tail) && words.Count >= 3 &&
+                    PromptBuilder.StartsLikeAQuestion(LastSentence(trimmed)))
                     return TurnEnding.Finished;
                 return punctuated ? TurnEnding.Unclear : TurnEnding.Unfinished;
             }
@@ -6402,6 +6410,10 @@ namespace InterviewCopilot
                 // Only where it cannot cost anyone: a server that holds early answers, and a signed-in person (a guest's
                 // free answers are counted per day, and the server does not hold for guests).
                 if (!_serverHoldsAnswers || UserSession.IsGuestSession || !UserSession.IsLoggedIn) return;
+#if DEBUG
+                // Developer builds only: the same recorded questions with and without asking early, for a before and after.
+                if (Environment.GetEnvironmentVariable("REPLYSIS_AUTOTEST_NO_EARLY") == "1") return;
+#endif
 
                 string payloadJson = BuildAnswerPayload(q, ResumeTextBox.Text, out _);
                 var ask = new EarlyAsk { Payload = payloadJson, Transcript = transcript };

@@ -123,6 +123,10 @@ internal static class AutoQuestionTests
         // From the owner's live Practice test (2026-09-28): a film was playing on
         // the computer, and "So what is Java?" got a textbook answer.
         Check(N("So what is Java?") == "What is Java?", "'So' is dropped, so the definition voice applies");
+        // Speed test, 2026-11-29: a word from the room landed in front of the interviewer's question.
+        Check(N("I Why do you want to work at our company?") == "Why do you want to work at our company?",
+            "a stray 'I' from the microphone in front of a question is dropped");
+        Check(N("I want to know why you left.") == "I want to know why you left.", "but a sentence that starts with I is kept");
         Check(N("Okay so, tell me about yourself.") == "Tell me about yourself.", "'Okay so,' is dropped");
         Check(N("And where have you used it?").StartsWith("And"), "'And' stays, continuation merging reads it");
         foreach (var line in new[]

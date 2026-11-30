@@ -37,6 +37,8 @@ internal static class DefinitionVoiceTests
         Case("term: leading 'And' still a definition", PromptBuilder.DefinitionTerm("And what is the Java?") == "Java", PromptBuilder.DefinitionTerm("And what is the Java?"));
         Case("term: 'and, tell me what Kafka is'", PromptBuilder.DefinitionTerm("and, tell me what Kafka is") == "Kafka", PromptBuilder.DefinitionTerm("and, tell me what Kafka is"));
         Case("term: 'And what is Kafka and how have you used it' is not", PromptBuilder.DefinitionTerm("And what is Kafka and how have you used it?") == "");
+        // Speed test, 2026-11-29: the answer opened "Kafka used for is a way to...".
+        Case("term: 'What is Kafka used for?' asks its purpose, not a definition", PromptBuilder.DefinitionTerm("What is Kafka used for?") == "");
 
         // Compound and comparison questions are not plain definitions
         Case("term: 'and how have you used it' is not a definition", PromptBuilder.DefinitionTerm("What is Kafka and how have you used it?") == "");

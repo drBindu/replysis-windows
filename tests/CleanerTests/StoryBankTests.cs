@@ -123,6 +123,21 @@ internal static class StoryBankTests
             try { File.Delete(file); } catch { }
         }
 
+        // For a live style check (no stories): REPLYSIS_DUMP_STYLE_PROMPTS=<folder> writes the speed test's questions.
+        string? styleDump = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_PROMPTS");
+        if (!string.IsNullOrWhiteSpace(styleDump))
+        {
+            Directory.CreateDirectory(styleDump);
+            string resume = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices at an e-commerce company.";
+            int n = 0;
+            foreach (string q in new[] { "What is the difference between a process and a thread?", "Can you explain how a hash map works?",
+                                         "Tell me about a time you disagreed with a colleague.", "How do you handle a production incident?",
+                                         "What is your biggest strength as an engineer?", "Why do you want to work at our company?",
+                                         "How would you design a URL shortener?", "What is Kafka used for?" })
+                File.WriteAllText(Path.Combine(styleDump, $"style{++n}.json"),
+                    JsonSerializer.Serialize(new { question = q, messages = PromptBuilder.BuildMessages(resume, q, true) }));
+        }
+
         // ── Import: a document becomes stories at its blank lines, a short line above text is its title ─────────────
         var parts = StoryBankWindow.SplitIntoStories(
             "Kafka lag\n\nLag grew during the sale. I fixed the partition key.\n\nA failed release\n\nI pushed a migration without a rollback plan.", "notes");
