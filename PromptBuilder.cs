@@ -1262,9 +1262,13 @@ namespace InterviewCopilot
                 t.Contains("rate expectation") || t.Contains("package") || t.Contains("ctc"))
                 return QuestionType.Salary;
 
+            // Round 28: "join us" alone made "Why do you want to join us?" a start-date question, and its answer ended with
+            // the notice period; "When can you join?" and "joining date", which are, were missed.
             if (t.Contains("start date") || t.Contains("when can you start") ||
                 t.Contains("notice period") || t.Contains("available to join") ||
-                t.Contains("earliest start") || t.Contains("join us"))
+                t.Contains("earliest start") || t.Contains("joining date") || t.Contains("date of joining") ||
+                (!Regex.IsMatch(t, @"^\s*why\b|\bwhy (?:do|would|should|did)\b") &&
+                 Regex.IsMatch(t, @"\b(?:when|how soon|how early|how quickly|how fast)\b[^?.]{0,25}\bjoin\b|\bjoin(?: us)? (?:by|on|from|within|immediately|next)\b")))
                 return QuestionType.Availability;
 
             if (t.Contains("where are you") || t.Contains("where do you live") ||

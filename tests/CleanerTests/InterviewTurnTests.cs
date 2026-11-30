@@ -85,6 +85,15 @@ internal static class InterviewTurnTests
         Check(reloc.Contains("\"Hyderabad or remote\"") && reloc.Contains("never say yes"), "a relocation answer follows the candidate's own location");
         Check(PromptBuilder.RelocationReminder("") == "1 short sentence. Casual opener + Yes/No + openness.", "with no location given it is as before");
 
+        // Round 28: "Why do you want to join us?" was a start-date question (its "join us") and its answer ended with the
+        // notice period line.
+        Check(T("Why do you want to join us?") == PromptBuilder.QuestionType.WhyRole, "'Why do you want to join us?' is why this company");
+        Check(T("Why should we hire you instead of others who want to join us?") != PromptBuilder.QuestionType.Availability, "a why question with 'join us' is not about dates");
+        foreach (string when in new[] { "How soon can you join us?", "When can you join?", "What is your joining date?", "Can you join us by next month?",
+                                        "How early can you join?" })
+            Check(T(when) == PromptBuilder.QuestionType.Availability || T(when) == PromptBuilder.QuestionType.YesNo, $"'{when}' is about the start date");
+        Check(T("When can you join?") == PromptBuilder.QuestionType.Availability, "'When can you join?' gets the notice period rule");
+
         // Round 13: a date question is not a story.
         Check(T("When did you join your current company?") != PromptBuilder.QuestionType.Behavioral, "'When did you join...' asks for a date, not a story");
         Check(T("When did you graduate?") != PromptBuilder.QuestionType.Behavioral, "'When did you graduate?' too");

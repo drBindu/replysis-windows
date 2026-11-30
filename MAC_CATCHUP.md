@@ -4966,3 +4966,14 @@ answered "Doing really well". PromptBuilder.GetGreetingResponse(said) and GetSma
 "Hi, thank you for having me." / "Good morning, thank you for having me." / "I'm doing well, thank you. How are you?" /
 "Nice to meet you too." / "Good to see you too." / "Thank you for having me." / "It's been good, thank you. How about
 yours?" / "I am, thank you. I hope you are too." No exclamation marks, no "excited", no "Hey". 22 tests. Mac: same lines.
+
+## 2026-11-30 (round 28): combined regression run; "Why do you want to join us?" is not about dates
+
+A combined live run of 30 questions across every type changed tonight, checked by script for length, chatbot openers,
+visa claims, copied examples, perfectionism, empty answers, code first, SQL and fill-in gaps: 28 of 30 clean, one false
+alarm. The real failure: "Why do you want to join us?" was an Availability question (its "join us") and its answer ended
+"My notice period is [your notice period] and I'm happy to agree a start date". Meanwhile "When can you join?", "What is
+your joining date?" and "How early can you join?" were not Availability at all. DetectType now needs a timing word
+("when / how soon / how early ... join", "join by / on / from / within / immediately", "joining date") and never takes a
+"why" question. After: "Why do you want to join us?" 2 of 2 without the notice line; the timing questions say "My notice
+period is 60 days" (3 of 3). Mac: same rule.
