@@ -5082,3 +5082,12 @@ shape PromptBuilder.HinglishForType knows (round 36) counts as a question; "what
 write X / tell me about X" also needs a topic that is not everyday talk, so "Time kya hai", "Khana kya hai", "Ye kya
 hai", "Match ka score kya hai", "Movie ke baare mein batao" are still left alone. Yes or no ("kya aap ...") stays with the
 round 19 rule. Now 22 of 22 complete. 26 tests. Mac: same.
+
+## 2026-11-30 (round 38): Hinglish questions after a spoken acknowledgement
+
+Interviewers often say "Theek hai.", "Sahi hai.", "Bahut badhiya." or "Ab ye batao," before the question. The story shapes
+in PromptBuilder.HinglishForType must open the sentence, so "Sahi hai. Ek time batao jab aapne deadline miss ki" and
+"Theek hai. Koi conflict situation batao" went to the general format (2 of 14 lead-in phrasings). The lead-ins removed
+now include theek hai, sahi hai, bahut badhiya, ji, hmm, good, next question, agla sawal and "ab ye batao"; and when the
+whole turn matches no shape, the last sentence is judged on its own. Sweeps 57/60, 60/60, 40/40, Hinglish 35/35. 2 tests.
+Mac: same.

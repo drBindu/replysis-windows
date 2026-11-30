@@ -135,6 +135,13 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 38: a spoken acknowledgement in front ("Theek hai.", "Sahi hai.") hid the story shapes, which must open the sentence.
+        Check(T("Sahi hai. Ek time batao jab aapne deadline miss ki") == PromptBuilder.QuestionType.Behavioral &&
+              T("Theek hai. Koi conflict situation batao") == PromptBuilder.QuestionType.Behavioral,
+            "a Hinglish story request after 'Theek hai.' or 'Sahi hai.' is still a story");
+        Check(T("Bahut badhiya. Ab ye batao, apne baare mein batao") == PromptBuilder.QuestionType.Intro &&
+              T("Accha ji. Aap kab join kar sakte ho") == PromptBuilder.QuestionType.Availability,
+            "and the other shapes after a lead-in keep their types");
         Check(T("Kya aap night shift kar sakte ho?") == PromptBuilder.QuestionType.YesNo, "'Kya aap night shift kar sakte ho' is yes or no");
         Check(T("Aapko yeh role kyun chahiye?") == PromptBuilder.QuestionType.WhyRole, "'Aapko yeh role kyun chahiye' is why this role");
         Check(T("What is your experience?") == PromptBuilder.QuestionType.General && T("Aapka experience kya hai?") == PromptBuilder.QuestionType.General &&

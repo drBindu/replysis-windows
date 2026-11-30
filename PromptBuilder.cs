@@ -1185,7 +1185,12 @@ namespace InterviewCopilot
             string original = question ?? "";
             if (original.Trim().Length == 0 || !HinglishMarker.IsMatch(original)) return original;
             string s = Regex.Replace(original.Trim().ToLowerInvariant(), @"[\s?.!]+$", "");
-            s = Regex.Replace(s, @"^(?:(?:acha|accha|achha|ok|okay|so|to|toh|chalo|haan|ab|now)[,\s]+)+", "");
+            // Spoken acknowledgements in front, "Theek hai." and "Sahi hai." included: the story shapes must open the sentence,
+            // so "Sahi hai. Ek time batao jab..." was a general question (round 38).
+            s = Regex.Replace(s, @"^(?:(?:acha|accha|achha|achchha|ok|okay|so|to|toh|chalo|haan|han|ji|hmm|ab|now|good|great|nice|perfect|" +
+                                 @"right|fine|theek hai|thik hai|theek|thik|sahi hai|sahi|bahut badhiya|badhiya|bahut accha|next question|" +
+                                 @"agla sawal|agla question)(?:\s+ji)?[,.!:;\s]+)+", "");
+            s = Regex.Replace(s, @"^(?:(?:ab|to|toh)\s+)?(?:ye|yeh)\s+(?:batao|bataiye)[,:\s]+(?=\S)", "");
 
             static string Your(string x) => Regex.Replace(x, @"\b(?:aapka|aapki|aapke|apka|apki|apke|apna|apni|apne|tumhara|tumhari|tumhare)\b", "your").Trim();
             // "Java mein polymorphism" is polymorphism in Java; "Kafka ka use" is the use of Kafka.
@@ -1233,6 +1238,13 @@ namespace InterviewCopilot
                 return "Are you able to do this?";
             var what = Regex.Match(s, @"^(.+?)\s+(?:kya|kia)\s+" + HinglishIs + "$");
             if (what.Success) return $"What is {Topic(what.Groups[1].Value)}?";
+            // Any other sentence in front: judge the last one, which is the question (round 38).
+            string[] sentences = Regex.Split(s, @"(?<=[.!?])\s+");
+            if (sentences.Length > 1)
+            {
+                string last = HinglishForType(sentences[^1]);
+                if (last != sentences[^1]) return last;
+            }
             return original;
         }
 
