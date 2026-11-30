@@ -112,6 +112,16 @@ internal static class GlassModeTests
                 Count(Close(Pixel(shot, S(40 + Gap - 4), S(40 + H / 2)), Backdrop, 4) && Close(Pixel(shot, S(40 + Gap + W + 4), S(40 + H / 2)), Backdrop, 4)
                       && Close(Pixel(shot, S(40 + Gap + W / 2), S(40 + H + 4)), Backdrop, 4), "and no frame or shadow around it");
 
+                // Where hiding fails, a screen read fades the main window out (Opacity 0) instead; that has to work both ways.
+                layered.Opacity = 0; compositor.Opacity = 0;
+                Pump(400);
+                var faded = Capture(S(Left - 40), S(Top - 40), S(Gap + W + 80), S(H + 80));
+                Console.WriteLine($"      faded out: today {Hex(Pixel(faded, S(40 + W / 2), S(40 + 30)))}  Windows 10 way {Hex(Pixel(faded, S(40 + Gap + W / 2), S(40 + 30)))}");
+                Count(Close(Pixel(faded, S(40 + W / 2), S(40 + 30)), Backdrop, 4), "fading the window out works today");
+                Count(Close(Pixel(faded, S(40 + Gap + W / 2), S(40 + 30)), Backdrop, 4), "and the Windows 10 way");
+                layered.Opacity = 1; compositor.Opacity = 1;
+                Pump(300);
+
                 bool hidA = SetWindowDisplayAffinity(a, 0x11), hidB = SetWindowDisplayAffinity(b, 0x11);
                 Pump(400);
                 var hidden = Capture(S(Left - 40), S(Top - 40), S(Gap + W + 80), S(H + 80));

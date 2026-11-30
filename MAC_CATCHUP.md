@@ -4784,3 +4784,9 @@ Windows 10 cannot hide them. SeeThroughWindow.BlockTooltipsWhileHidden: on Windo
 (a class handler on ToolTipOpening); with stealth off, and on Windows 11, they work as before. Drop-down lists: the
 DarkComboBox template's Popup sets local:SeeThroughWindow.SeeThroughPopup="True" and is drawn like the menus on Windows 10;
 checked on screen that the real list is not layered and accepts hiding. Mac: nothing to do.
+
+## 2026-11-30 (round 10): checks only, nothing to port
+
+A customer's "No answer was returned" (22 Nov) matched a charged 64-token answer on the server: the empty-answer [DONE]
+bug fixed on the server on 23 Nov (6c98d85); no report since. GlassModeTests now also checks that fading a window out
+(the screen read's fallback when hiding fails) works the Windows 10 way. Mac: nothing to do.
