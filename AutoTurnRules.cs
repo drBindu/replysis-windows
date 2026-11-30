@@ -691,6 +691,8 @@ namespace InterviewCopilot
 
             if (hasQuestionMark) return words.Length >= 2;
 
+            if (IsHinglishQuestionToCandidate(words)) return true;
+
             // One sentence of context, then the question that leans on it: "Your
             // resume says you led a team of six. Walk me through that." The
             // normaliser keeps that sentence on purpose, so judge the last one.
@@ -716,6 +718,42 @@ namespace InterviewCopilot
             return words.Length >= 5 && core.Length >= 20 && hasClosingPunctuation &&
                    AddressesTheCandidate(core);
         }
+
+        /// <summary>
+        /// A Hinglish question or request to the candidate: "Apna introduction do.", "Apne current project ke baare mein
+        /// batao.", "Aap job change kyun kar rahe ho". These waited for Space in Auto mode (round 19, 2026-11-30): no English
+        /// question word, often no question mark. All three are needed, so side talk stays unanswered: a Hindi "you"
+        /// (aap, apna, tum...), a Hindi question or request word (kya, kyun, kitna, batao, samjhao, do...), and a topic word
+        /// that is not everyday Hindi ("introduction", "project", "experience"). "Tum kya kar rahe ho yaar" has no topic.
+        /// </summary>
+        internal static bool IsHinglishQuestionToCandidate(string[] words)
+        {
+            if (words.Length < 3) return false;
+            bool you = words.Any(HinglishYou.Contains);
+            bool asks = words.Any(HinglishAsk.Contains);
+            bool topic = words.Any(w => w.Length >= 4 && !HinglishYou.Contains(w) && !HinglishAsk.Contains(w) && !EverydayHindi.Contains(w));
+            return you && asks && topic;
+        }
+
+        private static readonly HashSet<string> HinglishYou = new(StringComparer.Ordinal)
+        {
+            "aap", "aapka", "aapke", "aapki", "aapko", "aapne", "apna", "apne", "apni", "apko", "apka", "apke", "apki",
+            "tum", "tumhara", "tumhare", "tumhari", "tumne", "tumko", "tera", "tere", "teri",
+        };
+        private static readonly HashSet<string> HinglishAsk = new(StringComparer.Ordinal)
+        {
+            "kya", "kyun", "kyon", "kaise", "kitna", "kitne", "kitni", "kab", "kaun", "kahan", "kaunsa", "konsa",
+            "batao", "bataiye", "bataye", "bataen", "samjhao", "samjhaiye", "samjhaye", "do", "dijiye", "dijie",
+            "kijiye", "karo", "likho", "likhiye", "dikhao", "dikhaiye", "bolo", "boliye",
+        };
+        private static readonly HashSet<string> EverydayHindi = new(StringComparer.Ordinal)
+        {
+            "kar", "rahe", "raha", "rahi", "mein", "main", "baare", "yaar", "bhai", "abhi", "accha", "acha", "theek", "thik",
+            "nahi", "nahin", "haan", "toh", "bhi", "aur", "wala", "wali", "wale", "chahiye", "pani", "khana", "ghar", "kuch",
+            "sab", "kaam", "hain", "hota", "hoti", "hote", "tha", "thi", "the", "gaya", "gayi", "liye", "saath", "pehle",
+            "baad", "aaj", "kal", "bahut", "zyada", "thoda", "sirf", "matlab", "waise", "ekdum", "bilkul", "sahi", "galat",
+            "kaha", "suno", "dekho", "chalo", "jaldi", "hello",
+        };
 
         /// <summary>Speaks to the candidate: second person, or a request.</summary>
         internal static bool AddressesTheCandidate(string text)

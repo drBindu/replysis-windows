@@ -4887,3 +4887,13 @@ situational format said "the way an experienced engineer would". Now the situati
 in this candidate's own field", and the skill-gap weakness kind says "in this candidate's own field ... never programming
 or software unless the facts show the candidate writes software". After: the teacher's gap is statistical software (R,
 SPSS), 3 of 3; a frontend developer's is advanced data-visualisation design. Mac: same wording.
+
+## 2026-11-30 (round 19): Auto answers Hinglish questions, not Hindi side talk
+
+Live model, six Hinglish questions ("Aapka notice period kitna hai?", "Java mein polymorphism kya hai?"): answers were
+good, in plain English, with "[your notice period]". But Auto mode judged "Apna introduction do." and "Apne current project
+ke baare mein batao." not complete, so they waited for Space: Auto only knew English question words, "?" and "you".
+AutoTurnRules.IsHinglishQuestionToCandidate now counts a Hinglish line as a question when it has all three of a Hindi
+"you" (aap, aapka, apna, apne, tum...), a Hindi question or request word (kya, kyun, kitna, batao, samjhao, do, bolo...)
+and a topic word that is not everyday Hindi ("introduction", "project", "experience"). Side talk such as "Tum kya kar
+rahe ho yaar", "Aap kaise ho", "Aapko pani chahiye kya" stays unanswered. 11 tests. Mac: same rule in its Auto check.

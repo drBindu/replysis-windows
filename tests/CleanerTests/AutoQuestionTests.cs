@@ -172,6 +172,13 @@ internal static class AutoQuestionTests
         foreach (string real in new[] { "Can you see yourself in this role?", "Can you hear the difference between latency and throughput?",
                                         "Do you see any risk in that design?", "Is my understanding of your resume correct?" })
             Check(AutoTurnRules.IsLikelyCompleteQuestion(real), $"a real question that sounds similar is answered: \"{real}\"");
+        // Round 19: Hinglish requests without a question mark waited for Space in Auto mode.
+        foreach (string hi in new[] { "Apna introduction do.", "Apne current project ke baare mein batao.", "Aap job change kyun kar rahe ho",
+                                      "Spring Boot mein aapka kitna experience hai", "Aapka notice period kitna hai", "Apne project ka architecture samjhao" })
+            Check(AutoTurnRules.IsLikelyCompleteQuestion(N(hi)), $"Hinglish question to the candidate is answered: \"{hi}\"");
+        foreach (string chat in new[] { "Tum kya kar rahe ho yaar", "Aap kaise ho", "Accha theek hai", "Haan bhai bolo", "Aapko pani chahiye kya" })
+            Check(!AutoTurnRules.IsLikelyCompleteQuestion(N(chat)), $"Hindi side talk is not answered: \"{chat}\"");
+
         Check(N("Okay so, tell me about yourself.") == "Tell me about yourself.", "'Okay so,' is dropped");
         Check(N("And where have you used it?").StartsWith("And"), "'And' stays, continuation merging reads it");
         foreach (var line in new[]
