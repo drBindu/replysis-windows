@@ -5040,3 +5040,11 @@ problem statement ("Given an array of integers, return ..."), a request after a 
 you implement an LRU cache in Java?") and "Can you optimize / refactor / fix that solution?" are now Coding. Live: the
 proud project is an 87 word story, both coding tasks open with the code, code reviews is 85 words about how the person
 works. Sweeps: 57/60 (the same 3 design questions, General on purpose), 60/60, 40/40. 9 tests. Mac: same.
+
+## 2026-11-30 (round 34): the answers badge tooltip on a free account at its limit
+
+The server keeps a hidden ceiling on the free plan (it does not refill). Once a free or trial account reached it, the
+answers badge tooltip read "Free answers do not refresh." and then "You have reached this month's limit, so nothing more
+can be heard until it renews.", while the banner said "Your free trial is over". MainWindow.ExplainCredits now says, for
+a free account at the limit: "Your free trial is over, so nothing more can be heard. Click for plans." A paid plan at the
+limit keeps the monthly wording. 3 tests. Mac: if the Mac badge has a tooltip with the monthly limit line, the same.

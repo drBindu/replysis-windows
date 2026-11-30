@@ -85,6 +85,16 @@ internal static class PlanFactsTests
             "the tooltip for a free account does not promise a monthly refill");
         var paid = MainWindow.ExplainCredits(55, false);
         Check(paid.Contains("this month"), "the tooltip for a paid plan still says this month");
+        // Round 34 (overnight): the free plan's hidden speech ceiling, once reached, made the tooltip say "Free answers do not
+        // refresh" and then "You have reached this month's limit ... until it renews", while the banner said the trial is over.
+        var trialAtLimit = MainWindow.ExplainCredits(15, true, freeTrial: true);
+        Check(!Regex.IsMatch(trialAtLimit, @"this month|renew", RegexOptions.IgnoreCase) && trialAtLimit.Contains("free trial is over"),
+            "a free account at its limit is told the trial is over, never that it renews this month");
+        var paidAtLimit = MainWindow.ExplainCredits(55, true);
+        Check(paidAtLimit.Contains("this month's limit") && paidAtLimit.Contains("renews"), "a paid plan at its limit is still told it renews");
+        Check(!Regex.IsMatch(trialAtLimit + paidAtLimit, @"\b(?:listening|minutes?|hours?|fair use|credits?)\b", RegexOptions.IgnoreCase) &&
+              !(trialAtLimit + paidAtLimit).Any(ch => ch is '—' or '–' or '·'),
+            "and neither names listening, minutes or credits, or uses a dash");
 
         // Running out of the free answers is the moment someone decides. It says what Pro is,
         // in words, with no number that could drift from the server.

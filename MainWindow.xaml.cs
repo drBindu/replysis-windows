@@ -3088,6 +3088,9 @@ namespace InterviewCopilot
                 ? $"About {answers:N0} free answers left. Free answers do not refresh."
                 : $"About {answers:N0} answers left this month.";
             string cost = "Each answer or screen read uses one answer.";
+            // The free plan's ceiling does not renew: reached, it is the end of the trial, as the banner says (round 34).
+            if (limitReached && freeTrial)
+                return $"{line}\n{cost}\nYour free trial is over, so nothing more can be heard. Click for plans.";
             return limitReached
                 ? $"{line}\n{cost}\nYou have reached this month's limit, so nothing more can be heard until it renews. Click for plans."
                 : $"{line}\n{cost}\nClick for plans.";
