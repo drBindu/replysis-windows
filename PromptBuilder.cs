@@ -1006,6 +1006,31 @@ namespace InterviewCopilot
             return (int)(h % (uint)Math.Max(1, count));
         }
 
+        /// <summary>
+        /// What a work authorization or visa answer may say, decided here. With no status in Settings or the resume, the live
+        /// model told a frontend developer to say "I'm currently on STEM OPT and will need sponsorship" in 6 of 6 answers
+        /// (round 21, 2026-11-30), taken from examples in the prompt. Said by a citizen or a green card holder, that is false,
+        /// and needing sponsorship is often a reason to be turned down.
+        /// </summary>
+        internal static string WorkAuthorizationReminder(string workAuth, string resumeFacts)
+        {
+            const string common = "Never explain immigration rules, timelines, grace periods or eligibility. Never mention a profile, " +
+                                  "facts or information you were given: this is spoken by the candidate about themselves.";
+            if (!string.IsNullOrWhiteSpace(workAuth))
+                return $"1-2 short, plain sentences built on the candidate's own work status: \"{Truncate(workAuth.Trim(), 60)}\". " +
+                       "Say that and, only if it says so, whether they need sponsorship. Never change or add to it. " + common;
+            if (StatedWorkStatus.IsMatch(resumeFacts ?? ""))
+                return "1-2 short, plain sentences. Say only the work status the verified facts state, and whether they need sponsorship " +
+                       "only if the facts say so. " + common;
+            return "1 short sentence. The candidate has not said their work status, so never name any visa, permit or status and never " +
+                   "say whether they need sponsorship: say \"My work authorization is [your work status]\" and that you can share the " +
+                   "details with HR. " + common;
+        }
+
+        private static readonly Regex StatedWorkStatus = new(
+            @"\b(?:stem opt|opt|cpt|h-?1b|h-?4|l-?1|f-?1|tn visa|ead|green card|permanent resident|citizen(?:ship)?|work permit|" +
+            @"authori[sz]ed to work|sponsorship|visa)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         /// <summary>"What is one area you are working to improve?" is the weakness question asked another way; it was
         /// answered as a made-up technical project ("a few hundred milliseconds" of latency, round 9).</summary>
         private static readonly Regex SelfImprovement = new(
@@ -1460,7 +1485,9 @@ namespace InterviewCopilot
             // behavioural) still came back "I led the redesign", and a deadline answer invented "within a week".
             sb.AppendLine("Never invent employers, tools, dates, durations, deadlines, team sizes, percentages, metrics, or achievements.");
             sb.AppendLine("Never say you led, managed or headed a team or project, or give yourself a title such as lead, unless the facts say so.");
-            sb.AppendLine("Never state immigration, visa, tax or legal facts, such as what STEM OPT, H-1B or an EAD allows, beyond what the candidate's own profile says. Confirm status only; do not explain the rules.");
+            // Round 21: naming STEM OPT, H-1B and EAD here, and "I am on STEM OPT" below, made the live model tell a candidate with
+            // no visa details to say "I'm currently on STEM OPT and will need sponsorship" (6 of 6).
+            sb.AppendLine("Never state immigration, visa, tax or legal facts, such as what a visa or work permit allows, beyond what the candidate's own profile says. Confirm status only; do not explain the rules.");
             sb.AppendLine("Be specific and credible. Do not cut off a useful explanation, but never pad the answer with generic filler.");
             sb.AppendLine("Do not turn an answer into a tour of the resume. Use one relevant example, and name at most two tools unless the interviewer specifically asks for the stack.");
             sb.AppendLine("When the interviewer is explaining or wrapping up, react conversationally. Do not paraphrase their whole statement back to them.");
@@ -1634,7 +1661,7 @@ namespace InterviewCopilot
             sb.AppendLine("  Skip MORE TO SAY entirely for greetings, small talk, yes/no logistics,");
             sb.AppendLine("  interviewer explanations, candidate questions, closing turns, and anything");
             sb.AppendLine("  already answered in one sentence. There is nothing to add");
-            sb.AppendLine("  to \"I am on STEM OPT\", and offering some makes it look padded.");
+            sb.AppendLine("  to \"Yes, I am open to relocating\", and offering some makes it look padded.");
             sb.AppendLine();
             sb.AppendLine("  The bullets are the one place bullets are allowed. The spoken answer");
             sb.AppendLine("  above them is still flowing sentences, never a list.");
@@ -1965,11 +1992,7 @@ namespace InterviewCopilot
                     // the model repeated it. Asked "what is cap extension?", an answer
                     // explained the rules and invented a 60-day grace period.
                     if (IsWorkAuthorizationQuestion(q))
-                        return "1-2 short, plain sentences. Say only what the candidate's own profile says about their work status and " +
-                               "whether they need sponsorship now or later. Never explain immigration rules, timelines, grace periods or " +
-                               "eligibility, and never state a status or date the facts do not give. If they do not say, answer with the status " +
-                               "the facts do show and offer to confirm the exact details with HR. Never mention a profile, facts or information " +
-                               "you were given: this is spoken by the candidate about themselves.";
+                        return WorkAuthorizationReminder(WorkAuth, resumeFacts);
                     if (q.Contains("relocat"))
                         return "1 short sentence. Casual opener + Yes/No + openness.";
                     if (q.Contains("background") || q.Contains("drug"))

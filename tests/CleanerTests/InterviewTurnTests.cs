@@ -66,6 +66,20 @@ internal static class InterviewTurnTests
                                         "Have you implemented a cache before?", "What is a stack?", "Can you write about your project?" })
             Check(T(talk) != PromptBuilder.QuestionType.Coding, $"'{talk}' is not a coding request");
 
+        // Round 21: with no work status given, the live model told a candidate to say "I'm currently on STEM OPT and will
+        // need sponsorship" in 6 of 6 answers.
+        string noStatus = PromptBuilder.WorkAuthorizationReminder("", "Frontend developer, 2 years. React, TypeScript.");
+        Check(noStatus.Contains("[your work status]") && !System.Text.RegularExpressions.Regex.IsMatch(noStatus, @"OPT|H-1B|EAD|citizen|green card"),
+            "with no status given, the answer leaves a gap and names no visa");
+        string fromSettings = PromptBuilder.WorkAuthorizationReminder("US citizen, no sponsorship needed", "");
+        Check(fromSettings.Contains("\"US citizen, no sponsorship needed\"") && !fromSettings.Contains("[your work status]"),
+            "a status from Settings is said as given");
+        string fromResume = PromptBuilder.WorkAuthorizationReminder("", "Data analyst. F-1 STEM OPT until 2027, will need H-1B sponsorship.");
+        Check(!fromResume.Contains("[your work status]") && fromResume.Contains("work status the verified facts state"),
+            "a status in the resume is used");
+        Check(T("What is your visa status?") == PromptBuilder.QuestionType.YesNo && T("Do you need visa sponsorship?") == PromptBuilder.QuestionType.YesNo,
+            "visa questions get that rule");
+
         // Round 13: a date question is not a story.
         Check(T("When did you join your current company?") != PromptBuilder.QuestionType.Behavioral, "'When did you join...' asks for a date, not a story");
         Check(T("When did you graduate?") != PromptBuilder.QuestionType.Behavioral, "'When did you graduate?' too");

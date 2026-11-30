@@ -4908,3 +4908,16 @@ in my current work", or the same naming a product or service the facts name. Aft
 own-work lines name Next.js, Tailwind and "the fintech dashboard"; Kafka "I use Kafka in my current work"; Redis still
 names a mode in 2 of 3 (mild). Also from a scan of all 296 live answers tonight: the only invented figures were timings
 in words ("under a second", 2 of 296); the rule above every question now names timings and speeds. Mac: same wording.
+
+## 2026-11-30 (round 21): never tell a candidate to claim a visa they do not have
+
+Checked every quoted example in a teacher's and a frontend developer's real prompts for words from other resumes: none
+leak, except visa words. Live model, a frontend developer with no work status anywhere: "Are you authorized to work in
+the US?", "Do you need visa sponsorship?", "What is your visa status?" got "I'm currently on STEM OPT and will need
+sponsorship" in 6 of 6. Said by a citizen or a green card holder that is false, and needing sponsorship is often a reason
+to be turned down. Sources: the work authorization format ("answer with the status the facts do show"), the system
+prompt's "nothing to add to 'I am on STEM OPT'" and a rule naming STEM OPT, H-1B and EAD.
+PromptBuilder.WorkAuthorizationReminder decides in code: a status from Settings is said as given; a status in the resume
+is used; with neither, "My work authorization is [your work status]" and no visa or sponsorship claim. The examples no
+longer name a visa ("Yes, I am open to relocating"; "what a visa or work permit allows"). After: 6 of 6 "[your work
+status]"; with "F-1 STEM OPT until 2027" in the resume, the answer says exactly that. Mac: same decision and wording.
