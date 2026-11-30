@@ -150,6 +150,16 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 53 (overnight), live model: "How would your manager describe you?" called the manager "he" in 5 of 6 answers, and
+        // "What feedback have you received from your manager?" quoted feedback nobody gave ("My manager said my code is clean").
+        foreach (string d in new[] { "How would your manager describe you?", "How would your colleagues describe you?", "What would your boss say about you?" })
+        {
+            string described = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", d, true));
+            Check(described.Contains("never \\\"he\\\" or \\\"she\\\"") || described.Contains("never \"he\" or \"she\""), $"'{d}' never gives the manager a gender");
+        }
+        string feedback = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What feedback have you received from your manager?", true));
+        Check(feedback.Contains("[the feedback you received]"), "feedback nobody gave is a gap to fill, never quoted");
+
         // Round 52 (overnight), live model, 9 answers on why they are leaving: 7 said they want to move "beyond payments and
         // orders" into "new domains", a reason nobody gave and a harmful one for a payments engineer interviewing at a payments
         // company; 2 said "I've mastered payments".

@@ -5228,3 +5228,14 @@ General format for them: 1-2 sentences, 30 to 60 words, a positive forward-looki
 the facts if there is one), never criticise the employer, never "mastered", never leave your own field or move to new
 domains, no tools. Live, 3 runs: domain change 0 of 9, mastered 0 of 9 (8 of 9 open with "more ownership"). Sweeps
 unchanged. 5 tests. Mac: same.
+
+## 2026-11-30 (round 53): how others describe you: no "he" for the manager, no feedback nobody gave
+
+Live model: "How would your manager describe you?" called the manager "he" in 5 of 6 answers (nothing says who they
+are), and listed tools; "What feedback have you received from your manager?" quoted feedback as given ("My manager said
+my code is clean and easy to read"). General format branches now: how would your manager / colleagues / team describe
+you, what would your boss say about you = 40 to 70 words, two or three qualities with a plain reason each from the kind
+of work in the facts, no tool names, never quote anyone, "my manager" / "my team" / "they", never "he" or "she"; what
+feedback have you received, what did your manager say = start with "The feedback I've had is [the feedback you
+received]", then one line on how you use feedback. Live, 2 runs: gendered pronouns 0 of 8, the feedback gap kept both
+times, no tools. 4 tests. Mac: same.
