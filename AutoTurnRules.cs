@@ -63,6 +63,28 @@ namespace InterviewCopilot
         // merged and the answer redone, and after the first such tail the wait goes back to 650 ms for that interview.
         internal const int SpeechFinalConfirmMs = 250;
         internal const int SpeechFinalConfirmAfterTailMs = 650;
+
+        // ── Asking early (2026-11-29, owner: "faster start") ──────────────────────────
+        //
+        // The confirmation above is the only wait that is ours, and the answer's own trip (about 0.4 s: upload, our
+        // server, the model, the first words back) used to start only after it. Now the request goes out at the speech
+        // service's first end signal and runs DURING the confirmation. Nothing is shown early: when the question is
+        // sent as usual, the request already on its way is used only if what would be sent is exactly the same, byte for
+        // byte. If more words come, it is cancelled. A cancel inside this window lands before our server writes any of
+        // the answer (it holds the first 64 characters, and refunds anything cut off under 120), so nobody pays for it.
+        //
+        // Only for the quick path: a question the service called finished whose wait is short. A long wait (a speaker
+        // who pauses a lot, or after a tail) would leave the early answer fully written, and so charged, before the
+        // question is even confirmed.
+        internal const int PrefetchMaxConfirmMs = 450;
+
+        /// <summary>An early request older than this is not used: the conversation may have moved on.</summary>
+        internal const int PrefetchMaxAgeMs = 2_000;
+
+        internal static bool ShouldAskEarly(bool quickPath, bool isContinuation, bool speechFinalEnded,
+                                            int requiredSilenceMs, bool waitStillRunning) =>
+            quickPath && !isContinuation && speechFinalEnded && waitStillRunning &&
+            requiredSilenceMs <= PrefetchMaxConfirmMs;
         internal const int UtteranceEndConfirmMs = 250;
         internal const int AmbiguousNoEndpointWaitMs = 1200;
 

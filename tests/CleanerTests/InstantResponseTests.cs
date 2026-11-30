@@ -19,6 +19,28 @@ internal static class InstantResponseTests
             if (!ok) failed++;
         }
 
+        // ── Asking early (2026-11-29) ───────────────────────────────────────────────
+        // The request goes out at the first end signal and is used only if the question then sent is byte for byte
+        // the same. That needs the prompt to come out identical when built twice for the same question.
+        string facts = "Java 17, Spring Boot, Kafka. Backend engineer at a payments company.";
+        string b1 = System.Text.Json.JsonSerializer.Serialize(PromptBuilder.BuildMessages(facts, "What is Kafka?", true));
+        string b2 = System.Text.Json.JsonSerializer.Serialize(PromptBuilder.BuildMessages(facts, "What is Kafka?", true));
+        Check(b1 == b2, "the same question builds the same request twice, so an early request can be matched exactly");
+        string b3 = System.Text.Json.JsonSerializer.Serialize(PromptBuilder.BuildMessages(facts, "What is Kafka? And Spark?", true));
+        Check(b1 != b3, "a question that grew builds a different request, so the early one is not used");
+        Check(AutoTurnRules.ShouldAskEarly(true, false, true, AutoTurnRules.SpeechFinalConfirmMs, true),
+            "a plainly finished question on the quick path is asked early");
+        Check(!AutoTurnRules.ShouldAskEarly(true, true, true, AutoTurnRules.SpeechFinalConfirmMs, true),
+            "a continuation is not: what it merges into is decided only when it is sent");
+        Check(!AutoTurnRules.ShouldAskEarly(true, false, false, AutoTurnRules.SpeechFinalConfirmMs, true),
+            "nor without the speech service's end signal");
+        Check(!AutoTurnRules.ShouldAskEarly(true, false, true, AutoTurnRules.SpeechFinalConfirmAfterTailMs, true),
+            "nor when the wait is long, where an early answer could be fully written, and charged, before it is confirmed");
+        Check(!AutoTurnRules.ShouldAskEarly(false, false, true, AutoTurnRules.SpeechFinalConfirmMs, true),
+            "nor for a question that is not plainly finished");
+        Check(!AutoTurnRules.ShouldAskEarly(true, false, true, AutoTurnRules.SpeechFinalConfirmMs, false),
+            "nor once the wait is over: it is being sent the normal way");
+
         // ── When Auto sends a question that plainly ended ────────────────────────────
         long t0 = DateTime.UtcNow.Ticks;
         DateTime started = new DateTime(t0 - 10 * TimeSpan.TicksPerSecond, DateTimeKind.Utc);

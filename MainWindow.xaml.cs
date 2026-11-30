@@ -3733,6 +3733,15 @@ namespace InterviewCopilot
 
         private void TrySubmitAutomaticTurn(string transcript)
         {
+            // An early request that no longer fits: more words came, Auto stopped listening, or it is too old to use.
+            // Not while a question is being sent: that send takes it, or drops it if what it sends differs.
+            if (_earlyAsk != null && !_autoTurnSubmitting && !_flushing && !isProcessing &&
+                (!AutoModeEnabled || !isListening ||
+                 !string.Equals(transcript, _earlyAsk.Transcript, StringComparison.Ordinal) ||
+                 _earlyAsk.Clock.ElapsedMilliseconds > AutoTurnRules.PrefetchMaxAgeMs))
+                DropEarlyAsk(string.Equals(transcript, _earlyAsk.Transcript, StringComparison.Ordinal)
+                    ? "not sent in time" : "more words came");
+
             if (!AutoModeEnabled || _autoTurnSubmitting || !isListening ||
                 isProcessing || _flushing || _isScreenAnalyzing)
                 return;
@@ -3900,6 +3909,7 @@ namespace InterviewCopilot
                     _autoListeningStartedUtc, providerConfirmedEnd))
                 return;
             int requiredSilenceMs;
+            bool quickPath = false;
             // "Tell me about yourself." is as plainly finished as a question mark
             // (silent live test: 2.9s to the first word, against 1.4s for "?").
             // A statement prompt ("Your resume says...") still waits the full time.
@@ -3924,6 +3934,7 @@ namespace InterviewCopilot
                 // confirmation, longer only for a speaker who pauses a lot.
                 int paceFloorMs = (int)Math.Round(_autoLongestMidTurnGapMs * 1.3);
                 requiredSilenceMs = AutoTurnRules.QuickSendWaitMs(providerConfirmedEnd, paceFloorMs, AutoTurnFinishedSilenceMs, _tailMergesThisInterview);
+                quickPath = true;
             }
             else if (ending == TurnEnding.Finished)
             {
@@ -3936,6 +3947,13 @@ namespace InterviewCopilot
                     providerConfirmedEnd, speechFinalEnded, paceFloorMs,
                     AutoTurnMaxSilenceMs, _tailMergesThisInterview);
             }
+
+            // The answer's request leaves now, while the short confirmation below runs (see AutoTurnRules.PrefetchMaxConfirmMs).
+            if (question.Length >= AutoTurnMinimumChars &&
+                now - _autoListeningStartedUtc >= TimeSpan.FromMilliseconds(AutoTurnMinimumSpeechMs) &&
+                AutoTurnRules.ShouldAskEarly(quickPath, isContinuation, speechFinalEnded, requiredSilenceMs,
+                    now - _autoTranscriptChangedUtc < TimeSpan.FromMilliseconds(requiredSilenceMs)))
+                MaybeAskEarly(transcript);
 
             if (question.Length < AutoTurnMinimumChars ||
                 now - _autoListeningStartedUtc < TimeSpan.FromMilliseconds(AutoTurnMinimumSpeechMs) ||
@@ -4493,6 +4511,7 @@ namespace InterviewCopilot
 
             if (string.IsNullOrWhiteSpace(question))
             {
+                DropEarlyAsk("nothing to send");
                 // Empty because they said nothing is normal and needs no comment.
                 // Empty because the speech service never started is not, and it
                 // looked identical: press Space, speak, get nothing, with the
@@ -4515,6 +4534,8 @@ namespace InterviewCopilot
 
             try { await AskAiAsync(question, ct); }
             catch (Exception ex) { DebugWindow.Log("MIC", $"HandleSpaceUp ask error: {ex.Message}"); }
+            // Used by the answer if it matched; anything still here was not (a canned reply, for instance).
+            DropEarlyAsk("not used by this answer");
         }
 
         // Space is a single always-responsive toggle. Whatever state we're in, one
@@ -6086,6 +6107,7 @@ namespace InterviewCopilot
 
             if (aboutTheScreen)
             {
+                DropEarlyAsk("answered from the screen");
                 // A line that cannot carry a picture sends the screen's words instead (see PrepareWordsAsync): the ones
                 // already sent ahead if there are any, otherwise the screen is read now. The picture is the fallback.
                 bool wordsLine = ScreenOcr.IsAvailable && !LineCarriesPictures();
@@ -6264,12 +6286,174 @@ namespace InterviewCopilot
                 using var cts = new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(6));
                 using var res = await _backendClient.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cts.Token);
                 // Any response (even 404) means the connection is open — that's all we need.
+                // It also says whether this server holds early answers until go (see _serverHoldsAnswers).
+                _serverHoldsAnswers = res.Headers.Contains("X-Answer-Hold");
             }
             catch { /* offline / cold / 404 — nothing to do, this is best-effort */ }
         }
 
         private async Task<HttpResponseMessage> SendBackendRequestAsync(
             string question, string resume, System.Threading.CancellationToken ct)
+        {
+            string payloadJson = BuildAnswerPayload(question, resume, out int messageCount);
+            DebugWindow.Log("AI", $"Request prepared: {messageCount} messages, {Encoding.UTF8.GetByteCount(payloadJson)} bytes");
+
+            // Asked already, at the speech service's first end signal, with exactly these bytes: use that request
+            // instead of sending a second one. Anything different and it is dropped (see AutoTurnRules.PrefetchMaxConfirmMs).
+            var early = TakeEarlyAsk(payloadJson);
+            if (early != null)
+            {
+                using var stopEarly = ct.Register(() => { try { early.Cts.Cancel(); } catch { } });
+                // The server made the answer and is holding it: say go. 404 means it holds nothing for this id (it gave up
+                // and refunded), so the question is asked the normal way; anything else waits for the held answer.
+                int go = await SendGoAheadAsync(early.HoldId, ct);
+                if (go == 404)
+                {
+                    DebugWindow.Log("AI", "The early answer was no longer held; asking the normal way.");
+                    _earlyAsk = early;
+                    DropEarlyAsk("not held any more");
+                    return await SendAnswerPayloadAsync(payloadJson, ct);
+                }
+                try
+                {
+                    HttpResponseMessage response = await early.Response;
+                    DebugWindow.Log("AI", $"Used the request asked {early.Clock.ElapsedMilliseconds}ms ago at the first end signal (go: HTTP {go}).");
+                    return response;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (BackendRequestException) { throw; }
+                catch (Exception ex)
+                {
+                    // Not sent again: a POST that may have been charged is never repeated (see below).
+                    DebugWindow.Log("AI_ERR", $"Early request failed: {ex.GetType().Name}: {ex.Message}");
+                    throw new BackendRequestException(AnswerDidNotGoThrough);
+                }
+            }
+
+            return await SendAnswerPayloadAsync(payloadJson, ct);
+        }
+
+        // ── Asking early ─────────────────────────────────────────────────────────
+        // The request for a question the speech service has just called finished goes out while Auto is still
+        // confirming it, and is used only if the question that is then sent is byte for byte the same. See
+        // AutoTurnRules.PrefetchMaxConfirmMs for why this is safe to charge for.
+        private sealed class EarlyAsk
+        {
+            public string HoldId = Guid.NewGuid().ToString("N");
+            public string Payload = "";
+            public string Transcript = "";
+            public Task<HttpResponseMessage> Response = null!;
+            public CancellationTokenSource Cts = new();
+            public Stopwatch Clock = Stopwatch.StartNew();
+        }
+        private EarlyAsk? _earlyAsk;
+
+        // Set when our server says it holds an early answer until go (header X-Answer-Hold on the warm-up ping). An older
+        // server would stream an early answer straight away, and one dropped after that could be charged, so the app asks
+        // early only once it has seen this.
+        private volatile bool _serverHoldsAnswers;
+
+        /// <summary>Tells the server to send the answer it is holding. Returns the HTTP status, or 0 if it could not be sent.</summary>
+        private async Task<int> SendGoAheadAsync(string holdId, System.Threading.CancellationToken ct)
+        {
+            try
+            {
+                using var go = new HttpRequestMessage(HttpMethod.Post, $"{BackendUrl}/api/v1/interview/ask/go");
+                if (!string.IsNullOrEmpty(UserSession.IdToken))
+                    go.Headers.TryAddWithoutValidation("Authorization", $"Bearer {UserSession.IdToken}");
+                go.Headers.TryAddWithoutValidation("X-Device-Id", DeviceIdentity.Current);
+                go.Headers.TryAddWithoutValidation("X-Answer-Hold", holdId);
+                using var res = await _backendClient.SendAsync(go, HttpCompletionOption.ResponseHeadersRead, ct);
+                return (int)res.StatusCode;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                DebugWindow.Log("AI_ERR", $"Go-ahead for the early answer failed: {ex.GetType().Name}: {ex.Message}");
+                return 0;
+            }
+        }
+
+        /// <summary>The question Auto will send for this transcript, worked out the way HandleSpaceUp and AskAiAsync do.</summary>
+        private string PredictAutoQuestion(string transcript)
+        {
+            string question = (transcript ?? "").Trim();
+            if (string.IsNullOrWhiteSpace(question)) return "";
+            string rest = AutoTurnRules.StripAnsweredPrefix(question, _lastAutoSubmittedQuestion);
+            if (!string.IsNullOrWhiteSpace(rest)) question = rest;
+            return PromptBuilder.NormalizeInterviewerQuestion(question);
+        }
+
+        private void MaybeAskEarly(string transcript)
+        {
+            if (_earlyAsk != null && string.Equals(_earlyAsk.Transcript, transcript, StringComparison.Ordinal)) return;
+            DropEarlyAsk("the question changed");
+            try
+            {
+                string q = PredictAutoQuestion(transcript);
+                if (string.IsNullOrWhiteSpace(q)) return;
+                // Answered here without a request, or from the screen, or not at all: nothing to ask early.
+                if (PromptBuilder.IsGreeting(q) || PromptBuilder.IsSmallTalk(q) || PromptBuilder.TryGetClosingResponse(q, out _))
+                    return;
+                if (WouldAnswerFromScreen(q) || OutOfAnswersHere()) return;
+                // Only where it cannot cost anyone: a server that holds early answers, and a signed-in person (a guest's
+                // free answers are counted per day, and the server does not hold for guests).
+                if (!_serverHoldsAnswers || UserSession.IsGuestSession || !UserSession.IsLoggedIn) return;
+
+                string payloadJson = BuildAnswerPayload(q, ResumeTextBox.Text, out _);
+                var ask = new EarlyAsk { Payload = payloadJson, Transcript = transcript };
+                ask.Response = SendAnswerPayloadAsync(payloadJson, ask.Cts.Token, ask.HoldId);
+                _earlyAsk = ask;
+                // The early request has the warm connection; the go-ahead needs another, opened now rather than then.
+                _ = WarmBackendAsync();
+                DebugWindow.Log("PREFETCH", "Asked early, at the first end signal; used only if the question sent is the same.");
+            }
+            catch (Exception ex) { DebugWindow.Log("PREFETCH", $"Could not ask early: {ex.Message}"); }
+        }
+
+        private EarlyAsk? TakeEarlyAsk(string payloadJson)
+        {
+            var ask = _earlyAsk;
+            if (ask == null) return null;
+            if (string.Equals(ask.Payload, payloadJson, StringComparison.Ordinal) &&
+                ask.Clock.ElapsedMilliseconds <= AutoTurnRules.PrefetchMaxAgeMs)
+            {
+                _earlyAsk = null;
+                return ask;
+            }
+            DropEarlyAsk(string.Equals(ask.Payload, payloadJson, StringComparison.Ordinal)
+                ? "too old" : "the question sent was different");
+            return null;
+        }
+
+        private void DropEarlyAsk(string reason)
+        {
+            var ask = _earlyAsk;
+            if (ask == null) return;
+            _earlyAsk = null;
+            try { ask.Cts.Cancel(); } catch { }
+            // Closing the response is what ends the connection, and with it the answer on the server.
+            _ = ask.Response.ContinueWith(t =>
+            {
+                if (t.Status == TaskStatus.RanToCompletion) t.Result?.Dispose();
+                else _ = t.Exception;   // observed, so a failed early request is not reported as unhandled
+                try { ask.Cts.Dispose(); } catch { }
+            }, TaskScheduler.Default);
+            DebugWindow.Log("PREFETCH", $"Early request dropped after {ask.Clock.ElapsedMilliseconds}ms: {reason}.");
+            // Its connection is closed with it; open a fresh one now so the next question does not pay for it.
+            _ = WarmBackendAsync();
+        }
+
+        /// <summary>
+        /// Whether StreamFromBackend would answer this from the screen. The same tests, without its side effect on the
+        /// follow-up budget.
+        /// </summary>
+        private bool WouldAnswerFromScreen(string question) =>
+            _watchScreenMode &&
+            (PromptBuilder.RefersToScreen(question) ||
+             (_screenFollowUpsLeft > 0 && LeansOnWhatCameBefore(question) && !PromptBuilder.IsPersonalQuestion(question)));
+
+        private string BuildAnswerPayload(string question, string resume, out int messageCount)
         {
             PromptBuilder.SetContext(_liveHints, _companyName, _jobDescription);
             string resumeFacts = ResumeParser.ExtractFacts(resume);
@@ -6293,8 +6477,13 @@ namespace InterviewCopilot
             // answers Cerebras wrote. Omitted rather than blanked: the server
             // reads it with textOrEmpty, so absent becomes its own default.
             var payload = new { question, resume = transportResume, messages };
-            string payloadJson = JsonSerializer.Serialize(payload);
-            DebugWindow.Log("AI", $"Request prepared: {messages.Count} messages, {Encoding.UTF8.GetByteCount(payloadJson)} bytes");
+            messageCount = messages.Count;
+            return JsonSerializer.Serialize(payload);
+        }
+
+        private async Task<HttpResponseMessage> SendAnswerPayloadAsync(string payloadJson, System.Threading.CancellationToken ct,
+                                                                       string? holdId = null)
+        {
             // An hour-old token is rejected. The answer path has already waited for this; it is only a short look here.
             await UserSession.FreshEnoughForAnswerAsync(capMs: 500);
 
@@ -6303,6 +6492,7 @@ namespace InterviewCopilot
             if (!string.IsNullOrEmpty(UserSession.IdToken))
                 request.Headers.TryAddWithoutValidation("Authorization", $"Bearer {UserSession.IdToken}");
             request.Headers.TryAddWithoutValidation("X-Device-Id", DeviceIdentity.Current);
+            if (holdId != null) request.Headers.TryAddWithoutValidation("X-Answer-Hold", holdId);
 
             // Compressed: the prompt is 19 to 23 KB and its upload was the slowest, most erratic
             // part of an answer on a slow uplink (see RequestCompression).

@@ -4547,3 +4547,18 @@ starts with "What is" (or "Tell me what is", "Can you explain what X is"); the l
 follow-up merging, so the question fell to the general rule. The definition lead-in now also accepts a joining word
 first: "and", "also", "but", "then". "And what is Kafka and how have you used it?" is still not a definition.
 Mac: if your PromptBuilder.swift has the same lead-in pattern, allow the same joining words in front of it.
+
+## 2026-11-29: Auto asks for the answer at the first end signal (Windows + backend, local, not released or deployed)
+
+Auto used to wait for its short confirmation (250 ms after the speech service's early "they stopped") and only then
+send the question, so the answer's own trip (about 0.4 s) came after it. Now the request goes out at the early signal
+with header X-Answer-Hold: <random id>. The server makes the answer and holds it, writing nothing, until the app sends
+POST /api/v1/interview/ask/go with the same id (and the same sign-in). When the confirmation passes and the question
+is byte for byte the request already made, the app sends go and reads that answer; anything different and it drops it.
+A hold with no go for 3 s ends with nothing written and the charge refunded (not counted as a failing answer). Signed-in
+people only; never for guests, screen questions, canned replies or continuations. The app asks early only after the
+warm-up ping (HEAD /api/v1/resume/status) returns header X-Answer-Hold, so an older server is never asked early.
+Why held on the server rather than cancelled by the app: writes into a connection the app closed can succeed for a
+round trip, enough to pass the 120 characters that count a cut-off answer as delivered, so cancelling could charge.
+Mac: if Mac Auto has the same confirmation wait, the same two calls apply (header on /ask, POST /ask/go), and only
+after seeing X-Answer-Hold on the status ping.
