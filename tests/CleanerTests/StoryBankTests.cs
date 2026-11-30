@@ -167,6 +167,10 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
             string resume = resumeMode.Length > 0 ? ResumeParser.ExtractFacts(sampleResume)
                 : "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices at an e-commerce company.";
             StoryBank.SetResume(resumeMode == "with" ? sampleResume : "");
+            // REPLYSIS_DUMP_STYLE_NOTICE=<text>: as if the candidate filled in a notice period in Settings.
+            string notice = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_NOTICE") ?? "";
+            string noticeBefore = PromptBuilder.NoticePeriod;
+            if (notice.Length > 0) PromptBuilder.NoticePeriod = notice;
             int n = 0;
             string? custom = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_QUESTIONS");
             foreach (string q in !string.IsNullOrWhiteSpace(custom) ? custom.Split('|') : new[] { "What is the difference between a process and a thread?", "Can you explain how a hash map works?",
@@ -175,6 +179,7 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                                          "How would you design a URL shortener?", "What is Kafka used for?" })
                 File.WriteAllText(Path.Combine(styleDump, $"style{++n}.json"),
                     JsonSerializer.Serialize(new { question = q, messages = PromptBuilder.BuildMessages(resume, q, true) }));
+            PromptBuilder.NoticePeriod = noticeBefore;
         }
 
         // ── Import: a document becomes stories at its blank lines, a short line above text is its title ─────────────

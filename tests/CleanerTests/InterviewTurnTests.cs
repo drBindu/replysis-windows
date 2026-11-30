@@ -32,6 +32,23 @@ internal static class InterviewTurnTests
         Check(T("Can you start next week?") == PromptBuilder.QuestionType.Availability || T("Can you start next week?") == PromptBuilder.QuestionType.YesNo, "'Can you start next week?' stays short");
         Check(T("Are you authorized to work in the US?") == PromptBuilder.QuestionType.YesNo, "work authorization stays yes/no");
 
+        // Overnight round 9: the weakness question asked another way got a made-up technical project.
+        Check(T("What is one area you are working to improve?") == PromptBuilder.QuestionType.Weakness, "'one area you are working to improve' is the weakness question");
+        Check(T("What are your areas for improvement?") == PromptBuilder.QuestionType.Weakness, "'areas for improvement' is the weakness question");
+        Check(T("What skills are you working on improving?") == PromptBuilder.QuestionType.Weakness, "'skills you are working on improving' is the weakness question");
+        Check(T("What is your biggest weakness?") == PromptBuilder.QuestionType.Weakness, "the plain weakness question still is");
+        Check(T("What area of the system would you improve first?") != PromptBuilder.QuestionType.Weakness, "improving a system is not about the candidate");
+        Check(T("How would you improve the deployment process?") != PromptBuilder.QuestionType.Weakness, "improving a process is not either");
+
+        // A notice period is never invented: the live model said "two weeks" in 3 of 4 answers for a candidate who never said.
+        string unknown = PromptBuilder.AvailabilityReminder("", "");
+        Check(unknown.Contains("[your notice period]") && !unknown.Contains("two weeks"), "with no notice period given, the answer leaves a gap to fill, never two weeks");
+        string given = PromptBuilder.AvailabilityReminder("60 days", "");
+        Check(given.Contains("\"My notice period is 60 days.\"") && !given.Contains("[your notice period]"), "a notice period from Settings is said exactly, as a sentence");
+        Check(PromptBuilder.AvailabilityReminder("", "immediately").Contains("\"I can start immediately.\""), "a start date from Settings is said exactly");
+        Check(PromptBuilder.AvailabilityReminder("30 days.", "after 15 Jan").Contains("\"My notice period is 30 days, and I can start after 15 Jan.\""), "both together read as one sentence");
+        Check(T("What is your notice period?") == PromptBuilder.QuestionType.Availability, "'notice period' gets that rule");
+
         // Visa questions are answered from the profile, not explained
         Check(T("what is cap extension?") == PromptBuilder.QuestionType.YesNo, "'what is cap extension' is a work status question");
         Check(T("Will you need H-1B sponsorship in the future?") == PromptBuilder.QuestionType.YesNo, "H-1B sponsorship is a work status question");

@@ -941,6 +941,37 @@ namespace InterviewCopilot
             ContextStatement, MemoryRecall, General
         }
 
+        /// <summary>
+        /// What a "notice period" or "when can you start" answer may say. Decided here, not by the model: the old format
+        /// carried the example "I can give two weeks notice, could start the week after", and the live model gave two weeks
+        /// in 3 of 4 answers for a candidate who never said (overnight round 9, 2026-11-29). In India a notice period is often
+        /// 30 to 90 days, so that sentence read aloud is a false promise, and the locked facts then kept repeating it.
+        /// </summary>
+        internal static string AvailabilityReminder(string noticePeriod, string canStart)
+        {
+            // A label ("notice period: 60 days") was read out as it stood, so the model gets a sentence the candidate would say.
+            var known = new List<string>();
+            if (!string.IsNullOrWhiteSpace(noticePeriod)) known.Add("my notice period is " + Truncate(noticePeriod.Trim().TrimEnd('.'), 40));
+            if (!string.IsNullOrWhiteSpace(canStart)) known.Add("I can start " + Truncate(canStart.Trim().TrimEnd('.'), 40));
+            if (known.Count > 0)
+            {
+                string said = string.Join(", and ", known);
+                said = char.ToUpperInvariant(said[0]) + said[1..] + ".";
+                return $"1 short sentence spoken by the candidate, built on this: \"{said}\" Smooth the wording so it sounds natural, " +
+                       "but never change, round or add to what it says.";
+            }
+            return "1 short, natural sentence. The candidate has not said their notice period or start date, so never state one, " +
+                   "not even a common one: say \"My notice period is [your notice period]\" and that you are happy to agree a start date.";
+        }
+
+        /// <summary>"What is one area you are working to improve?" is the weakness question asked another way; it was
+        /// answered as a made-up technical project ("a few hundred milliseconds" of latency, round 9).</summary>
+        private static readonly Regex SelfImprovement = new(
+            @"\b(?:areas?|skills?|something|one thing|aspects?)\b.*\b(?:improv\w*|working on)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex AboutTheWork = new(
+            @"\b(?:system|code|codebase|product|process|architecture|app|application|service|team|company|pipeline|design|project)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         internal static QuestionType DetectType(string q)
         {
             string t = q.ToLower().Trim();
@@ -1110,7 +1141,8 @@ namespace InterviewCopilot
             if (t.Contains("weakness") || t.Contains("weaknesses") ||
                 t.Contains("biggest failure") || t.Contains("made a mistake") ||
                 t.Contains("area of improvement") || t.Contains("improve yourself") ||
-                t.Contains("constructive feedback"))
+                t.Contains("constructive feedback") ||
+                (Regex.IsMatch(t, @"\byou(?:r|rself)?\b") && SelfImprovement.IsMatch(t) && !AboutTheWork.IsMatch(t)))
                 return QuestionType.Weakness;
 
             if ((t.Contains("why") && (t.Contains("role") || t.Contains("company") ||
@@ -1854,8 +1886,7 @@ namespace InterviewCopilot
                     return "1-2 short sentences. Direct answer + one detail.";
 
                 case QuestionType.Availability:
-                    return "1 sentence. State notice period naturally. Example: " +
-                           "'I can give two weeks notice, could start the week after.'";
+                    return AvailabilityReminder(NoticePeriod, Availability);
 
                 case QuestionType.Logistics:
                     return "Short and natural, like a quick chat, not a form. Default to ONE sentence. " +
@@ -1947,8 +1978,16 @@ namespace InterviewCopilot
                            "Where a figure belongs, write [your number]. Never invent stats.";
 
                 case QuestionType.Weakness:
-                    return "2-3 SHORT paragraphs. Real weakness, no humble-brags. " +
-                           "Casual: 'honestly, I used to...' Mention steps + evidence of progress.";
+                    // Overnight round 9 (2026-11-29), live model: the old text ("2-3 SHORT paragraphs ... Casual: 'honestly,
+                    // I used to...' Mention steps + evidence of progress") gave perfectionism in 4 of 4, each opening
+                    // "Honestly, I used to", up to 143 words, with invented proof ("over the past year", "feedback from my
+                    // peers shows my pull requests get merged quicker").
+                    return "One short spoken paragraph, 60 to 90 words, said the way a person admits something real. " +
+                           "Name one ordinary work weakness in the first sentence, in plain words. Never perfectionism, polishing " +
+                           "code too long, working too hard or caring too much: interviewers hear those as dodging the question. " +
+                           "Never one that would rule the candidate out of this role. Say what it cost, in general terms, then the " +
+                           "one habit you use now to keep it in check. Do not open with \"Honestly\". No invented events, timeframes, " +
+                           "counts, feedback or results.";
 
                 case QuestionType.WhyRole:
                     if (Regex.IsMatch(q, @"strength|why should we hire|what makes you|good fit|why you\b"))

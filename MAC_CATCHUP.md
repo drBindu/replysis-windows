@@ -4728,3 +4728,18 @@ out, so no report could say why. ClientErrorReporter now counts mic levels, reco
 words) and turns, adds one line "HEARD SO FAR: mic loud N times, quiet N, loudest N, last N; N partial and N final
 transcripts, N turns" to every report, keeps STATUS lines, and starts the counts again when the engine starts. Mac: same
 idea if the Mac reports carry an engine log tail.
+
+## 2026-11-29 (overnight round 9): notice period never invented; weakness answers short and real
+
+Live model, the app's real prompts, a candidate who never gave a notice period: "What is your notice period?", "When can
+you start?" and "How soon can you join us?" got "I can give two weeks notice, could start the week after" in 3 of 4,
+copied from the example in the Availability format. In India a notice period is often 30 to 90 days, so that is a false
+promise read aloud, and the locked facts then repeat it. PromptBuilder.AvailabilityReminder now decides in code: with a
+notice period or start date from Settings the model gets the candidate's own sentence ("My notice period is 60 days, and
+it can be bought out", 4 of 4 exact); with none it says "My notice period is [your notice period]" (4 of 4).
+Weakness: the old format ("2-3 SHORT paragraphs ... Casual: 'honestly, I used to...'") gave perfectionism in 4 of 4, each
+opening "Honestly, I used to", up to 143 words, with invented proof. Now one paragraph of 60 to 90 words, an ordinary real
+weakness, no perfectionism or "working too hard", no "Honestly" opener, no invented events or results: 64 to 78 words, 4
+of 4. "What is one area you are working to improve?" (and areas for improvement, skills you are working on improving) is
+now the weakness question; it was answered with an invented latency project. Improving a system or process is not.
+Mac: same wording in the Mac prompt builder, and the same code check for notice period and start date.
