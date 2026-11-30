@@ -4601,3 +4601,13 @@ never dropped. Logs ">>> TURN CONF 0.xx words=N src=..." for every finished turn
 only, no words). REPLYSIS_ROOM_CONF overrides the floor (0 turns it off); an environment variable, not a flag.
 Measured: clear English 0.98 to 1.00 (TTS through speakers, 10 turns). The Telugu side has NOT been measured yet (no
 sample), so 0.62 / 0.45 are reasoned, not tuned. Mac: if your engine uses Flux, the same fields and rule apply.
+
+## 2026-11-29: "Can you hear me?" and other call checks are never answered (Windows, local, not released)
+
+At the start of a call, before the interviewer has spoken, the candidate's own microphone speech is treated as a question,
+so "Can you hear me?" was answered. AutoTurnRules.IsCallCheck: can you / everyone hear or see me, am I audible / clear /
+on mute, is my audio / voice / mic / screen okay, can you see my screen, you're on mute / breaking up, is this working,
+with greetings and "sir / now / okay" around them. Never a question whoever says it. A call check in front of a real
+question is dropped like an acknowledgement, so "Can you hear me? Great. Tell me about yourself." is still answered.
+Similar real questions stay questions ("Can you see yourself in this role?", "Do you see any risk in that design?").
+Mac: same phrases and the same rule.

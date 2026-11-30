@@ -127,6 +127,18 @@ internal static class AutoQuestionTests
         Check(N("I Why do you want to work at our company?") == "Why do you want to work at our company?",
             "a stray 'I' from the microphone in front of a question is dropped");
         Check(N("I want to know why you left.") == "I want to know why you left.", "but a sentence that starts with I is kept");
+
+        // Owner, 2026-11-29: at the start of a call the candidate's own "Can you hear me?" was answered as a question.
+        foreach (string check in new[] { "Can you hear me?", "Hello, can you hear me now?", "Am I audible?", "Can you see my screen?",
+                                         "Is my audio okay?", "You're on mute.", "Can everyone hear me?", "Hi, am I clear?",
+                                         "Are you able to hear me?", "Could you hear me okay?", "Is my voice clear sir?" })
+            Check(!AutoTurnRules.IsLikelyCompleteQuestion(check) && AutoTurnRules.IncompleteQuestionReason(check) == "call check",
+                $"call check is not answered: \"{check}\"");
+        Check(AutoTurnRules.IsLikelyCompleteQuestion("Can you hear me? Great. Tell me about yourself."),
+            "a question after a call check is still answered");
+        foreach (string real in new[] { "Can you see yourself in this role?", "Can you hear the difference between latency and throughput?",
+                                        "Do you see any risk in that design?", "Is my understanding of your resume correct?" })
+            Check(AutoTurnRules.IsLikelyCompleteQuestion(real), $"a real question that sounds similar is answered: \"{real}\"");
         Check(N("Okay so, tell me about yourself.") == "Tell me about yourself.", "'Okay so,' is dropped");
         Check(N("And where have you used it?").StartsWith("And"), "'And' stays, continuation merging reads it");
         foreach (var line in new[]

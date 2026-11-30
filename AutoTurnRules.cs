@@ -530,7 +530,7 @@ namespace InterviewCopilot
             // utterance could be sent. With that fixed it would have answered
             // "Great, thanks for that." and "Let me pull up my notes.", replacing
             // the answer the candidate was still reading.
-            if (PromptBuilder.IsAcknowledgement(value) || IsInterviewerAside(value))
+            if (PromptBuilder.IsAcknowledgement(value) || IsInterviewerAside(value) || IsCallCheck(DropLeadingAcknowledgements(value)))
                 return false;
             // Only a prompt aimed at the candidate. The interviewer describing
             // the role, or anything else audible on the computer, is not one.
@@ -561,6 +561,7 @@ namespace InterviewCopilot
             if (IsBareRequestOpener(text) || IsBareQuestionOpener(text)) return "unfinished opener";
             if (IsSpelledOutNoise(text)) return "recognition noise";
             if (IsInterviewerAside(text)) return "interviewer aside";
+            if (IsCallCheck(DropLeadingAcknowledgements(text))) return "call check";
             if (PromptBuilder.IsAcknowledgement(text) || PromptBuilder.IsGreeting(text) ||
                 PromptBuilder.IsSmallTalk(text)) return "pleasantry";
             if (!AddressesTheCandidate(text)) return "not candidate-directed";
@@ -621,7 +622,7 @@ namespace InterviewCopilot
 
             string core = PromptBuilder.StripLeadingDiscourse(DropLeadingAcknowledgements(question));
             if (core.Length == 0) return false;
-            if (IsInterviewerAside(core)) return false;
+            if (IsInterviewerAside(core) || IsCallCheck(core)) return false;
             if (IsBareRequestOpener(core) || IsBareQuestionOpener(core)) return false;
 
             string[] words = Words(core);
@@ -706,12 +707,37 @@ namespace InterviewCopilot
                 @"sorry,? (?:one|just a|give me a) (?:second|sec|moment|minute)|i'm just|i am just|" +
                 @"my (?:dog|kid|internet|connection|camera|mic)\b)");
 
+        /// <summary>
+        /// Checking the call works: "Can you hear me?", "Am I audible?", "Can you see my screen?", "You're on mute". Not an
+        /// interview question, whoever says it. At the start of a call, before the interviewer has spoken, the candidate's
+        /// own "Can you hear me?" was answered as the first question (owner, 2026-11-29); asked by the interviewer, the
+        /// candidate just says yes.
+        /// </summary>
+        internal static bool IsCallCheck(string text)
+        {
+            string t = PromptBuilder.StripLeadingDiscourse((text ?? "").Trim()).ToLowerInvariant();
+            t = Regex.Replace(t, @"^(?:(?:hello|hi|hey|okay|ok|sorry)\b[\s,.!?]*)+", "");
+            return Regex.IsMatch(t,
+                @"^(?:" +
+                @"(?:can|could|do) (?:you|everyone|everybody)(?: all| guys)? (?:hear|see) me|" +
+                @"(?:are|is) (?:you|everyone|everybody) able to (?:hear|see) me|" +
+                @"am i (?:audible|visible|clear|loud enough|on mute|muted|coming through)|" +
+                @"(?:is|was) my (?:audio|voice|mic|microphone|video|camera|screen|sound|connection|internet) (?:okay|ok|fine|clear|working|visible|audible|coming through|good|on)|" +
+                @"(?:is|are) (?:the|my) (?:audio|sound|voice|video) (?:okay|ok|fine|clear|good|working)|" +
+                @"(?:can|could|are) you (?:able to )?(?:see|view) my screen|" +
+                @"is my screen (?:visible|showing|shared|coming through)|" +
+                @"(?:i think )?you(?:'re| are) (?:on mute|muted|breaking up|frozen|cutting out|not audible)|" +
+                @"is this (?:working|on)|testing(?: one two)?" +
+                @")(?:[\s,]+(?:now|okay|ok|clearly|properly|well|fine|alright|all right|sir|madam|ma'am|guys|everyone))*[\s,.!?]*$");
+        }
+
         /// <summary>Removes "Got it.", "Great, thanks for that." and greetings from the front.</summary>
         internal static string DropLeadingAcknowledgements(string text)
         {
             string[] sentences = Regex.Split((text ?? "").Trim(), @"(?<=[?.!])\s+");
             int i = 0;
-            while (i < sentences.Length - 1 && PromptBuilder.IsAcknowledgement(sentences[i]))
+            // "Can you hear me? Great. Tell me about yourself.": the call check goes too, so the question is what is judged.
+            while (i < sentences.Length - 1 && (PromptBuilder.IsAcknowledgement(sentences[i]) || IsCallCheck(sentences[i])))
                 i++;
             return string.Join(" ", sentences.Skip(i)).Trim();
         }
