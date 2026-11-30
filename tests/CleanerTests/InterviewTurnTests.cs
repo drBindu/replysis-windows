@@ -264,6 +264,20 @@ internal static class InterviewTurnTests
         Check(given.Contains("\"My notice period is 60 days.\"") && !given.Contains("[your notice period]"), "a notice period from Settings is said exactly, as a sentence");
         Check(PromptBuilder.AvailabilityReminder("", "immediately").Contains("\"I can start immediately.\""), "a start date from Settings is said exactly");
         Check(PromptBuilder.AvailabilityReminder("30 days.", "after 15 Jan").Contains("\"My notice period is 30 days, and I can start after 15 Jan.\""), "both together read as one sentence");
+        // Round 39 (overnight), live model: the setup panel's own choices were said word for word as broken English,
+        // "My notice period is serving notice." and "I can start flexible.", twice each.
+        Check(PromptBuilder.AvailabilityReminder("Serving notice", "").Contains("\"I am currently serving my notice period.\""), "'Serving notice' reads as a sentence");
+        Check(PromptBuilder.AvailabilityReminder("Immediate joiner", "").Contains("\"I can join immediately.\""), "'Immediate joiner' reads as a sentence");
+        Check(PromptBuilder.AvailabilityReminder("Notice period negotiable", "").Contains("\"My notice period is negotiable.\""), "'Notice period negotiable' reads as a sentence");
+        Check(PromptBuilder.AvailabilityReminder("", "Flexible").Contains("\"My start date is flexible.\""), "'Flexible' reads as a sentence");
+        Check(PromptBuilder.AvailabilityReminder("", "1 week").Contains("\"I can start in 1 week.\"") &&
+              PromptBuilder.AvailabilityReminder("", "2 months").Contains("\"I can start in 2 months.\""), "a length of time is 'in 1 week'");
+        foreach (string option in new[] { "Immediate joiner", "Serving notice", "15 days", "30 days", "45 days", "60 days", "90 days", "Notice period negotiable" })
+            Check(!System.Text.RegularExpressions.Regex.IsMatch(PromptBuilder.AvailabilityReminder(option, "").ToLowerInvariant(), @"is (?:serving|immediate|notice period)\b"),
+                $"the notice option '{option}' never reads 'my notice period is {option.ToLowerInvariant()}' when that is not English");
+        foreach (string option in new[] { "Immediately", "1 week", "2 weeks", "3 weeks", "1 month", "2 months", "Flexible" })
+            Check(!System.Text.RegularExpressions.Regex.IsMatch(PromptBuilder.AvailabilityReminder("", option).ToLowerInvariant(), @"start (?:flexible|\d)"),
+                $"the start option '{option}' never reads 'I can start {option.ToLowerInvariant()}' when that is not English");
         Check(T("What is your notice period?") == PromptBuilder.QuestionType.Availability, "'notice period' gets that rule");
 
         // Visa questions are answered from the profile, not explained

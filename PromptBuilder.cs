@@ -1029,8 +1029,8 @@ namespace InterviewCopilot
         {
             // A label ("notice period: 60 days") was read out as it stood, so the model gets a sentence the candidate would say.
             var known = new List<string>();
-            if (!string.IsNullOrWhiteSpace(noticePeriod)) known.Add("my notice period is " + Truncate(noticePeriod.Trim().TrimEnd('.'), 40));
-            if (!string.IsNullOrWhiteSpace(canStart)) known.Add("I can start " + Truncate(canStart.Trim().TrimEnd('.'), 40));
+            if (!string.IsNullOrWhiteSpace(noticePeriod)) known.Add(NoticeSentence(noticePeriod.Trim().TrimEnd('.')));
+            if (!string.IsNullOrWhiteSpace(canStart)) known.Add(StartSentence(canStart.Trim().TrimEnd('.')));
             if (known.Count > 0)
             {
                 string said = string.Join(", and ", known);
@@ -1042,6 +1042,25 @@ namespace InterviewCopilot
             }
             return "1 short, natural sentence. The candidate has not said their notice period or start date, so never state one, " +
                    "not even a common one: say \"My notice period is [your notice period]\" and that you are happy to agree a start date.";
+        }
+
+        // The setup panel's own choices, each as the sentence a person says. Put after "my notice period is" / "I can start",
+        // the live model read them out as they stood: "My notice period is serving notice." and "I can start flexible.",
+        // twice each (round 39). Anything else is used as before.
+        private static string NoticeSentence(string notice) => notice.ToLowerInvariant() switch
+        {
+            "serving notice" => "I am currently serving my notice period",
+            "immediate joiner" or "immediate" or "immediately" => "I can join immediately",
+            "notice period negotiable" or "negotiable" => "my notice period is negotiable",
+            _ => "my notice period is " + Truncate(notice, 40),
+        };
+
+        private static string StartSentence(string start)
+        {
+            string lower = start.ToLowerInvariant();
+            if (lower == "flexible") return "my start date is flexible";
+            if (Regex.IsMatch(lower, @"^\d+\s+(?:days?|weeks?|months?)$")) return "I can start in " + start;
+            return "I can start " + Truncate(start, 40);
         }
 
         /// <summary>

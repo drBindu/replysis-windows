@@ -5091,3 +5091,14 @@ in PromptBuilder.HinglishForType must open the sentence, so "Sahi hai. Ek time b
 now include theek hai, sahi hai, bahut badhiya, ji, hmm, good, next question, agla sawal and "ab ye batao"; and when the
 whole turn matches no shape, the last sentence is judged on its own. Sweeps 57/60, 60/60, 40/40, Hinglish 35/35. 2 tests.
 Mac: same.
+
+## 2026-11-30 (round 39): the setup panel's notice and start choices are said as real sentences
+
+PromptBuilder.AvailabilityReminder put the setup panel's choice after "my notice period is" / "I can start", and the live
+model said it word for word: "My notice period is serving notice." and "I can start flexible." (twice each). Each fixed
+choice now has its own sentence: Serving notice = "I am currently serving my notice period", Immediate joiner = "I can join
+immediately", Notice period negotiable = "my notice period is negotiable", Flexible = "my start date is flexible", and a
+length of time (1 week, 2 months) = "I can start in 1 week". Anything else reads as before ("30 days", "after 15 Jan").
+Live: all six choices now answer in natural English. 17 tests. Mac: if the Mac setup panel has the same choices, the same.
+Also checked, nothing to change: the speech engine's room speech filter (only unclear words in front of the interviewer's
+turn are trimmed; the interviewer is never dropped) and the sign-in error messages.
