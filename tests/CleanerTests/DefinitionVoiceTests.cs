@@ -32,6 +32,11 @@ internal static class DefinitionVoiceTests
         Case("term: What is a REST API?", PromptBuilder.DefinitionTerm("What is a REST API?") == "REST API", PromptBuilder.DefinitionTerm("What is a REST API?"));
         Case("term: speech with no punctuation", PromptBuilder.DefinitionTerm("what is kafka exactly") == "kafka", PromptBuilder.DefinitionTerm("what is kafka exactly"));
         Case("term: define", PromptBuilder.DefinitionTerm("Define the CAP theorem.") == "CAP theorem", PromptBuilder.DefinitionTerm("Define the CAP theorem."));
+        // Owner's live test, 2026-11-29: "And what is the Java?" missed the definition
+        // rule and came back as one resume line with nothing about what Java is.
+        Case("term: leading 'And' still a definition", PromptBuilder.DefinitionTerm("And what is the Java?") == "Java", PromptBuilder.DefinitionTerm("And what is the Java?"));
+        Case("term: 'and, tell me what Kafka is'", PromptBuilder.DefinitionTerm("and, tell me what Kafka is") == "Kafka", PromptBuilder.DefinitionTerm("and, tell me what Kafka is"));
+        Case("term: 'And what is Kafka and how have you used it' is not", PromptBuilder.DefinitionTerm("And what is Kafka and how have you used it?") == "");
 
         // Compound and comparison questions are not plain definitions
         Case("term: 'and how have you used it' is not a definition", PromptBuilder.DefinitionTerm("What is Kafka and how have you used it?") == "");

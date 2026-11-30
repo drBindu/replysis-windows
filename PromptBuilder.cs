@@ -1536,11 +1536,19 @@ namespace InterviewCopilot
         // how definition questions are actually spoken. Only "What is X" at the
         // start matched, so these fell to the one-or-two-sentence general rule
         // and read as a short textbook line (owner's live test, 2026-09-28).
+        //
+        // "And what is the Java?" (owner's live test, 2026-11-29) missed it too:
+        // DropSpokenLeadIn keeps "and" on purpose for continuation merging, so
+        // the joining word is allowed here instead. It got the general rule and
+        // came back as one resume line, "Java is the primary language I code in",
+        // with nothing about what Java is.
+        private const string JoiningLeadIn = @"(?:(?:and|also|but|then)[\s,]+)?";
+
         private const string DefinitionLeadIn =
-            @"(?:^|[?.!]\s*)(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:tell me|explain|describe|say)?\s*";
+            @"(?:^|[?.!]\s*)" + JoiningLeadIn + @"(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:tell me|explain|describe|say)?\s*";
 
         private const string WhatXIs =
-            @"(?:^|[?.!]\s*)(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:tell me|explain|describe)\s+what\s+" +
+            @"(?:^|[?.!]\s*)" + JoiningLeadIn + @"(?:(?:can|could|would) you\s+)?(?:please\s+)?(?:tell me|explain|describe)\s+what\s+" +
             @"(?:an?\s+|the\s+)?(?!you\b|your\b)(.{1,40}?)\s+(?:is|are)\s*[?.!]?\s*$";
 
         private static bool IsSimpleDefinitionQuestion(string question) =>

@@ -4538,3 +4538,12 @@ the same report.
 - A refused sign-in (revoked account, or 401 after one forced refresh) now pauses the diary for 10 minutes. Before, every 10 s tick asked the token service twice and posted again, forever. Mac: check your sender does not do the same.
 - Signing out waits up to 5 s for a send in progress, sends with the old token, then drops whatever is left from that account. Before, a send in progress made it give up and the leftovers went out under the next person's sign-in. Mac: check the same.
 - speech_dropped and speech_reconnected are recorded at most once a minute each, so a flapping connection cannot fill the per-run cap.
+
+## 2026-11-29: "And what is X?" gets the definition answer (Windows, local, not released)
+
+Owner's live test: "And what is the Java?" came back as one resume line, "Java is the primary language I code in, using
+Java 17 for all backend services", with nothing about what Java is. The definition rule only matched a question that
+starts with "What is" (or "Tell me what is", "Can you explain what X is"); the leading "And" is kept on purpose for
+follow-up merging, so the question fell to the general rule. The definition lead-in now also accepts a joining word
+first: "and", "also", "but", "then". "And what is Kafka and how have you used it?" is still not a definition.
+Mac: if your PromptBuilder.swift has the same lead-in pattern, allow the same joining words in front of it.
