@@ -9899,6 +9899,9 @@ namespace InterviewCopilot
         {
             UpdateResumeCardState();
             ResumeParser.InvalidateCache();
+            // The resume's pieces of work become searchable like stories (StoryBank.SetResume), off the UI thread.
+            string resume = ResumeTextBox.Text;
+            _ = Task.Run(() => { try { StoryBank.SetResume(resume); } catch { } });
         }
 
         private void UpdateResumeCardState()

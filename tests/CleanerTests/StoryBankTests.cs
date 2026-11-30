@@ -11,6 +11,22 @@ namespace CleanerTests;
 /// </summary>
 internal static class StoryBankTests
 {
+    private const string sampleResume = @"Ravi Kumar
+Backend Engineer
+Experience
+Senior Software Engineer, ShopFast Payments
+2021 - Present
+• Rebuilt the refund service in Spring Boot and Kafka so refunds no longer blocked checkout during
+  peak sales; cut refund failures to [your number] a day.
+• Led a migration of 12 services from EC2 to EKS with a small team, writing the Helm charts and the rollout plan.
+• Disagreed with the platform team about sharing one database; proposed separate schemas and won agreement after a load test.
+Software Engineer, CartWise
+2018 - 2021
+• Fixed a memory leak in the order API that crashed pods every night, found with heap dumps and a load test.
+• Mentored two junior engineers through their first on-call rotations.
+Skills
+Java, Spring Boot, Kafka, PostgreSQL, AWS";
+
     internal static int Run()
     {
         int failed = 0;
@@ -146,7 +162,11 @@ internal static class StoryBankTests
         if (!string.IsNullOrWhiteSpace(styleDump))
         {
             Directory.CreateDirectory(styleDump);
-            string resume = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices at an e-commerce company.";
+            // REPLYSIS_DUMP_STYLE_RESUME=with|without: the sample resume as facts, with or without its lines searchable as stories.
+            string resumeMode = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_RESUME") ?? "";
+            string resume = resumeMode.Length > 0 ? ResumeParser.ExtractFacts(sampleResume)
+                : "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices at an e-commerce company.";
+            StoryBank.SetResume(resumeMode == "with" ? sampleResume : "");
             int n = 0;
             string? custom = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_QUESTIONS");
             foreach (string q in !string.IsNullOrWhiteSpace(custom) ? custom.Split('|') : new[] { "What is the difference between a process and a thread?", "Can you explain how a hash map works?",
@@ -194,6 +214,33 @@ internal static class StoryBankTests
             StoryBank.UseForTests(Array.Empty<Story>(), null);
             foreach (var f in Directory.GetFiles(Path.GetDirectoryName(keepFile)!, Path.GetFileNameWithoutExtension(keepFile) + "*"))
                 try { File.Delete(f); } catch { }
+        }
+
+        // ── The resume as stories: with none typed, a behavioural question is told from a real line of the resume ─────
+        var resumeStories = StoryBank.ResumeStories(sampleResume);
+        Check(resumeStories.Count == 5, $"the resume's five pieces of work are found ({resumeStories.Count})");
+        Check(resumeStories.Any(s => s.Text.StartsWith("Rebuilt the refund service") && s.Text.Contains("peak sales")),
+            "a bullet the PDF wrapped onto two lines is joined back");
+        Check(resumeStories.All(s => !s.Text.Contains("Java, Spring Boot")), "a skills list is not a story");
+        try
+        {
+            StoryBank.UseForTests(Array.Empty<Story>(), null);
+            StoryBank.SetResume(sampleResume);
+            string Pick(string q) { var h = StoryBank.Search(q); return h.Count == 0 ? "" : h[0].Story.Text; }
+            Check(Pick("Tell me about a time you disagreed with another team.").StartsWith("Disagreed with the platform team"),
+                "with no stories typed, a disagreement question finds the resume's disagreement");
+            Check(Pick("Tell me about a production issue you debugged.").StartsWith("Fixed a memory leak"),
+                "a debugging question finds the memory leak");
+            Check(Pick("Have you mentored anyone?").StartsWith("Mentored two junior"), "a mentoring question finds the mentoring line");
+            Check(Pick("What is your expected salary?") == "", "a salary question finds nothing in the resume");
+            StoryBank.UseForTests(new[] { stories[0] }, null);
+            Check(Pick("Tell me about a time you disagreed with a colleague.").Contains("holiday freeze"),
+                "a story the person typed comes before the resume");
+        }
+        finally
+        {
+            StoryBank.SetResume("");
+            StoryBank.UseForTests(Array.Empty<Story>(), null);
         }
 
         // ── What a person does in the window: type a title and a story, Done; then delete it, Done ──────────────────

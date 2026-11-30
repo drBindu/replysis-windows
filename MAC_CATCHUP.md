@@ -4695,3 +4695,13 @@ Mac: same rules where Mac has the same features.
   one turn: 0.83 overall, garbled run about 0.59). Logs ">>> TURN TRIMMED: n unclear words...".
 - Early ask: the one-a-second limit is gone (it blocked a second try after a 40 ms drop); at most 6 a minute.
 Mac: same diary names and props; same trim if Mac's engine uses Flux.
+
+## 2026-11-29: the resume's pieces of work are searchable like stories (Windows, local, not released)
+
+Most people will never type a story. StoryBank.SetResume (on every resume change, off the UI thread) turns the resume's
+bullet points (a PDF-wrapped bullet joined back, each under the heading above it; without bullets, longer past-tense
+sentences) into stories; a typed story always comes first, the resume is searched only when none fits. Its debugging
+theme words now include how resumes say it (fixed, leak, crashed, heap dumps). Live model, same detailed resume, 5
+experience questions: with a detailed resume the model already used real bullets; with resume stories the disagreement
+answer went from 117 words with invented details to 74 words that stick to the resume line, the rest about the same.
+All 18 earlier search cases still right. Mac: same if Mac gets the story bank.

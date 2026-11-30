@@ -127,13 +127,84 @@ namespace InterviewCopilot
             Changed?.Invoke();
         }
 
-        /// <summary>The stories that fit this question, best first; none when nothing fits well enough.</summary>
+        /// <summary>
+        /// The stories that fit this question, best first; none when nothing fits well enough. The person's own stories come
+        /// first; when none fits, the work described in their resume is searched the same way.
+        /// </summary>
         public static IReadOnlyList<StoryHit> Search(string question)
         {
-            StoryIndex index;
-            lock (Gate) index = _index;
-            return index.Search(question);
+            StoryIndex index, resume;
+            lock (Gate) { index = _index; resume = _resumeIndex; }
+            var hits = index.Search(question);
+            return hits.Count > 0 ? hits : resume.Search(question);
         }
+
+        // ── The resume as stories (2026-11-29) ───────────────────────────────────────────────────────────────────────
+        // Most people will never type a story. Without one, a behavioural answer was invented whole ("a teammate wanted to
+        // cache every request in Redis..."), because the resume sat in the prompt as a list of facts and nothing pointed the
+        // answer at one real piece of work. Each piece of work the resume describes is now searchable like a story, so
+        // "tell me about a challenging project" is told from a real line of the resume.
+        private static StoryIndex _resumeIndex = StoryIndex.Build(Array.Empty<Story>(), null);
+        private static string _resumeText = "";
+
+        public static void SetResume(string? resumeText)
+        {
+            string text = resumeText ?? "";
+            lock (Gate) { if (string.Equals(text, _resumeText, StringComparison.Ordinal)) return; }
+            var index = StoryIndex.Build(ResumeStories(text), StoryEmbedder.Default);
+            lock (Gate) { _resumeText = text; _resumeIndex = index; }
+        }
+
+        private static readonly Regex BulletRx = new(@"^\s*(?:[•●▪◦\-\*–·]|\d{1,2}[.)])\s*", RegexOptions.Compiled);
+
+        /// <summary>
+        /// The pieces of work a resume describes: its bullet points (a line wrapped by the PDF is joined back on), each under
+        /// the heading above it. A resume with no bullets gives its longer sentences that say what was done.
+        /// </summary>
+        internal static List<Story> ResumeStories(string resume)
+        {
+            var items = new List<(string Heading, string Text)>();
+            string heading = "";
+            string? current = null;
+            void Flush() { if (current != null) { items.Add((heading, current.Trim())); current = null; } }
+            foreach (string raw in (resume ?? "").Replace("\r", "").Split('\n'))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0) { Flush(); continue; }
+                if (BulletRx.IsMatch(line) && line.Length > 2)
+                {
+                    Flush();
+                    current = BulletRx.Replace(line, "");
+                    continue;
+                }
+                int words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+                bool looksLikeHeading = words <= 8 && !line.EndsWith('.') ;
+                if (current != null && !looksLikeHeading && !current.TrimEnd().EndsWith('.'))
+                {
+                    current += " " + line;   // the PDF wrapped this bullet onto the next line
+                    continue;
+                }
+                Flush();
+                if (looksLikeHeading) heading = line.Length > 70 ? line[..70] : line;
+                else items.Add((heading, line));
+            }
+            Flush();
+
+            bool hadBullets = items.Count(i => WordCount(i.Text) >= 8) >= 3;
+            var stories = new List<Story>();
+            foreach (var (h, t) in items)
+            {
+                int n = WordCount(t);
+                if (n < 8 || n > 90) continue;
+                // Without bullets, only sentences that say what was done (a past-tense verb) are work, not a summary.
+                if (!hadBullets && !Regex.IsMatch(t, @"\b\w{3,}ed\b", RegexOptions.IgnoreCase)) continue;
+                stories.Add(new Story($"resume-{stories.Count + 1}", string.IsNullOrWhiteSpace(h) ? "From the resume" : h, t, DateTime.MinValue));
+                if (stories.Count >= 40) break;
+            }
+            return stories;
+        }
+
+        private static int WordCount(string s) => s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
 
         private static string Cap(string s, int max)
         {
@@ -236,7 +307,9 @@ namespace InterviewCopilot
             ["feedback"] = Set("feedback criticism criticised criticized review reviews constructive"),
             ["communication"] = Set("explain explained communicate communicated communication presentation presented non-technical"),
             ["priorities"] = Set("prioritize prioritise prioritized priorities priority tradeoff trade-off tradeoffs juggle juggled"),
-            ["debugging"] = Set("debug debugged debugging root cause investigate investigated troubleshoot troubleshooting diagnose diagnosed"),
+            // "fixed", "leak", "crashed", "heap dumps": how a resume says it (resume stories, 2026-11-29).
+            ["debugging"] = Set("debug debugged debugging root cause investigate investigated troubleshoot troubleshooting diagnose diagnosed " +
+                                "fixed fix leak leaks crash crashed crashes heap dump dumps profiled profiling traced"),
         };
 
         private static HashSet<string> Set(string words) => new(words.Split(' ', StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
