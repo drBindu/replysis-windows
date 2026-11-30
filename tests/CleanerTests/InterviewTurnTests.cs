@@ -121,6 +121,18 @@ internal static class InterviewTurnTests
         Check(T("Count the vowels in a string.") == PromptBuilder.QuestionType.Coding, "'Count the vowels in a string' is coding");
         Check(PromptBuilder.IsInterviewEndStatement("We will get back to you soon.") && PromptBuilder.IsInterviewEndStatement("Thank you for your time today."),
             "'We will get back to you soon' and 'Thank you for your time today' end the interview");
+        // Round 33: a third batch of 40 harder turns.
+        Check(T("Can you walk me through a project you are proud of?") == PromptBuilder.QuestionType.Behavioral, "'walk me through a project you are proud of' is a story, not the introduction");
+        Check(T("Walk me through how you would design a chat app.") != PromptBuilder.QuestionType.Intro, "'walk me through how you would design...' is not the introduction");
+        Check(T("Walk me through your background.") == PromptBuilder.QuestionType.Intro && T("Can you walk me through your resume?") == PromptBuilder.QuestionType.Intro,
+            "'walk me through your background / resume' is still the introduction");
+        Check(T("How did you handle a production outage in your last job?") == PromptBuilder.QuestionType.Behavioral, "'How did you handle a production outage' is a story");
+        Check(T("Here is a problem. Given an array of integers, return the indices of two numbers that add up to a target.") == PromptBuilder.QuestionType.Coding,
+            "'Given an array of integers, return...' is coding");
+        Check(T("For the next exercise, can you implement an LRU cache in Java?") == PromptBuilder.QuestionType.Coding, "'For the next exercise, can you implement an LRU cache' is coding");
+        Check(T("Can you optimize that solution?") == PromptBuilder.QuestionType.Coding, "'Can you optimize that solution?' wants code");
+        Check(T("Great. Next question. How do you handle code reviews?") == PromptBuilder.QuestionType.Situational, "'How do you handle code reviews?' is about how the person works");
+
         // Round 32: definition questions as often asked in India.
         foreach (var (asked, term) in new[] {
                      ("What do you understand by polymorphism?", "polymorphism"), ("What do you mean by idempotency?", "idempotency"),

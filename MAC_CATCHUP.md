@@ -5027,3 +5027,16 @@ X", "explain me what is X", "what does X mean", "X means what", and strips "call
 to define makes the question Technical; "what do you mean by" is FollowUp only for that / it / this; "define", "compare",
 "differentiate" join the polite request verbs. Live: all six give a definition of the right term, 75 to 94 words. Both
 60-question sweeps unchanged. 20 tests. Mac: same.
+
+## 2026-11-30 (round 33): a third sweep of 40 harder turns; walk-throughs, past incidents, problem statements
+
+Six of 40 went to the wrong kind of answer. "Can you walk me through a project you are proud of?" was the introduction
+(any "walk me through" was); now only "walk me through your resume / background / career / experience / profile / journey"
+or "yourself" is, and "a project you are proud of" is a story. "How did you handle a production outage in your last job?"
+was General; "how did you handle / deal with / resolve" plus an outage, incident, conflict, deadline, mistake, escalation or
+production issue is now a story. "How do you handle code reviews?" was Technical; how the person handles code reviews, on
+call, incidents, tight deadlines, competing tasks, workload or changing requirements is now Situational. Coding: the usual
+problem statement ("Given an array of integers, return ..."), a request after a lead-in clause ("For the next exercise, can
+you implement an LRU cache in Java?") and "Can you optimize / refactor / fix that solution?" are now Coding. Live: the
+proud project is an 87 word story, both coding tasks open with the code, code reviews is 85 words about how the person
+works. Sweeps: 57/60 (the same 3 design questions, General on purpose), 60/60, 40/40. 9 tests. Mac: same.

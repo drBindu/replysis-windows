@@ -1140,7 +1140,28 @@ namespace InterviewCopilot
             @"conflict|disagreement|failure|mistake|setback)\b|\bdescribe a time\b|" +
             @"\b(?:tell me about|describe|talk about|share) the (?:most |biggest |hardest |toughest )(?:\w+ )?(?:bug|problem|project|challenge|decision|mistake|issue)\b|" +
             @"\bgive (?:me |us )?an example (?:of|when|where)\b|" +
-            @"\b(?:greatest|biggest|proudest|best) (?:achievement|accomplishment)\b|\bwhat are (?:you|u) (?:most )?proud of\b",
+            @"\b(?:greatest|biggest|proudest|best) (?:achievement|accomplishment)\b|\bwhat are (?:you|u) (?:most )?proud of\b|" +
+            @"\b(?:project|work|thing|achievement|accomplishment|feature|system)s? (?:that )?(?:you are|you're|you were|u are) (?:most |really |particularly |very )?proud of\b",
+            RegexOptions.Compiled);
+
+        /// <summary>The introduction asked as a walk-through: "Walk me through your resume / background / career" (round 33).</summary>
+        private static readonly Regex WalkThroughBackground = new(
+            @"\bwalk me through (?:yourself\b|(?:your|ur) (?:\w+ ){0,2}(?:resume|cv|background|experience|career|journey|profile|bio)\b(?! (?:with|in|on|using|of|at)\b))",
+            RegexOptions.Compiled);
+
+        /// <summary>"How did you handle a production outage in your last job?" asks for what happened (round 33).</summary>
+        private static readonly Regex PastEventStory = new(
+            @"\bhow did (?:you|u) (?:handle|deal with|manage|resolve|fix|approach|respond to|react to|overcome|cope with|get through|tackle|navigate)\b" +
+            @"[^?.]{0,40}\b(?:outage|incident|failure|conflict|disagreement|deadline|pressure|crisis|mistake|setback|escalation|challenge|" +
+            @"criticism|complaint|difficult|tough|angry|unhappy|upset|production (?:issue|bug|problem))",
+            RegexOptions.Compiled);
+
+        /// <summary>"How do you handle code reviews?" was answered as a technical explanation (round 33).</summary>
+        private static readonly Regex WorkHabitQuestion = new(
+            @"\bhow do (?:you|u) (?:handle|deal with|manage|approach|respond to|react to|work through|resolve|do|conduct|run|give|receive|go about|prepare for)\b" +
+            @"[^?.]{0,30}\b(?:code reviews?|reviewing code|(?:pr|pull request) reviews?|on-?call|incidents?|outages?|" +
+            @"production (?:issues?|incidents?|bugs?|failures?)|tight deadlines?|competing|multiple (?:tasks|projects|priorities|deadlines)|" +
+            @"workload|(?:changing|unclear|vague) requirements|requirements? changes?|scope creep)\b",
             RegexOptions.Compiled);
 
         /// <summary>"Why is there a gap in your resume?", "Can you explain the gap in your career?" (round 30).</summary>
@@ -1327,7 +1348,9 @@ namespace InterviewCopilot
                 t.Contains("phone number") || t.Contains("your email"))
                 return QuestionType.Logistics;
 
-            if (t.Contains("tell me about yourself") || t.Contains("walk me through") ||
+            // Round 33: any "walk me through" was the introduction, so "Can you walk me through a project you are proud of?"
+            // got the life story. Only the candidate's own background, resume or career is.
+            if (t.Contains("tell me about yourself") || WalkThroughBackground.IsMatch(t) ||
                 t.Contains("introduce yourself") || t.Contains("tell us about you") ||
                 (t.Contains("background") && t.Contains("yourself")) ||
                 // "Tell about yourself", "Tell me something about yourself", "Brief about yourself" (round 12).
@@ -1342,6 +1365,7 @@ namespace InterviewCopilot
                 t.Contains("give me an example") || t.Contains("describe a situation") ||
                 t.Contains("walk me through a time") || t.Contains("share an example") ||
                 t.Contains("have you ever faced") || (t.Contains("when did you") && !asksWhenFact) ||
+                PastEventStory.IsMatch(t) ||
                 // Round 29: "Tell me about a challenging project you worked on", "Describe a time you failed", "Tell me about
                 // a conflict with your manager" and "What is your greatest achievement?" were general or technical.
                 StoryRequest.IsMatch(t))
@@ -1367,6 +1391,9 @@ namespace InterviewCopilot
             // "How do you handle a disagreement with a teammate?" matched "how do you"
             // in the technical rule below and was answered as a technical explanation.
             if (Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams)"))
+                return QuestionType.Situational;
+
+            if (WorkHabitQuestion.IsMatch(t))
                 return QuestionType.Situational;
 
             if (t.Contains("what would you do") || t.Contains("how would you handle") ||
@@ -1435,8 +1462,16 @@ namespace InterviewCopilot
                    // Python?", "Could you write binary search in Java?", "Reverse a linked list in Java.". These were yes/no
                    // or general questions, answered "Sure, here's ..." with no explanation (round 16, 3 of 8). Only as a
                    // request, so "How do you reverse a linked list?" and "Can you explain binary search?" stay spoken.
-                   (CodingRequestOpening.IsMatch(text) &&
-                    (KnownCodingProblem.IsMatch(text) || Regex.IsMatch(text, @"\bin (?:python|java|javascript|typescript|c\+\+|c#|golang|go|kotlin|swift|sql|ruby|rust|scala|php)\b")));
+                   // Round 33: "For the next exercise, can you implement an LRU cache in Java?" missed for its lead-in clause.
+                   ((CodingRequestOpening.IsMatch(text) || CodingRequestOpening.IsMatch(Regex.Replace(text, @"^[^,.:;?!]{1,50}[,.:;]\s+", ""))) &&
+                    (KnownCodingProblem.IsMatch(text) || Regex.IsMatch(text, @"\bin (?:python|java|javascript|typescript|c\+\+|c#|golang|go|kotlin|swift|sql|ruby|rust|scala|php)\b"))) ||
+                   // The usual problem statement: "Given an array of integers, return the indices of two numbers..." (round 33).
+                   Regex.IsMatch(text,
+                       @"(?:^|[.:]\s+)given (?:a|an|two|the|n|k|some)\b[^.?]{0,60}\b(?:array|string|list|linked list|tree|binary tree|matrix|graph|grid|integers?|numbers?)s?\b.{0,120}\b(?:return|find|determine|check|print|count|output)\b") ||
+                   // "Can you optimize that solution?" wants the code again, faster (round 33).
+                   Regex.IsMatch(text,
+                       @"^(?:(?:so|and|okay|ok|now|alright|great|good|nice|right)\W+)*(?:(?:can|could|would|will) (?:you|u) (?:(?:please|just|quickly|kindly|now|also|further) )*)?" +
+                       @"(?:optimi[sz]e|refactor|rewrite|improve|fix|modify|change|update|extend|speed up|make)\b[^.?]{0,15}\b(?:that|this|the|your) (?:solution|code|function|query|program|algorithm|implementation|method)\b(?! (?:quality|review|style|base)\b)");
         }
 
         private static readonly Regex CodingRequestOpening = new(
