@@ -15,6 +15,7 @@ namespace InterviewCopilot
         public RegionCaptureWindow()
         {
             InitializeComponent();
+            SeeThroughWindow.Prepare(this);   // Windows 10 hides only non-layered windows from a screen share
 
             // Every other window in the app excludes itself from capture; this one
             // did not. It covers the entire desktop with a dark wash, an

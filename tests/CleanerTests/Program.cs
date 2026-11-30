@@ -168,6 +168,7 @@ internal static class Program
         _failed += MacSegmentedTests.Run();
         _failed += StealthDialogTests.Run();
         _failed += StealthCaptureTests.Run();
+        _failed += GlassModeTests.Run();
         _failed += UpdateDownloadGuardTests.Run();
         _failed += VocabResumeTests.Run();
 

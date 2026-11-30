@@ -26,6 +26,8 @@ namespace InterviewCopilot
         public AnswerWindow()
         {
             InitializeComponent();
+            SeeThroughWindow.Prepare(this);   // Windows 10 hides only non-layered windows from a screen share
+            SeeThroughWindow.PreparePopup(CompactModePopup);
             try { WindowStealth.SetStealthMode(this, SettingsWindow.GetStealthMode()); } catch { }
 
             // Suppress ALL key processing inside the overlay.

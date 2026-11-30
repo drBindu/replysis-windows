@@ -33,6 +33,7 @@ namespace InterviewCopilot
         internal UpdateRequiredWindow(string? version)
         {
             InitializeComponent();
+            SeeThroughWindow.Prepare(this);   // Windows 10 hides only non-layered windows from a screen share
             ShowVersion(version);
             Closed += (_, _) => _decided.TrySetResult(true);
         }

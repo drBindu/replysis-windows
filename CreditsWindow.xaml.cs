@@ -9,6 +9,7 @@ namespace InterviewCopilot
         public CreditsWindow()
         {
             InitializeComponent();
+            SeeThroughWindow.Prepare(this);   // Windows 10 hides only non-layered windows from a screen share
             // Same glass as the main window, from the same stored setting.
             // Every window painted its own solid near-black before this, so
             // opening one dropped an opaque slab on top of a translucent app.

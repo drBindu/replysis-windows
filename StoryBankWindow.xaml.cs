@@ -51,6 +51,7 @@ namespace InterviewCopilot
         public StoryBankWindow()
         {
             InitializeComponent();
+            SeeThroughWindow.Prepare(this);   // Windows 10 hides only non-layered windows from a screen share
             StoryList.ItemsSource = _rows;
             if (StoryBank.IsLoaded) Fill();
             else

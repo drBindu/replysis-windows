@@ -4743,3 +4743,18 @@ weakness, no perfectionism or "working too hard", no "Honestly" opener, no inven
 of 4. "What is one area you are working to improve?" (and areas for improvement, skills you are working on improving) is
 now the weakness question; it was answered with an invented latency project. Improving a system or process is not.
 Mac: same wording in the Mac prompt builder, and the same code check for notice period and start date.
+
+## 2026-11-30: Windows 10 can hide Replysis from a screen share again (Windows only)
+
+Every Windows 10 customer so far (3 of 3, Intel HD 520 and 620, 2026-10-23 to 11-29) had the main window refused with
+err 8 at every start, black box too, so a screen share showed Replysis with stealth on. On those same laptops the sign-in
+window, the only window that is not layered, was hidden with no refusal, and no Windows 11 customer was refused. WPF's
+AllowsTransparency makes a layered window, and Windows 10 will not hide those.
+SeeThroughWindow: on Windows 10 (build below 22000) the glass windows (main, answer, settings, stories, credits, update,
+region capture, confirm dialogs) and the four menus (profile, saved resumes, mode, Compact mode) are ordinary windows,
+and the compositor draws the see-through part (clear WPF background plus blur behind an empty region: no blur, no frame,
+no shadow). Proved on screen (GlassModeTests with REPLYSIS_TEST_GLASS_SCREEN): the same glass over a coloured backdrop
+is pixel for pixel the same both ways, for windows and menus, and the new way accepts hiding. The real app in the new
+way looks the same as today. Windows 11 keeps the layered way. REPLYSIS_GLASS_MODE=compositor or layered chooses by
+hand. Still layered on Windows 10: tooltips and the settings drop-down lists. Needs a real Windows 10 laptop test before
+release. Mac: nothing to do (no layered windows).

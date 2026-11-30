@@ -292,6 +292,10 @@ namespace InterviewCopilot
         public MainWindow()
         {
             InitializeComponent();
+            SeeThroughWindow.Prepare(this);   // Windows 10 hides only non-layered windows from a screen share
+            SeeThroughWindow.PreparePopup(SavedResumesPopup);
+            SeeThroughWindow.PreparePopup(ModeMenuPopup);
+            SeeThroughWindow.PreparePopup(ProfileDropdownPopup);
             string buildVersion = typeof(MainWindow).Assembly
                 .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
                 .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
