@@ -4758,3 +4758,20 @@ is pixel for pixel the same both ways, for windows and menus, and the new way ac
 way looks the same as today. Windows 11 keeps the layered way. REPLYSIS_GLASS_MODE=compositor or layered chooses by
 hand. Still layered on Windows 10: tooltips and the settings drop-down lists. Needs a real Windows 10 laptop test before
 release. Mac: nothing to do (no layered windows).
+
+## 2026-11-30: technical answers stay spoken and honest; weakness answers fit the person
+
+Live model, the app's real prompts. "How do you reverse a linked list?" came back 183 and 201 words in 2 of 3 runs, with a
+Java code block and an invented audit story. "Where it sits in your own work" grew into specifics no resume gave: Redis
+"AOF mode so each order update is safely recorded", "I've seen G1 pause", "HashSet when processing order IDs". The
+Technical format now says three or four sentences, never over 90 words, no code block unless the interviewer asks for
+code, and the own-work clause has one shape ("I use it in the payment services") with no setup, mode, option or story.
+After: 8 of 8 at 56 to 89 words, no code, no invented setup.
+Weakness: banning perfectionism by name still gave it in other words to 12 of 12 answers across a backend engineer, a
+frontend developer, a data analyst and a fresher; listing three habits as examples gave the first one to all 12. An
+example in the prompt is copied. PromptBuilder.WeaknessReminder now picks ONE kind in code from the start of the
+candidate's resume (StableIndex, FNV hash, the same on every computer): a skill gap next to their own work (twice in the
+list), raising problems late, taking on too much, estimating too low, or leaving documentation to the end. After: each
+person kept one kind across asks (backend: estimates; frontend: backend API design; analyst: estimates; fresher:
+documentation), 54 to 76 words, no perfectionism. Mac: same two wordings, and the same hash so a person gets the same
+weakness on both apps.

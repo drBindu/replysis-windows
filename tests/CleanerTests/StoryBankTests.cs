@@ -164,7 +164,9 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
             Directory.CreateDirectory(styleDump);
             // REPLYSIS_DUMP_STYLE_RESUME=with|without: the sample resume as facts, with or without its lines searchable as stories.
             string resumeMode = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_RESUME") ?? "";
-            string resume = resumeMode.Length > 0 ? ResumeParser.ExtractFacts(sampleResume)
+            // REPLYSIS_DUMP_STYLE_FACTS=<text>: a different candidate, to see whether answers fit the person.
+            string customFacts = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_FACTS") ?? "";
+            string resume = customFacts.Length > 0 ? customFacts : resumeMode.Length > 0 ? ResumeParser.ExtractFacts(sampleResume)
                 : "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices at an e-commerce company.";
             StoryBank.SetResume(resumeMode == "with" ? sampleResume : "");
             // REPLYSIS_DUMP_STYLE_NOTICE=<text>: as if the candidate filled in a notice period in Settings.

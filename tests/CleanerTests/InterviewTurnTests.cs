@@ -40,6 +40,25 @@ internal static class InterviewTurnTests
         Check(T("What area of the system would you improve first?") != PromptBuilder.QuestionType.Weakness, "improving a system is not about the candidate");
         Check(T("How would you improve the deployment process?") != PromptBuilder.QuestionType.Weakness, "improving a process is not either");
 
+        // Weakness answers: the kind is chosen from the person's own facts, so people differ and one person never changes.
+        // On the live model every candidate got perfectionism (12 of 12), then the first listed example (12 of 12).
+        string[] people =
+        {
+            "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices at an e-commerce company.",
+            "Frontend developer, 2 years. React, TypeScript, Next.js, Tailwind. Built the customer dashboard and checkout pages for a fintech startup; worked with designers in Figma.",
+            "Data analyst, 3 years. SQL, Excel, Power BI, Python (pandas). Weekly sales and churn reports for a retail chain; presented findings to regional managers.",
+            "B.Tech Computer Science 2025 graduate. Six month internship as a Java developer at a logistics company; college projects in Python and machine learning.",
+        };
+        Check(people.All(p => PromptBuilder.WeaknessReminder(p) == PromptBuilder.WeaknessReminder(p)), "one person gets the same weakness every time");
+        Check(people.Select(PromptBuilder.WeaknessReminder).Distinct().Count() >= 3, "different people get different weaknesses");
+        Check(people.All(p => PromptBuilder.WeaknessKinds.Distinct().Count(k => PromptBuilder.WeaknessReminder(p).Contains(k)) == 1),
+            "each gets exactly one kind, never a list of examples to copy");
+        Check(PromptBuilder.WeaknessReminder(people[0]) == PromptBuilder.WeaknessReminder(people[0] + "\nA matching story about Kafka lag..."),
+            "a story found for the question does not change the person's weakness");
+        Check(PromptBuilder.StableIndex("Backend engineer", 6) == PromptBuilder.StableIndex("Backend engineer", 6) &&
+              PromptBuilder.StableIndex("abc", 1000) == 331, "the choice is the same on every computer and every run");
+        Check(PromptBuilder.WeaknessReminder("").Contains("Never perfectionism"), "perfectionism stays banned, even with no resume");
+
         // A notice period is never invented: the live model said "two weeks" in 3 of 4 answers for a candidate who never said.
         string unknown = PromptBuilder.AvailabilityReminder("", "");
         Check(unknown.Contains("[your notice period]") && !unknown.Contains("two weeks"), "with no notice period given, the answer leaves a gap to fill, never two weeks");

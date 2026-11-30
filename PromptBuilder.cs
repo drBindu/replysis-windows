@@ -964,6 +964,48 @@ namespace InterviewCopilot
                    "not even a common one: say \"My notice period is [your notice period]\" and that you are happy to agree a start date.";
         }
 
+        /// <summary>
+        /// The weakness answer's instruction, with the kind of weakness chosen here from the candidate's own facts, so two
+        /// people get different answers and one person gets the same one every time they are asked.
+        ///
+        /// Measured on the live model with the app's real prompts. 2026-11-29: the original format ("2-3 SHORT paragraphs
+        /// ... Casual: 'honestly, I used to...'") gave perfectionism in 4 of 4, up to 143 words, with invented proof.
+        /// 2026-11-30, 3 answers each for a backend engineer, a frontend developer, a data analyst and a fresher: banning
+        /// perfectionism by name still gave it in other words to all 12 ("digging too deep", "double-checking my code",
+        /// "polishing a UI detail"), every one opening "I sometimes"; adding three ordinary habits as examples gave the first
+        /// example to all 12 ("quiet in large meetings"). An example in the prompt is copied, so the model gets one kind only.
+        /// </summary>
+        internal static string WeaknessReminder(string resumeFacts)
+        {
+            // The start of the resume only: a matching story is added after it, and must not change the person's weakness.
+            string basis = resumeFacts ?? "";
+            string kind = WeaknessKinds[StableIndex(basis.Length > 300 ? basis[..300] : basis, WeaknessKinds.Length)];
+            return "One short spoken paragraph, 60 to 90 words, said the way a person admits something real. " +
+                   $"The weakness to admit: {kind}. Name it in the first sentence, in plain words that fit this candidate's own work. " +
+                   "Never perfectionism in any form (spending too long, double-checking, digging too deep, polishing, caring too " +
+                   "much about detail or quality) and never working too hard: interviewers hear those as dodging the question. " +
+                   "Say what it cost, in general terms, then the one habit you use now to keep it in check. Do not open with " +
+                   "\"Honestly\" or \"I sometimes\". No invented events, timeframes, counts, feedback or results.";
+        }
+
+        internal static readonly string[] WeaknessKinds =
+        {
+            "a skill next to this candidate's own work that the verified facts show little of, and that this role does not depend on; name the skill",
+            "raising a problem, or asking for help, later than they should",
+            "taking on more work than they can finish well, because they find it hard to say no",
+            "estimating how long their work will take; they tend to guess too low",
+            "leaving notes and documentation until the end, so others wait on them",
+            "a skill next to this candidate's own work that the verified facts show little of, and that this role does not depend on; name the skill",
+        };
+
+        /// <summary>The same number for the same text on every computer and every run (string.GetHashCode changes per run).</summary>
+        internal static int StableIndex(string text, int count)
+        {
+            uint h = 2166136261;
+            foreach (char c in (text ?? "").Trim()) { h ^= c; h *= 16777619; }
+            return (int)(h % (uint)Math.Max(1, count));
+        }
+
         /// <summary>"What is one area you are working to improve?" is the weakness question asked another way; it was
         /// answered as a made-up technical project ("a few hundred milliseconds" of latency, round 9).</summary>
         private static readonly Regex SelfImprovement = new(
@@ -1951,9 +1993,15 @@ namespace InterviewCopilot
                         // copied word for word into a Spring Boot answer.
                         return DefinitionReminder(DefinitionTerm(question), resumeFacts);
 
-                    return "One short spoken paragraph, about 20-30 seconds, 60 to 90 words. " +
+                    // 2026-11-30, live model, 3 runs of "How do you reverse a linked list?": 2 came back 183 and 201 words with a
+                    // Java code block and a made-up audit story. "Where it sits in your own work" grew into specifics
+                    // the facts never gave: Redis "AOF mode so each order update is safely recorded", "I've seen G1 pause".
+                    return "One short spoken paragraph, about 20-30 seconds, 60 to 90 words and never more: three or four sentences. " +
+                           "No code block: this is said out loud, unless the interviewer asks you to write or show code. " +
                            "Give the direct answer first, then how it works in plain words, then one real example or trade-off. Name the key idea once and explain it simply; never a string of technical terms. " +
-                           "Only if the topic itself is named in the verified facts, add one short clause about where it sits in your own work. " +
+                           "Only if the tool itself is named in the verified facts, you may add one short clause of this shape and stop there: " +
+                           "\"I use it in the payment services\", naming only work the facts give. Never say how you set it up, which mode, " +
+                           "option or collector you chose, or what happened: the facts do not say, and a follow-up question would expose it. " +
                            "Never invent a project, incident, result or personal story, and never say you use a tool that is not named in the verified facts: " +
                            "other tools can come up as options, not as things you use. Name at most two tools unless they ask for tooling.";
 
@@ -1978,16 +2026,7 @@ namespace InterviewCopilot
                            "Where a figure belongs, write [your number]. Never invent stats.";
 
                 case QuestionType.Weakness:
-                    // Overnight round 9 (2026-11-29), live model: the old text ("2-3 SHORT paragraphs ... Casual: 'honestly,
-                    // I used to...' Mention steps + evidence of progress") gave perfectionism in 4 of 4, each opening
-                    // "Honestly, I used to", up to 143 words, with invented proof ("over the past year", "feedback from my
-                    // peers shows my pull requests get merged quicker").
-                    return "One short spoken paragraph, 60 to 90 words, said the way a person admits something real. " +
-                           "Name one ordinary work weakness in the first sentence, in plain words. Never perfectionism, polishing " +
-                           "code too long, working too hard or caring too much: interviewers hear those as dodging the question. " +
-                           "Never one that would rule the candidate out of this role. Say what it cost, in general terms, then the " +
-                           "one habit you use now to keep it in check. Do not open with \"Honestly\". No invented events, timeframes, " +
-                           "counts, feedback or results.";
+                    return WeaknessReminder(resumeFacts);
 
                 case QuestionType.WhyRole:
                     if (Regex.IsMatch(q, @"strength|why should we hire|what makes you|good fit|why you\b"))
