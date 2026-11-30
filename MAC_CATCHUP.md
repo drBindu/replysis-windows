@@ -5187,3 +5187,15 @@ chunauti = challenge, naakami = failure, kamyabi = achievement, sikhaya = mentor
 that finds nothing. English questions are searched exactly as before. 4 of 4 now find the same story as the English
 question; a Hinglish definition question still carries none. Live with the resume as stories: the Hinglish conflict
 request tells the resume's real platform team disagreement, as the English one does. 5 tests. Mac: same.
+
+## 2026-11-30 (round 48): a request to change the code just given gets code
+
+Right after a code answer, "Can you optimize that?", "Can you do it in O(n)?", "Can you make it faster?", "Can you solve it
+recursively?", "Can you handle duplicates as well?" were YesNo ("1-2 short sentences") and "Now do it iteratively", "What
+if the array is sorted?" were General. Live, after a Python two sum: three answers explained the hash map in words with
+no code, and "Now do it iteratively" came back in Java. PromptBuilder.DetectType now makes it Coding when the last answer
+had a code block and the turn (16 words or fewer) asks to change it: optimize / make / do / solve / rewrite / handle / add
+/ convert ... or "what if" / "how about", never "do you / are you ..." questions, and only when it points at the code (it,
+that, the solution, O(n), recursively, duplicates, sorted, a language, faster, memory, error handling). "Can you explain
+it?" and "What is the time complexity?" stay spoken. Live: all three give the optimized code first, in Python, then 3 or
+4 spoken sentences. 13 tests. Mac: same.

@@ -1227,6 +1227,18 @@ namespace InterviewCopilot
             @"\b(?:project|work|thing|achievement|accomplishment|feature|system)s? (?:that )?(?:you are|you're|you were|u are) (?:most |really |particularly |very )?proud of\b",
             RegexOptions.Compiled);
 
+        /// <summary>A request to change the code just given: optimize it, do it in O(n), recursively, handle duplicates (round 48).</summary>
+        private static readonly Regex PointsAtTheCode = new(
+            @"\b(?:it|that|this|them|the (?:code|solution|function|method|loop|array|list|string|query|input|approach)|o\(|complexity|space|" +
+            @"recursive\w*|iterative\w*|duplicates?|sorted|negative|empty|edge cases?|python|java|javascript|typescript|c\+\+|go|sql|" +
+            @"faster|quicker|in[- ]place|memory|error handling|tests?)\b|o\(", RegexOptions.Compiled);
+
+        private static readonly Regex CodeChangeRequest = new(
+            @"^(?:(?:so|and|okay|ok|now|alright|great|good|nice|right|cool)\W+)*(?!(?:do|did|does|are|is|have|has|were|was) (?:you|u)\b)" +
+            @"(?:(?:can|could|would|will) (?:you|u) (?:(?:please|just|also|now|quickly) )*)?" +
+            @"(?:(?:optimi[sz]e|improve|make|do|solve|write|rewrite|redo|implement|handle|add|change|modify|convert|refactor|reduce|speed up|fix|extend|" +
+            @"update|use|try|return|support)\b|what if\b|how about (?:doing|using|without|in)\b)", RegexOptions.Compiled);
+
         private const string FollowUpLead = @"^(?:(?:and|so|okay|ok|right|alright|hmm|got it)[,\s]+)*";
 
         /// <summary>A short follow-up on the answer just given (round 45), for Auto as well (round 46).</summary>
@@ -1401,6 +1413,11 @@ namespace InterviewCopilot
             // exercise I want a function..." is long with no question mark; both
             // were only acknowledged because the rules below ran first.
             if (IsCodingRequest(t))
+                return QuestionType.Coding;
+            // Round 48: right after a code answer, "Can you optimize that?", "Can you do it in O(n)?" were yes or no and the
+            // live model answered in words with no code; "Now do it iteratively" came back in Java after Python.
+            if (History.Count > 0 && History[^1].A.Contains("```") && CodeChangeRequest.IsMatch(t) && PointsAtTheCode.IsMatch(t) &&
+                Regex.Matches(t, @"[\p{L}\p{N}']+").Count <= 16)
                 return QuestionType.Coding;
 
             bool startsWithInterviewerInfo =

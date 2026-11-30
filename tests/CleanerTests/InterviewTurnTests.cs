@@ -150,6 +150,28 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 48 (overnight): right after a code answer, "Can you optimize that?", "Can you do it in O(n)?", "Can you make it
+        // faster?" were yes or no questions, and the live model explained in words with no code; "Now do it iteratively" was
+        // General and came back in Java after a Python answer.
+        PromptBuilder.ClearHistory();
+        PromptBuilder.AddToHistory("Write two sum in Python.", "```python\ndef two_sum(nums, target):\n    return []\n```\nI check every pair.");
+        foreach (string c in new[] { "Can you optimize that?", "Can you do it in O(n)?", "Can you make it faster?", "Can you do it without extra space?",
+                                     "Can you solve it recursively?", "Now do it iteratively.", "Can you handle duplicates as well?", "What if the array is sorted?",
+                                     "Can you add error handling?" })
+            Check(PromptBuilder.DetectType(c) == PromptBuilder.QuestionType.Coding, $"'{c}' right after code wants code");
+        Check(PromptBuilder.DetectType("Can you explain it?") != PromptBuilder.QuestionType.Coding &&
+              PromptBuilder.DetectType("What is the time complexity?") != PromptBuilder.QuestionType.Coding,
+            "asking about the code, not for new code, stays spoken");
+        Check(PromptBuilder.DetectType("Do you know Docker?") != PromptBuilder.QuestionType.Coding &&
+              PromptBuilder.DetectType("Make sense?") != PromptBuilder.QuestionType.Coding &&
+              PromptBuilder.DetectType("Do you have any questions for us?") == PromptBuilder.QuestionType.CandidateQuestions &&
+              PromptBuilder.DetectType("Tell me about yourself.") == PromptBuilder.QuestionType.Intro,
+            "other questions after a code answer keep their own type");
+        PromptBuilder.ClearHistory();
+        PromptBuilder.AddToHistory("What is Redis?", "Redis is an in-memory store.");
+        Check(PromptBuilder.DetectType("Can you make it faster?") != PromptBuilder.QuestionType.Coding, "after a spoken answer it is not a coding request");
+        PromptBuilder.ClearHistory();
+
         // Round 45 (overnight): after a Redis answer, "Why?", "Any example?", "And the downside?" were General, and on the live
         // model "Any example?" invented "For a simple product-price cache we used Memcached". The follow-up format keeps new
         // claims about the candidate's own work to the facts.
