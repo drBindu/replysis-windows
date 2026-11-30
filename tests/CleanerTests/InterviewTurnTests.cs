@@ -55,6 +55,17 @@ internal static class InterviewTurnTests
         Check(PromptBuilder.DefinitionTerm("What is the meaning of encapsulation?") == "encapsulation", "'the meaning of encapsulation' defines encapsulation");
         Check(PromptBuilder.DefinitionTerm("What is the use of static keyword in Java?").Length == 0, "'the use of X' asks what it is for, like 'used for'");
 
+        // Round 16: coding requests without the word "function" or "code" were yes/no or general questions, so the live
+        // model answered "Sure, here's ..." with the code and no explanation (3 of 8).
+        foreach (string task in new[] { "Can you write two sum in Python?", "Could you write binary search in Java?", "Can you code FizzBuzz?",
+                                        "Can you implement a stack using a list in Python?", "Can you solve the valid parentheses problem?",
+                                        "Reverse a linked list in Java.", "Write a program for Fibonacci series.", "Implement an LRU cache.",
+                                        "Can you write a function to find the maximum element in an array?", "So can you quickly write bubble sort?" })
+            Check(T(task) == PromptBuilder.QuestionType.Coding, $"'{task}' is a coding request");
+        foreach (string talk in new[] { "How do you reverse a linked list?", "Can you explain binary search?", "Can you walk me through your tech stack?",
+                                        "Have you implemented a cache before?", "What is a stack?", "Can you write about your project?" })
+            Check(T(talk) != PromptBuilder.QuestionType.Coding, $"'{talk}' is not a coding request");
+
         // Round 13: a date question is not a story.
         Check(T("When did you join your current company?") != PromptBuilder.QuestionType.Behavioral, "'When did you join...' asks for a date, not a story");
         Check(T("When did you graduate?") != PromptBuilder.QuestionType.Behavioral, "'When did you graduate?' too");

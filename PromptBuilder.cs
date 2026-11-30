@@ -1265,8 +1265,24 @@ namespace InterviewCopilot
                    // Tasks named rather than commanded: "for this next exercise I want
                    // a function that...", "the next exercise is a SQL query returning..."
                    Regex.IsMatch(text,
-                       @"\b(i want|i'd like|i would like|please|next exercise|next task|next problem|coding exercise|coding problem|exercise is|task is|problem is)\b.{0,80}\b(function|method|class|algorithm|query|sql|api|endpoint|program|script|code)\b");
+                       @"\b(i want|i'd like|i would like|please|next exercise|next task|next problem|coding exercise|coding problem|exercise is|task is|problem is)\b.{0,80}\b(function|method|class|algorithm|query|sql|api|endpoint|program|script|code)\b") ||
+                   // A request that names the problem rather than saying "function" or "code": "Can you write two sum in
+                   // Python?", "Could you write binary search in Java?", "Reverse a linked list in Java.". These were yes/no
+                   // or general questions, answered "Sure, here's ..." with no explanation (round 16, 3 of 8). Only as a
+                   // request, so "How do you reverse a linked list?" and "Can you explain binary search?" stay spoken.
+                   (CodingRequestOpening.IsMatch(text) &&
+                    (KnownCodingProblem.IsMatch(text) || Regex.IsMatch(text, @"\bin (?:python|java|javascript|typescript|c\+\+|c#|golang|go|kotlin|swift|sql|ruby|rust|scala|php)\b")));
         }
+
+        private static readonly Regex CodingRequestOpening = new(
+            @"^(?:(?:so|and|okay|ok|now|alright|next|right)\W+)*(?:(?:can|could|would|will) (?:you|u) (?:(?:please|just|quickly|kindly|now) )*)?" +
+            @"(?:write|implement|code|program|solve|reverse|sort|build|create)\b(?! (?:about|down)\b)", RegexOptions.Compiled);
+
+        private static readonly Regex KnownCodingProblem = new(
+            @"\b(?:two sum|three sum|binary search|fizz ?buzz|linked list|palindrome|fibonacci|factorial|anagram|prime|" +
+            @"(?:bubble|merge|quick|insertion|selection|heap) ?sort|stack|queue|heap|binary tree|bst|trie|graph|bfs|dfs|" +
+            @"lru cache|hash ?map|parenthes[ei]s|matrix|sliding window|two pointers|leetcode|kadane|knapsack|n ?queens|" +
+            @"max(?:imum)? subarray|longest (?:substring|common|increasing))\b", RegexOptions.Compiled);
 
         // =====================================================================
         // DRILL-DOWN DETECTION
@@ -2049,8 +2065,16 @@ namespace InterviewCopilot
                 case QuestionType.Coding:
                     return "CODING TASK. Output complete runnable code, not an explanation-only response. " +
                            "Use the language the interviewer requested or the most recently discussed language. " +
+                           // "Can you write a query to get duplicate emails from a users table?" came back in Java once in
+                           // two runs (round 16): the resume's language won over what was asked for.
+                           "A query, or a question about rows in a table, means SQL unless another language is named. " +
                            "If requirements are vague, state one short reasonable assumption and choose a compact interview-relevant example. " +
-                           "Put the code first, include all required imports and a runnable entry point when appropriate, then add only 2-4 concise sentences explaining the approach and complexity. " +
+                           // Round 16 (2026-11-30), live model: "Can you write two sum in Python?" and other polite requests
+                           // opened "Sure, here's a simple ..." in 3 of 8, the plainest chatbot tell there is, and those
+                           // mostly ended at the code with no explanation.
+                           "Start with the code block itself: no opening line before it, never \"Sure\", \"Certainly\" or \"Here's\". " +
+                           "Include all required imports and a runnable entry point when appropriate. After the code, always add " +
+                           "2-4 concise spoken sentences on the approach and its time and space complexity. " +
                            "Never refuse, never ask the interviewer to repeat a vague request, and never say you are not a programmer or expert.";
 
                 case QuestionType.Behavioral:

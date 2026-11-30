@@ -4853,3 +4853,18 @@ was meant for the gaps between bullets and also ran a two-paragraph spoken answe
 lines into bullets, nearly every answer now takes that path. AnswerWindow.FormatForReading keeps one blank line between
 prose paragraphs; bullets still sit together; code untouched (tests in UiHotkeyTests). Mac: check its compact view
 keeps paragraph gaps when the answer has bullets.
+
+## 2026-11-30 (round 16): coding requests that name the problem are coding requests
+
+Screen answers were checked first: the NOTHING ASKED marker is rewritten before it shows and the server holds the
+opening, so it never streams in raw. Then coding requests on the live model: "Can you write two sum in Python?",
+"Could you write binary search in Java?", "Can you implement a stack using a list in Python?" opened "Sure, here's a
+simple ..." (3 of 8) and mostly had no explanation. Cause: 5 of 12 coding requests were not Coding at all. Without the
+words "function" or "code" they were YesNo ("Can you ...") or General, whose formats ask for a sentence or two.
+PromptBuilder.IsCodingRequest now also takes a request opening (write, implement, code, solve, reverse, sort, build,
+optionally after "can you" and "please", "just", "quickly") with a known problem (two sum, binary search, FizzBuzz,
+linked list, stack, parentheses, LRU cache, sorts, ...) or "in <language>". "How do you reverse a linked list?", "Can you
+explain binary search?", "tech stack", "Have you implemented..." stay spoken (16 tests). The Coding format now says start
+with the code block (never "Sure", "Certainly" or "Here's"), always 2 to 4 sentences after it, and a query or rows in a
+table mean SQL unless another language is named (a query had come back in Java). After: 8 of 8 open with code, 22 to 50
+words of explanation; 5 of 5 query requests in SQL. Mac: same classifier and format changes.
