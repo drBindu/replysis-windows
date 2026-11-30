@@ -150,6 +150,16 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 52 (overnight), live model, 9 answers on why they are leaving: 7 said they want to move "beyond payments and
+        // orders" into "new domains", a reason nobody gave and a harmful one for a payments engineer interviewing at a payments
+        // company; 2 said "I've mastered payments".
+        foreach (string l in new[] { "Why are you leaving your current job?", "Why are you looking for a change?", "Why do you want to switch jobs after five years?",
+                                     "What is your reason for leaving?", "Why do you want to leave your current company?" })
+        {
+            string leaving = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java. Payments.", l, true));
+            Check(leaving.Contains("never say you want to leave your own field"), $"'{l}' gets the reason for leaving format");
+        }
+
         // Round 51 (overnight): the classifier and Auto's question check run on every heard update, so they must stay cheap.
         {
             string[] heard = { "What is the difference between a process and a thread?", "Java mein polymorphism kya hai", "Okay so tell me about yourself",

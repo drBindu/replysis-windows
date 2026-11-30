@@ -5216,3 +5216,15 @@ Visible text scanned again for dashes and middle dots after tonight's changes: t
 or prompt text. Speed of judging one heard update (DetectType plus AutoTurnRules.IsLikelyCompleteQuestion) after the
 Hinglish, follow-up and coding rules added tonight: 0.66 ms on the dev laptop, against 240 ms between updates; a test
 now guards it under 5 ms. Mac: nothing to change.
+
+## 2026-11-30 (round 52): why they are leaving: go further in their own field, never "new domains"
+
+Live model, 9 answers to "Why are you leaving your current job?" / "Why are you looking for a change?" / "Why do you
+want to switch jobs after five years?": 7 said they want to move "beyond payments and orders" into "new domains" (a
+reason nobody gave, and a harmful one for a payments engineer interviewing at a payments company), 2 said "I've mastered
+payments". New PromptBuilder.LeavingQuestion routes these to General before the why-this-company rule ("...leave your
+current company?" was WhyRole) and the definition rule ("What is your reason for leaving?" was Technical), and the
+General format for them: 1-2 sentences, 30 to 60 words, a positive forward-looking reason this role offers (a reason in
+the facts if there is one), never criticise the employer, never "mastered", never leave your own field or move to new
+domains, no tools. Live, 3 runs: domain change 0 of 9, mastered 0 of 9 (8 of 9 open with "more ownership"). Sweeps
+unchanged. 5 tests. Mac: same.

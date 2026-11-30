@@ -1241,6 +1241,14 @@ namespace InterviewCopilot
 
         private const string FollowUpLead = @"^(?:(?:and|so|okay|ok|right|alright|hmm|got it)[,\s]+)*";
 
+        /// <summary>"Why are you leaving your current job?", "Why are you looking for a change?", "Reason for leaving?" (round 52).</summary>
+        internal static readonly Regex LeavingQuestion = new(
+            @"\bwhy (?:are|r) (?:you|u) (?:leaving|quitting|looking (?:for a (?:change|new (?:job|role))|to (?:leave|switch|change|move)))\b|" +
+            @"\bwhy (?:do|did|would) (?:you|u) (?:want to )?(?:leave|switch|change|quit|resign|move)\b(?! (?:to|into) (?:this|our|us)\b)|" +
+            @"\breasons? (?:for|behind) (?:leaving|the (?:job )?change|changing|switching|job change|the switch|resigning)\b|" +
+            @"\bwhy (?:the|a|this) (?:job |career )?(?:change|switch)\b|\bwhy (?:are you )?(?:switching|changing) (?:jobs?|companies|roles?|organi[sz]ations?)\b",
+            RegexOptions.Compiled);
+
         /// <summary>A short follow-up on the answer just given (round 45), for Auto as well (round 46).</summary>
         internal static bool IsShortFollowUp(string text)
         {
@@ -1601,6 +1609,11 @@ namespace InterviewCopilot
                 t.Contains("constructive feedback") ||
                 (Regex.IsMatch(t, @"\byou(?:r|rself)?\b") && SelfImprovement.IsMatch(t) && !AboutTheWork.IsMatch(t)))
                 return QuestionType.Weakness;
+
+            // Round 52: why they are leaving is its own question, not why this company ("...leave your current company?") and
+            // not a term to define ("What is your reason for leaving?").
+            if (LeavingQuestion.IsMatch(t))
+                return QuestionType.General;
 
             // Round 30: "us" and "here" were matched inside "use", "focus", "there", "where", so "Why would you use Redis?"
             // and "Why is there a gap in your resume?" got the why-this-company answer. Whole words only now.
@@ -2634,6 +2647,13 @@ namespace InterviewCopilot
                         !Regex.IsMatch(resumeFacts ?? "", @"(?i)\b(?:hobbies|hobby|interests|activities|volunteer|sports?|music|reading|travel)\b"))
                         return "1-2 short sentences. The candidate's hobbies are not in the facts, so never name one: say \"Outside work, I " +
                                "enjoy [your hobbies]\" and, if you like, one plain line on why it helps you switch off.";
+                    // Round 52, live model, 9 answers: 7 wanted to move "beyond payments and orders" into "new domains" for a
+                    // payments engineer, 2 said "I've mastered payments".
+                    if (LeavingQuestion.IsMatch(q))
+                        return "1-2 short spoken sentences, 30 to 60 words: a positive, forward-looking reason, such as more ownership, " +
+                               "bigger problems or room to grow, that this role offers. Use a reason the facts give if they give one. " +
+                               "Never criticise the current employer or team, never claim to have mastered anything, and never say you " +
+                               "want to leave your own field or domain or move to new domains: say you want to go further in it. Name no tools.";
                     // Round 50, live model, 9 career goal answers: most named 3 or 4 tools ("Java, Spring Boot, Kafka and
                     // Redis"), 5 said "high-throughput", and 2 said "our services" about the current employer.
                     if (Regex.IsMatch(q, @"\b(?:where do (?:you|u) see yourself|career (?:goals?|plans?|aspirations?|path)|(?:long|short)[- ]term (?:goals?|plans?)|" +
