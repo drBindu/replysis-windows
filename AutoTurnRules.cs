@@ -692,6 +692,7 @@ namespace InterviewCopilot
             if (hasQuestionMark) return words.Length >= 2;
 
             if (IsHinglishQuestionToCandidate(words)) return true;
+            if (IsHinglishInterviewQuestion(core)) return true;
 
             // One sentence of context, then the question that leans on it: "Your
             // resume says you led a team of six. Walk me through that." The
@@ -734,6 +735,34 @@ namespace InterviewCopilot
             bool topic = words.Any(w => w.Length >= 4 && !HinglishYou.Contains(w) && !HinglishAsk.Contains(w) && !EverydayHindi.Contains(w));
             return you && asks && topic;
         }
+
+        /// <summary>
+        /// A Hinglish interview question with no Hindi "you" (round 37): "Spring Boot kya hota hai", "Java mein polymorphism
+        /// kya hai", "Binary search Java mein likho", "Apne baare mein batao". The rule above needs "aap", which most technical
+        /// questions never say, so they waited for Space while "What is Spring Boot" in English was answered at once. Only the
+        /// shapes PromptBuilder.HinglishForType knows count, and a "what is X" / "explain X" / "write X" / "tell me about X"
+        /// needs a topic that is not everyday talk, so "Time kya hai" and "Khana kya hai" are still left alone. Yes or no
+        /// questions stay with the rule above.
+        /// </summary>
+        internal static bool IsHinglishInterviewQuestion(string text)
+        {
+            string english = PromptBuilder.HinglishForType(text);
+            if (english == text || english == "Are you able to do this?") return false;
+            var topic = Regex.Match(english,
+                @"^(?:What is the difference between |What is |How does |Explain |Write |Tell me about (?!yourself|a time))(.+?)(?: work)?[?.]$");
+            if (!topic.Success) return true;   // the introduction, a story, questions for us, start date, why this role
+            return Words(topic.Groups[1].Value).Any(w => w.Length >= 3 && !CommonWords.Contains(w) && !EverydayHindi.Contains(w) &&
+                                                         !HinglishYou.Contains(w) && !HinglishAsk.Contains(w) && !SideTalkTopics.Contains(w));
+        }
+
+        /// <summary>What "X kya hai" means in everyday talk rather than in an interview (round 37).</summary>
+        private static readonly HashSet<string> SideTalkTopics = new(StringComparer.Ordinal)
+        {
+            "time", "date", "din", "plan", "scene", "problem", "issue", "matter", "baat", "naam", "status", "update", "news",
+            "score", "match", "weather", "mausam", "price", "rate", "kimat", "keemat", "address", "khabar", "haal", "game",
+            "movie", "film", "song", "gaana", "khana", "chai", "coffee", "paani", "pani", "yeh", "woh", "isme", "usme", "iska",
+            "uska", "inka", "unka", "mummy", "papa", "bhaiya", "didi", "ghar", "office", "bhai", "and", "the",
+        };
 
         private static readonly HashSet<string> HinglishYou = new(StringComparer.Ordinal)
         {

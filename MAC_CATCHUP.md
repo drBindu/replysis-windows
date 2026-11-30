@@ -5070,3 +5070,15 @@ batao" (introduction), "X ke baare mein batao", "koi conflict situation batao" /
 English: "What is your experience?" was Technical (any "what is"); "your experience / background / profile / domain /
 tech stack / skills" now join the questions about the person. Live: coding opens with the code and explains it, the
 polymorphism answer comes back in English, 79 words. Sweeps 57/60, 60/60, 40/40, Hinglish 22/22. 16 tests. Mac: same.
+
+## 2026-11-30 (round 37): Auto answers Hinglish technical questions that never say "aap"
+
+Round 19's Hinglish rule needs a Hindi "you" (aap, apna...), a question word and a topic. Most Hinglish technical
+questions have no "you": 9 of 22 common ones, heard without a question mark, were judged not complete and waited for
+Space ("Spring Boot kya hota hai", "Java mein polymorphism kya hai", "REST aur SOAP mein kya difference hai", "Binary
+search Java mein likho", "OOPs ke concepts explain karo", "Apne baare mein batao", "Aapke koi questions hain humare
+liye"), while "What is Spring Boot" in English is answered at once. New AutoTurnRules.IsHinglishInterviewQuestion: a
+shape PromptBuilder.HinglishForType knows (round 36) counts as a question; "what is X / how does X work / explain X /
+write X / tell me about X" also needs a topic that is not everyday talk, so "Time kya hai", "Khana kya hai", "Ye kya
+hai", "Match ka score kya hai", "Movie ke baare mein batao" are still left alone. Yes or no ("kya aap ...") stays with the
+round 19 rule. Now 22 of 22 complete. 26 tests. Mac: same.

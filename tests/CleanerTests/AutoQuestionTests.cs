@@ -178,6 +178,16 @@ internal static class AutoQuestionTests
             Check(AutoTurnRules.IsLikelyCompleteQuestion(N(hi)), $"Hinglish question to the candidate is answered: \"{hi}\"");
         foreach (string chat in new[] { "Tum kya kar rahe ho yaar", "Aap kaise ho", "Accha theek hai", "Haan bhai bolo", "Aapko pani chahiye kya" })
             Check(!AutoTurnRules.IsLikelyCompleteQuestion(N(chat)), $"Hindi side talk is not answered: \"{chat}\"");
+        // Round 37: round 19 needed a Hindi "you", and most Hinglish technical questions have none, so these waited for
+        // Space while "What is Spring Boot" in English is answered at once.
+        foreach (string hi in new[] { "Java mein polymorphism kya hai", "REST aur SOAP mein kya difference hai", "Java mein multithreading kaise kaam karta hai",
+                                      "Apne baare mein batao", "Reverse a string Python mein likho", "Aapke koi questions hain humare liye",
+                                      "OOPs ke concepts explain karo", "Spring Boot kya hota hai", "Binary search Java mein likho",
+                                      "HashMap internally kaise kaam karta hai", "Kafka ke baare mein batao" })
+            Check(AutoTurnRules.IsLikelyCompleteQuestion(N(hi)), $"Hinglish interview question without 'aap' is answered: \"{hi}\"");
+        foreach (string chat in new[] { "Time kya hai", "Abhi time kya hai", "Khana kya hai", "Ye kya hai", "Kya hua", "Scene kya hai bhai",
+                                        "Problem kya hai", "Match ka score kya hai", "Isme aur usme kya fark hai", "Movie ke baare mein batao" })
+            Check(!AutoTurnRules.IsLikelyCompleteQuestion(N(chat)), $"Hindi side talk is still not answered: \"{chat}\"");
 
         Check(N("Okay so, tell me about yourself.") == "Tell me about yourself.", "'Okay so,' is dropped");
         Check(N("And where have you used it?").StartsWith("And"), "'And' stays, continuation merging reads it");
