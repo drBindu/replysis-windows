@@ -150,6 +150,17 @@ internal static class InterviewTurnTests
         Check(T("Aapke koi questions hain humare liye?") == PromptBuilder.QuestionType.CandidateQuestions, "'Aapke koi questions hain humare liye' invites the candidate's questions");
         Check(T("Aapki current CTC kya hai?") == PromptBuilder.QuestionType.Salary && T("Aapki weakness kya hai?") == PromptBuilder.QuestionType.Weakness,
             "'Aapki current CTC / weakness kya hai' keep their types");
+        // Round 54 (overnight), live model with a 60 day notice: "Can you join in 30 days?", "Could you start next week?" were yes
+        // or no and came back as flat refusals ("No ... That's the earliest I could start"), never offering to check whether the
+        // notice can be shortened, which the start date format does.
+        foreach (string j in new[] { "Can you join in 30 days?", "Can you join within two weeks?", "Can you join immediately?", "Could you start next week?",
+                                     "Can you start in 15 days?", "Will you be able to join by the first of next month?" })
+            Check(T(j) == PromptBuilder.QuestionType.Availability, $"'{j}' is a start date question");
+        Check(T("Can you start with the brute force approach?") != PromptBuilder.QuestionType.Availability &&
+              T("Could you start by explaining what a deadlock is?") == PromptBuilder.QuestionType.Technical,
+            "'start with' / 'start by explaining' is not about a start date");
+        Check(T("Can you start by telling me about yourself?") == PromptBuilder.QuestionType.Intro, "'Can you start by telling me about yourself?' is the introduction");
+
         // Round 53 (overnight), live model: "How would your manager describe you?" called the manager "he" in 5 of 6 answers, and
         // "What feedback have you received from your manager?" quoted feedback nobody gave ("My manager said my code is clean").
         foreach (string d in new[] { "How would your manager describe you?", "How would your colleagues describe you?", "What would your boss say about you?" })

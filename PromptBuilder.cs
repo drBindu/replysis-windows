@@ -1042,7 +1042,9 @@ namespace InterviewCopilot
                 // "Is your notice period negotiable?" added "but I can be flexible if needed" to a plain "60 days" (round 22).
                 return $"1 short sentence spoken by the candidate, built on this: \"{said}\" Smooth the wording so it sounds natural, " +
                        "but never change, round or add to what it says. Asked whether it can be shortened, negotiated or bought out, " +
-                       "answer only from what it says; if it does not say, say you can check that with your current employer.";
+                       "answer only from what it says; if it does not say, say you can check that with your current employer. Asked to " +
+                       "start sooner than that allows (\"in 30 days\", \"next week\"), never refuse flatly: give it, then say you can check " +
+                       "with your current employer whether it can be shortened.";
             }
             return "1 short, natural sentence. The candidate has not said their notice period or start date, so never state one, " +
                    "not even a common one: say \"My notice period is [your notice period]\" and that you are happy to agree a start date.";
@@ -1240,6 +1242,14 @@ namespace InterviewCopilot
             @"update|use|try|return|support)\b|what if\b|how about (?:doing|using|without|in)\b)", RegexOptions.Compiled);
 
         private const string FollowUpLead = @"^(?:(?:and|so|okay|ok|right|alright|hmm|got it)[,\s]+)*";
+
+        /// <summary>"start by telling me" is a request to tell (round 54).</summary>
+        private static readonly Dictionary<string, string> GerundRequests = new(StringComparer.Ordinal)
+        {
+            ["telling"] = "tell", ["walking"] = "walk", ["explaining"] = "explain", ["describing"] = "describe", ["giving"] = "give",
+            ["introducing"] = "introduce", ["sharing"] = "share", ["writing"] = "write", ["talking"] = "talk", ["coding"] = "code",
+            ["implementing"] = "implement", ["defining"] = "define", ["comparing"] = "compare", ["solving"] = "solve",
+        };
 
         /// <summary>"Why are you leaving your current job?", "Why are you looking for a change?", "Reason for leaving?" (round 52).</summary>
         internal static readonly Regex LeavingQuestion = new(
@@ -1504,6 +1514,11 @@ namespace InterviewCopilot
             // interview 14 of 31 turns opened "Can you tell me", "Can you describe"
             // or "Can you please describe", and every one came back thin. The
             // request is classified by what is asked for, without the polite prefix.
+            // Round 54: "Can you start by telling me about yourself?" was a yes or no question; what follows "start by" is the request.
+            var startBy = Regex.Match(t, @"^(?:(?:so|and|okay|ok|now|alright)[,\s]+)*(?:can|could|would|will) (?:you|u) (?:please |just )?(?:start|begin) (?:by|with) (\w+)(.*)$");
+            if (startBy.Success && GerundRequests.TryGetValue(startBy.Groups[1].Value, out string? verb))
+                return DetectType(verb + startBy.Groups[2].Value);
+
             var politeRequest = Regex.Match(t,
                 // "Can you just walk me through your resume" (round 12): "just" broke the match and it became a yes/no
                 // question answered in a sentence or two.
@@ -1533,6 +1548,12 @@ namespace InterviewCopilot
             // "Any other offers?" was General (round 41).
             if (IsOffersQuestion(t))
                 return QuestionType.YesNo;
+
+            // Round 54: "Can you join in 30 days?", "Could you start next week?" were yes or no, and with a 60 day notice the
+            // live model refused flatly ("No ... That's the earliest I could start") without offering to check a shorter notice.
+            if (Regex.IsMatch(t, @"\b(?:can|could|will|would) (?:you|u) (?:be able to )?(?:join|start(?! (?:by|with)\b))\b[^?.]{0,25}" +
+                                 @"\b(?:in|within|by|from|next|immediately|asap|right away|early|earlier|sooner|before|after|tomorrow|today)\b"))
+                return QuestionType.Availability;
 
             if (Regex.IsMatch(t, @"^(are you|do you|can you|will you|have you|is your|would you|did you|are u|r u)"))
                 return QuestionType.YesNo;

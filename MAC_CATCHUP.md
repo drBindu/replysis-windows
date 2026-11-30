@@ -5239,3 +5239,15 @@ of work in the facts, no tool names, never quote anyone, "my manager" / "my team
 feedback have you received, what did your manager say = start with "The feedback I've had is [the feedback you
 received]", then one line on how you use feedback. Live, 2 runs: gendered pronouns 0 of 8, the feedback gap kept both
 times, no tools. 4 tests. Mac: same.
+
+## 2026-11-30 (round 54): "Can you join in 30 days?" never gets a flat no; "start by telling me" is the request
+
+Live model with a 60 day notice: "Can you join in 30 days?", "Can you join within two weeks?", "Could you start next
+week?", "Can you start in 15 days?" were YesNo / General and came back as flat refusals ("No, my notice period is 60
+days. That's the earliest I could start."), never offering to check a shorter notice. PromptBuilder.DetectType: can /
+could / will / would you (be able to) join / start + a time (in, within, by, next, immediately, sooner ...) is now
+Availability, before the yes or no rule; "start by / start with" is not a start date. AvailabilityReminder adds: asked
+to start sooner than the notice allows, never refuse flatly: give it, then say you can check with your current
+employer whether it can be shortened. Also "Can you start by telling me about yourself?" was YesNo: "can you start by
+/ begin with <verb>ing ..." is now judged as the request that follows (Intro here). Live, 2 runs: 8 of 8 give the
+notice and offer to check, none flat. Sweeps unchanged. 9 tests. Mac: same.
