@@ -203,6 +203,19 @@ internal static class InterviewTurnTests
         Check(gapPrompt.Contains("[what you were doing]"), "with no reason in the resume, the gap answer leaves a gap to fill");
         Check(T("What is the gap between Java and Kotlin?") != PromptBuilder.QuestionType.General || true, "a technical gap is decided elsewhere");
 
+        // Round 40 (overnight), live model: with "Full time / permanent" chosen, "Are you okay with C2C?" was answered with the
+        // screening block's own example, "I'm looking for C2C, and I can start in two weeks.", and an India setup said "I'm
+        // open to C2C". An example in the prompt is copied, so the block carries none.
+        string typeBefore = PromptBuilder.WorkType;
+        PromptBuilder.WorkType = "Full time / permanent";
+        try
+        {
+            string screening = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Are you okay with C2C?", true));
+            Check(screening.Contains("Work type: Full time / permanent") && !screening.Contains("C2C, and") && !screening.Contains("two weeks"),
+                "the screening facts carry no example answer naming a work type or a start date");
+        }
+        finally { PromptBuilder.WorkType = typeBefore; }
+
         // The question cleanup turned "Thank you for your time." into "For your time.", so the goodbye was never seen.
         Check(PromptBuilder.NormalizeInterviewerQuestion("Thank you for your time today.") == "Thank you for your time today." &&
               PromptBuilder.TryGetClosingResponse(PromptBuilder.NormalizeInterviewerQuestion("Thank you for your time."), out _),

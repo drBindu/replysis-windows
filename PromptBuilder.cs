@@ -75,13 +75,16 @@ namespace InterviewCopilot
             if (!string.IsNullOrWhiteSpace(OffersInHand))
                 sb.AppendLine($"Other offers: {Truncate(OffersInHand, 60)}");
             sb.AppendLine();
-            sb.AppendLine("Asked any of these, lead with the answer in the first few words, then");
-            sb.AppendLine("one short line of flexibility if it is true. \"I'm looking for C2C, and");
-            sb.AppendLine("I can start in two weeks\" is the whole answer. Do not open with a");
-            sb.AppendLine("paragraph about growth; a screener asked a direct question and is");
-            sb.AppendLine("waiting to tick a box.");
-            sb.AppendLine("Say nothing about a field not listed above. Asked about one, say it is");
-            sb.AppendLine("open or ask what the role offers. Never invent a rate, a visa status or");
+            // Round 40: this used to give an example answer, "I'm looking for C2C, and I can start in two weeks", and the live
+            // model said it word for word to "Are you okay with C2C?" with Full time chosen, start date and all.
+            sb.AppendLine("Asked any of these, lead with the answer from the lines above in the");
+            sb.AppendLine("first few words, in one or two short sentences, then one short line of");
+            sb.AppendLine("flexibility only if it is true. Do not open with a paragraph about growth;");
+            sb.AppendLine("a screener asked a direct question and is waiting to tick a box.");
+            sb.AppendLine("When the question names a different option from the one listed, say the");
+            sb.AppendLine("listed one plainly; never agree to the other or call yourself open to it.");
+            sb.AppendLine("Only for a field with no line above: never name one, say it is open or ask");
+            sb.AppendLine("what the role offers. Never invent a rate, a visa status, a start date or");
             sb.AppendLine("a notice period.");
             sb.AppendLine();
         }

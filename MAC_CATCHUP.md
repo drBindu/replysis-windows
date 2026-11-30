@@ -5102,3 +5102,14 @@ length of time (1 week, 2 months) = "I can start in 1 week". Anything else reads
 Live: all six choices now answer in natural English. 17 tests. Mac: if the Mac setup panel has the same choices, the same.
 Also checked, nothing to change: the speech engine's room speech filter (only unclear words in front of the interviewer's
 turn are trimmed; the interviewer is never dropped) and the sign-in error messages.
+
+## 2026-11-30 (round 40): screening answers follow the setup choices; no copied example; no empty MORE TO SAY
+
+The block of setup panel facts (PromptBuilder.AppendScreeningPrefs) ended with an example answer, "I'm looking for C2C, and
+I can start in two weeks". Live model, Full time chosen: "Are you okay with C2C?" got that line word for word, invented
+start date included; an India contract setup said "I'm open to C2C". The example is gone. The block now says: lead with
+the listed answer; when the question names a different option from the one listed, say the listed one plainly and never
+agree to the other; only for a field with no line, say it is open. Live, twice: C2C and W2 with Full time both get "I'm
+looking for a full time permanent role"; India contract gets "No, I'm looking for contract work" to full time.
+Also MainWindow.CleanAiOutput now drops a MORE TO SAY heading with nothing under it (3 of 13 short screening answers ended
+with the bare heading). 3 tests. Mac: same, both.

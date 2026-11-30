@@ -65,6 +65,12 @@ internal static class HumanVoiceTests
         Check(outp.Contains("    - x\n* y") && outp.EndsWith("• edge cases"), "code keeps its own dashes and asterisks", outp);
         outp = MainWindow.CleanAiOutput("It returned -1 when empty, a well-known pattern.");
         Check(outp == "It returned -1 when empty, a well-known pattern.", "a minus or a hyphen inside a sentence is untouched", outp);
+        // Round 40 (overnight): short screening answers on the live model ended with the heading and nothing under it, 3 times
+        // in 13 ("Full time permanent role, hybrid work setting.\nMORE TO SAY").
+        outp = MainWindow.CleanAiOutput("Full time permanent role, hybrid work setting.  \nMORE TO SAY");
+        Check(outp == "Full time permanent role, hybrid work setting.", "an empty MORE TO SAY heading is dropped", outp);
+        outp = MainWindow.CleanAiOutput("I'm in final rounds with other companies.\n\nMORE TO SAY\n   \n");
+        Check(!outp.Contains("MORE TO SAY"), "including one followed only by blank lines", outp);
 
         outp = MainWindow.CleanAiOutput("Use a queue, e.g. Kafka, for that.");
         Check(outp == "Use a queue, for example Kafka, for that.", "e.g. is said as 'for example'", outp);

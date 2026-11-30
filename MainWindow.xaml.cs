@@ -6917,6 +6917,9 @@ namespace InterviewCopilot
             // interviewer are taken off the end (see AnswerClosers); a closing question stays only when the
             // interviewer has just invited the candidate's questions.
             ans = AnswerClosers.StripTrailingOffer(ans.Trim(), allowClosingQuestion);
+            // A MORE TO SAY heading with nothing under it is taken off: short screening answers on the live model ended with
+            // the bare heading 3 times in 13 (round 40), shown as a capitals label over nothing.
+            ans = Regex.Replace(ans.Trim(), @"\s*\bMORE TO SAY\b[ \t:]*$", "", RegexOptions.IgnoreCase);
             return ans.Trim();
         }
 
