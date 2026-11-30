@@ -2358,6 +2358,48 @@ def _turn_source(turnmap, start_s=None, end_s=None, words=0):
     return "interviewer" if sys_n else "unknown"
 
 
+def _turn_confidence(msg):
+    """Average word confidence of a Flux turn, and how many words it covers. (None, 0) when the message has none."""
+    confs = []
+    for w in msg.get("words") or []:
+        c = w.get("confidence") if isinstance(w, dict) else None
+        if isinstance(c, (int, float)):
+            confs.append(float(c))
+    return (sum(confs) / len(confs), len(confs)) if confs else (None, 0)
+
+
+# Speech near the candidate's microphone that the recogniser could barely make out: another language spoken in the room
+# (the owner talking Telugu to a friend mid-interview, 2026-11-29), a TV, people nearby. English recognition turns it
+# into confident-looking nonsense on screen. Only the microphone's turns are judged: the interviewer's computer audio is
+# never dropped, whatever its confidence. An environment variable, never a command line flag (see the app's comments on
+# flags that older engines reject). REPLYSIS_ROOM_CONF=0 turns it off.
+#
+# Two levels. While an interview is going on (the interviewer was heard in the last ten minutes), microphone speech is
+# never answered anyway, so unclear speech there is only clutter and is held to 0.62. Practising alone, the microphone
+# IS the question, so only speech the recogniser could hardly make out at all (under 0.45) goes: a real English question
+# in a strong accent or through a quiet microphone must still get through. Clear English measured 0.98 to 1.00.
+ROOM_CONF_DURING_INTERVIEW = 0.62
+ROOM_CONF_PRACTISING_ALONE = 0.45
+INTERVIEW_RECENT_S = 600.0
+
+
+def _room_conf_floor(interviewer_recent=True):
+    default = ROOM_CONF_DURING_INTERVIEW if interviewer_recent else ROOM_CONF_PRACTISING_ALONE
+    try:
+        override = os.environ.get("REPLYSIS_ROOM_CONF")
+        return float(override) if override not in (None, "") else default
+    except ValueError:
+        return default
+
+
+def _drop_room_speech(source, conf, words, final, interviewer_recent=True):
+    if source != "candidate" or conf is None:
+        return False
+    if words < (2 if final else 4):   # a few early words are often unsure; judge a turn once it has some
+        return False
+    return conf < _room_conf_floor(interviewer_recent)
+
+
 def _print_source(turnmap, start_s=None, end_s=None, text=""):
     print(f">>> SOURCE {_turn_source(turnmap, start_s, end_s, len((text or '').split()))}", flush=True)
 
@@ -3655,6 +3697,34 @@ async def _run_deepgram_loop(holder) -> str:
                                 transcript["confirmed"] = _without_last_word(transcript["confirmed"])
                                 transcript["carried"] = _without_last_word(transcript["carried"])
                                 transcript["least"] = 1
+
+                            # Unclear speech near the microphone (see _drop_room_speech): its words are taken off the
+                            # screen and the rest of that turn is ignored, so it can neither show nor be answered.
+                            conf, conf_words = _turn_confidence(msg)
+                            turn_id = msg.get("turn_index")
+                            if transcript.get("dropped_turn") is not None and turn_id == transcript.get("dropped_turn"):
+                                if event == "EndOfTurn":
+                                    transcript["dropped_turn"] = None
+                                    transcript["eager"] = False
+                                continue
+                            turn_src = _turn_source(turnmap, msg.get("audio_window_start"), msg.get("audio_window_end"),
+                                                    len(text.split())) if text else "unknown"
+                            if event == "EndOfTurn" and turn_src == "interviewer":
+                                transcript["interviewer_at"] = time.monotonic()
+                            if event == "EndOfTurn" and conf is not None:
+                                print(f">>> TURN CONF {conf:.2f} words={conf_words} src={turn_src}", flush=True)
+                            interviewer_recent = time.monotonic() - transcript.get("interviewer_at", -1e9) < INTERVIEW_RECENT_S
+                            if text and _drop_room_speech(turn_src, conf, conf_words,
+                                                          final=event in ("EndOfTurn", "EagerEndOfTurn"),
+                                                          interviewer_recent=interviewer_recent):
+                                transcript["partial"] = ""
+                                transcript["carried"] = ""
+                                transcript["eager"] = False
+                                transcript["dropped_turn"] = None if (event == "EndOfTurn" or turn_id is None) else turn_id
+                                _write_latest(transcript["confirmed"])
+                                print(f">>> TURN DROPPED: unclear speech near the microphone (confidence {conf:.2f}, {conf_words} words)", flush=True)
+                                continue
+
                             if event == "EndOfTurn":
                                 if text:
                                     transcript["confirmed"] = f"{transcript['confirmed']} {text}".strip()

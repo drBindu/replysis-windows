@@ -4589,3 +4589,15 @@ never "I could..." sentences. Fixes from the real-audio speed test: "What is Kaf
 answer opened "Kafka used for is..."); a question ending on a preposition with a question mark and a question opening
 ("used for?", "work with?") is finished (it waited 0.65 s as unclear); a stray "I" from the room in front of a capitalised
 question word is dropped ("I Why do you want to work here?"). Mac: same wording and the same three rules.
+
+## 2026-11-29: unclear speech near the microphone is dropped (Windows engine, local, not released)
+
+Owner talked Telugu to a friend mid-session and saw it as English words. The engine now reads Flux's word confidences
+(TurnInfo "words"[].confidence) and, for turns labelled candidate (microphone) only, drops a turn whose average is under
+0.62 while an interview is going on (an interviewer turn ended in the last 10 minutes) or under 0.45 when practising
+alone, where the microphone is the question. It judges once a turn has 4 words (2 at its end); the words are taken off
+screen (latest.txt rewritten without them) and the rest of that turn is ignored. The interviewer's computer audio is
+never dropped. Logs ">>> TURN CONF 0.xx words=N src=..." for every finished turn and ">>> TURN DROPPED: ..." (numbers
+only, no words). REPLYSIS_ROOM_CONF overrides the floor (0 turns it off); an environment variable, not a flag.
+Measured: clear English 0.98 to 1.00 (TTS through speakers, 10 turns). The Telugu side has NOT been measured yet (no
+sample), so 0.62 / 0.45 are reasoned, not tuned. Mac: if your engine uses Flux, the same fields and rule apply.
