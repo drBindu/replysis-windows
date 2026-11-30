@@ -121,6 +121,22 @@ internal static class InterviewTurnTests
         Check(T("Count the vowels in a string.") == PromptBuilder.QuestionType.Coding, "'Count the vowels in a string' is coding");
         Check(PromptBuilder.IsInterviewEndStatement("We will get back to you soon.") && PromptBuilder.IsInterviewEndStatement("Thank you for your time today."),
             "'We will get back to you soon' and 'Thank you for your time today' end the interview");
+        // Round 32: definition questions as often asked in India.
+        foreach (var (asked, term) in new[] {
+                     ("What do you understand by polymorphism?", "polymorphism"), ("What do you mean by idempotency?", "idempotency"),
+                     ("What exactly is Kubernetes?", "Kubernetes"), ("What does idempotent mean?", "idempotent"),
+                     ("Polymorphism means what?", "Polymorphism"), ("What is called a deadlock?", "deadlock"),
+                     ("What is the concept of multithreading?", "multithreading"), ("What is mean by API gateway?", "API gateway"),
+                     ("Explain me what is a REST API.", "REST API") })
+        {
+            string got = PromptBuilder.DefinitionTerm(PromptBuilder.NormalizeInterviewerQuestion(asked));
+            Check(got == term, $"'{asked}' defines '{term}' (got '{got}')");
+            Check(T(asked) == PromptBuilder.QuestionType.Technical, $"'{asked}' is technical (got {T(asked)})");
+        }
+        Check(T("Can you define encapsulation?") == PromptBuilder.QuestionType.Technical, "'Can you define encapsulation?' is not yes/no");
+        Check(T("What do you mean by that?") == PromptBuilder.QuestionType.FollowUp && T("What do you mean by it?") == PromptBuilder.QuestionType.FollowUp,
+            "'What do you mean by that?' is still a follow-up");
+
         // Round 31: the cleanup took a filler word off even when it began the topic itself.
         string N(string s) => PromptBuilder.NormalizeInterviewerQuestion(s);
         foreach (var (said, kept) in new[] {

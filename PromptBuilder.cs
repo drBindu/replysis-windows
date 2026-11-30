@@ -1232,7 +1232,7 @@ namespace InterviewCopilot
 
             if (t.Contains("tell me more") || t.Contains("can you elaborate") ||
                 t.Contains("expand on that") || t.Contains("go deeper") ||
-                t.Contains("what do you mean by") || t.Contains("elaborate on") ||
+                Regex.IsMatch(t, @"\bwhat do (?:you|u) mean by (?:that|it|this|those|these|the last|what you said)\b") || t.Contains("elaborate on") ||
                 t.Contains("go on") || t.Contains("continue") ||
                 // "Can you give me more details?" was General (round 30).
                 t.Contains("more details") || t.Contains("more detail") || t.Contains("explain more") || t.Contains("say more"))
@@ -1257,7 +1257,7 @@ namespace InterviewCopilot
             var politeRequest = Regex.Match(t,
                 // "Can you just walk me through your resume" (round 12): "just" broke the match and it became a yes/no
                 // question answered in a sentence or two.
-                @"^(?:so |and |okay |ok |now |alright )?(?:can|could|would|will) (?:you|u) (?:(?:please|just|kindly|quickly|briefly|once) )*(?=(?:tell|walk|describe|explain|talk|share|give|go over|go through|elaborate|expand|read|list|summari[sz]e|brief|take me|help me understand)\b)");
+                @"^(?:so |and |okay |ok |now |alright )?(?:can|could|would|will) (?:you|u) (?:(?:please|just|kindly|quickly|briefly|once) )*(?=(?:tell|walk|describe|explain|define|compare|differentiate|distinguish|talk|share|give|go over|go through|elaborate|expand|read|list|summari[sz]e|brief|take me|help me understand)\b)");
             if (politeRequest.Success)
             {
                 string rest = t[politeRequest.Length..];
@@ -1403,7 +1403,8 @@ namespace InterviewCopilot
             if (PersonalQuestion.IsMatch(t))
                 return Regex.IsMatch(t, @"^how\b") ? QuestionType.Situational : QuestionType.General;
 
-            if (t.Contains("what is") || t.Contains("explain") ||
+            if (DefinitionTerm(q).Length > 0 ||   // "What do you understand by polymorphism?" was General (round 32)
+                t.Contains("what is") || t.Contains("explain") ||
                 t.Contains("how does") || t.Contains("describe how") ||
                 Regex.IsMatch(t, @"^how do (?:\w+ ){1,3}work\b|\bwhen would (?:you|u) (?:choose|use|prefer|pick)\b|\bwhat happens when\b") ||
                 t.Contains("what are") || t.Contains("difference between") ||
@@ -1854,6 +1855,7 @@ namespace InterviewCopilot
             @"(?:an?\s+|the\s+)?(?!you\b|your\b)(.{1,40}?)\s+(?:is|are)\s*[?.!]?\s*$";
 
         private static bool IsSimpleDefinitionQuestion(string question) =>
+            DefinitionTerm(question).Length > 0 ||
             Regex.IsMatch(question,
                 DefinitionLeadIn + @"(?:what is|what's|whats|what are|define)\s+(?!your\b|you\b)",
                 RegexOptions.IgnoreCase) ||
@@ -1870,7 +1872,20 @@ namespace InterviewCopilot
                 m = Regex.Match(question ?? "",
                     DefinitionLeadIn + @"(?:what is|what's|whats|what are|define)\s+(?:an?\s+|the\s+)?(.+?)(?:[?!]|\.(?=\s|$)|$)",
                     RegexOptions.IgnoreCase);
+            // Round 32: "What do you understand by polymorphism?", "What do you mean by idempotency?", "What exactly is
+            // Kubernetes?", "What does idempotent mean?", "Polymorphism means what?", "Explain me what is a REST API."
+            if (!m.Success)
+                m = Regex.Match(question ?? "", DefinitionLeadIn +
+                    @"(?:what do (?:you|u) (?:understand|mean) by|what (?:exactly|actually|really) (?:is|are)|explain (?:me|to me|us) what (?:is|are))\s+" +
+                    @"(?:an?\s+|the\s+)?(.+?)(?:[?!]|\.(?=\s|$)|$)", RegexOptions.IgnoreCase);
+            if (!m.Success)
+                m = Regex.Match(question ?? "", DefinitionLeadIn + @"what does\s+(?:an?\s+|the\s+)?(.+?)\s+mean\s*(?:[?!.]|$)", RegexOptions.IgnoreCase);
+            if (!m.Success)
+                m = Regex.Match(question ?? "", @"^(?:(?:so|and|okay|ok|now)[,\s]+)?(.{2,40}?)\s+means\s+what\s*[?!.]*$", RegexOptions.IgnoreCase);
             if (!m.Success) return "";
+            // "What do you mean by that?" is a follow-up, not a definition.
+            if (Regex.IsMatch(m.Groups[1].Value.Trim(), @"^(?:that|it|this|those|these|the last (?:one|part|point)|what you said)\b", RegexOptions.IgnoreCase))
+                return "";
             // "What is Kafka and how have you used it" and "What is the difference
             // between X and Y" are not "What is X?". Treated as one, the whole
             // clause became the term, it matched nothing in the resume, and the
@@ -1898,7 +1913,7 @@ namespace InterviewCopilot
             string term = Regex.Replace(m.Groups[1].Value.Trim(),
                 @"\s+(?:exactly|actually|again|then|really|about)$", "", RegexOptions.IgnoreCase);
             // "What is meant by polymorphism?", "What is the meaning of encapsulation?" define the word after it (round 12).
-            term = Regex.Replace(term, @"^(?:(?:the\s+)?meaning\s+of|meant\s+by|(?:the\s+)?definition\s+of)\s+(?:an?\s+|the\s+)?", "", RegexOptions.IgnoreCase);
+            term = Regex.Replace(term, @"^(?:(?:the\s+)?meaning\s+of|meant\s+by|mean\s+by|called|(?:the\s+)?(?:definition|concept|idea|notion)\s+of)\s+(?:an?\s+|the\s+)?", "", RegexOptions.IgnoreCase);
             return term.Length > 60 ? term[..60].Trim() : term;
         }
 

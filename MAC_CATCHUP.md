@@ -5015,3 +5015,15 @@ collection..." became "To garbage collection...", "So, perfect squares" became "
 became "That you have used Kafka". DropSpokenLeadIn now takes a lead-in off only with a pause after it, or straight
 before another lead-in or the question itself (LeadInFollower: what, how, can, tell, so, okay, the, ...). The 30 built-in
 phrasings clean exactly as before; both 60-question sweeps unchanged (57 and 60). 14 tests. Mac: same rule.
+
+## 2026-11-30 (round 32): definition questions as asked in India
+
+20 definition phrasings: "What do you mean by idempotency?" was a FollowUp ("go one level deeper on what was just said"),
+"Can you define encapsulation?" was YesNo, "What do you understand by polymorphism?", "What exactly is Kubernetes?", "What
+does idempotent mean?" and "Polymorphism means what?" were General with no term, and "What is called a deadlock?", "What is
+the concept of multithreading?", "What is mean by API gateway?" defined "called a deadlock", "concept of multithreading",
+"mean by API gateway". PromptBuilder.DefinitionTerm now also reads "what do you understand / mean by X", "what exactly is
+X", "explain me what is X", "what does X mean", "X means what", and strips "called", "mean by", "the concept of"; a term
+to define makes the question Technical; "what do you mean by" is FollowUp only for that / it / this; "define", "compare",
+"differentiate" join the polite request verbs. Live: all six give a definition of the right term, 75 to 94 words. Both
+60-question sweeps unchanged. 20 tests. Mac: same.
