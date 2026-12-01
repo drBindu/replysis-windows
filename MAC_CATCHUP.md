@@ -1,3 +1,13 @@
+## Hinglish "why leaving" and story questions, and current plus expected pay (2026-12-01, Windows)
+
+45 real questions on the live model. Three fixes: "Current company kyun chhodna chahte ho?" and "Job kyun change karna
+hai?" were "why this role" (94 words); they are now the leaving question with its short positive format. "Ek challenging
+project ke baare mein batao" became "Tell me about ek challenging project", a general question; "ek" and "koi" now read
+as "a", so it is a story. The format rules for general questions now read a Hinglish question by its English, so its
+format matches the English one. "What is your current CTC and expected?" said the expected pay was "in a similar range"
+to today's; asked together, the answer now leaves a gap for each ("[your number]", "[your expected number]") and never
+says the same or similar. Mac: same three rules if Mac builds its own prompts.
+
 ## Windows 10: every window and menu checked, right-click menu fixed (2026-12-01, Windows)
 
 A window check opened every window and menu in the Windows 10 drawing and photographed each as a screen share sees it,

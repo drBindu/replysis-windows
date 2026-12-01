@@ -244,7 +244,8 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                                          "What is your biggest strength as an engineer?", "Why do you want to work at our company?",
                                          "How would you design a URL shortener?", "What is Kafka used for?" })
                 File.WriteAllText(Path.Combine(styleDump, $"style{++n}.json"),
-                    JsonSerializer.Serialize(new { question = q, messages = PromptBuilder.BuildMessages(resume, q, true) }));
+                    JsonSerializer.Serialize(new { question = q, type = PromptBuilder.DetectType(PromptBuilder.NormalizeInterviewerQuestion(q)).ToString(),
+                                                   messages = PromptBuilder.BuildMessages(resume, q, true) }));
             PromptBuilder.NoticePeriod = noticeBefore;
             (PromptBuilder.WorkType, PromptBuilder.WorkAuth, PromptBuilder.Availability, PromptBuilder.WorkLocation,
              PromptBuilder.PayExpectation, PromptBuilder.OffersInHand) = prefsBefore;

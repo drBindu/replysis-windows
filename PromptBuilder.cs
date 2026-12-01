@@ -1350,7 +1350,8 @@ namespace InterviewCopilot
             if (Regex.IsMatch(s, @"^(?:apna|apni|aapka|aapki)\s+(?:introduction|intro|parichay)\s+(?:do|dijiye|dein|deejiye|batao|bataiye)$"))
                 return "Please give your introduction.";
             var about = Regex.Match(s, @"^(.+?)\s+(?:ke|ki|ka)\s+(?:baare|bare)\s+(?:mein|me|main)\s+" + HinglishTell + "$");
-            if (about.Success) return $"Tell me about {Your(about.Groups[1].Value)}.";
+            // "Ek challenging project ke baare mein batao" was "Tell me about ek challenging project", not a story (round 55).
+            if (about.Success) return $"Tell me about {Regex.Replace(Your(about.Groups[1].Value), @"^(?:ek|koi)\s+", "a ")}.";
             var when = Regex.Match(s, @"^(?:koi|ek)\s+(?:time|situation|example|waqt|baar)\s+(?:batao|bataiye|bataye|share karo)\s+jab\s+(.+)$");
             if (when.Success) return $"Tell me about a time when {when.Groups[1].Value}.";
             var story = Regex.Match(s, @"^(?:koi|ek)\s+(.+?)\s+(?:situation|example|instance|incident|time|experience|waqt)\s+(?:batao|bataiye|bataye|share karo|share kijiye|boliye)\b");
@@ -1365,6 +1366,10 @@ namespace InterviewCopilot
                 return "When can you join?";
             if (Regex.IsMatch(s, @"\b(?:kyun|kyon|kyu)\s+(?:hire|select|choose)\b|\b(?:hire|select)\s+(?:kyun|kyon|kyu)\b"))
                 return "Why should we hire you?";
+            // "Current company kyun chhodna chahte ho?", "Job kyun change karna hai?": why they are leaving, not why this role
+            // (round 55, live model: 94 words about wanting the product side, where the English question gets 30 to 60).
+            if (Regex.IsMatch(s, @"\b(?:kyun|kyon|kyu)\b") && Regex.IsMatch(s, @"\b(?:chhod|chod|chhor)\w*|\b(?:change|switch|badal)\w*"))
+                return "Why are you looking for a change?";
             if (Regex.IsMatch(s, @"\b(?:kyun|kyon|kyu)\b") && Regex.IsMatch(s, @"\b(?:role|company|job|position|team|naukri|organi[sz]ation|profile)\b"))
                 return "Why do you want this role?";
             // "Kya aap night shift kar sakte ho?" is yes or no, unless it asks to be told or shown something.
@@ -2465,6 +2470,13 @@ namespace InterviewCopilot
                         return "1 short sentence giving current pay. Use a figure only if the facts or live hints give it as the " +
                                "current pay, and never give the expected pay as current pay; otherwise write [your number]. " +
                                "Do not talk about flexibility or the new role's package.";
+                    // Round 55, live model: "What is your current CTC and expected?" said the expected pay was "in a similar
+                    // range" to today's, which undersells someone who is moving for more.
+                    if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous)\b"))
+                        return "2 short sentences. First the current pay: a figure only if the facts or live hints give it as the " +
+                               "current pay, otherwise [your number]. Then the expected pay: a figure or range only if the facts or live " +
+                               "hints give it as the expected pay, otherwise [your expected number]. Never invent a salary number, and " +
+                               "never say the expected pay is the same as or similar to the current pay.";
                     return "2-3 sentences. State a range only when it appears in the resume or live hints. " +
                            "Otherwise express flexibility and ask to consider the role scope and total package. Never invent a salary number.";
 
@@ -2652,6 +2664,10 @@ namespace InterviewCopilot
                            "number, incident or result.";
 
                 default:
+                    // The formats below read English. A Hinglish question here was typed by its English (HinglishForType), and
+                    // its format must be chosen the same way: "Current company kyun chhodna chahte ho?" never got the leaving
+                    // format (round 55). Text with no Hinglish shape comes back as it was.
+                    q = HinglishForType(question).ToLower();
                     // "Explain the architecture of your project" named AWS IAM, Parameter Store and shared DTOs for a resume
                     // with none of them; "walk me through your resume" invented an earlier job (live model, round 12).
                     // Round 30: "Why is there a gap in your resume?" got "I took some time off to ... handle family

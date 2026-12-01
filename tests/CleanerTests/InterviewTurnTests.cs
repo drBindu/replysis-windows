@@ -181,6 +181,22 @@ internal static class InterviewTurnTests
             Check(leaving.Contains("never say you want to leave your own field"), $"'{l}' gets the reason for leaving format");
         }
 
+        // Round 55 (overnight), live model, 45 questions: "Current company kyun chhodna chahte ho?" was "why this role" and got
+        // 94 words about wanting the product side, where the English question gets the short leaving format; "Ek challenging
+        // project ke baare mein batao" became "Tell me about ek challenging project", a general question, not a story.
+        foreach (string l in new[] { "Current company kyun chhodna chahte ho?", "Aap current company kyun chhod rahe ho?", "Job kyun change karna hai?" })
+        {
+            Check(T(l) == PromptBuilder.QuestionType.General, $"'{l}' asks why they are leaving, not why this role");
+            Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java. Payments.", l, true)).Contains("never say you want to leave your own field"),
+                  $"'{l}' gets the reason for leaving format");
+        }
+        Check(T("Aap ye role kyun chahte ho?") == PromptBuilder.QuestionType.WhyRole, "'Aap ye role kyun chahte ho' is still why this role");
+        Check(T("Ek challenging project ke baare mein batao.") == PromptBuilder.QuestionType.Behavioral, "'Ek challenging project ke baare mein batao' asks for a story");
+        // Round 55, live model: "What is your current CTC and expected?" said the expected pay was "in a similar range" to today's.
+        string bothPay = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is your current CTC and expected?", true));
+        Check(bothPay.Contains("[your expected number]") && bothPay.Contains("never say the expected pay is the same as or similar to"),
+              "current and expected pay asked together get a gap for each, never 'a similar range'");
+
         // Round 51 (overnight): the classifier and Auto's question check run on every heard update, so they must stay cheap.
         {
             string[] heard = { "What is the difference between a process and a thread?", "Java mein polymorphism kya hai", "Okay so tell me about yourself",
