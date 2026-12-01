@@ -1459,6 +1459,17 @@ namespace InterviewCopilot
             @"^how do (?:you|u) (?:prioriti[sz]e|keep (?:your skills|yourself|up)|stay (?:up to date|current|updated|motivated|organi[sz]ed)|" +
             @"learn new|manage your time|balance|unwind|relax)\b", RegexOptions.Compiled);
 
+        /// <summary>
+        /// The candidate's own figure: "What is your CSAT score?", "What is your AHT?", "What was your target achievement?"
+        /// (round 61). The definition rule took them as terms to explain.
+        /// </summary>
+        internal static readonly Regex PersonalMetric = new(
+            @"\bwhat (?:is|was|are|were) (?:your|ur) (?:current |last |latest |average |monthly |quarterly |yearly |overall |personal |typical )?" +
+            @"(?:csat|nps|aht|fcr|kpis?|(?:quality|qa|csat|nps|performance|appraisal|customer satisfaction) (?:score|rating)|scores?|targets?|" +
+            @"target achievement|achievements? (?:against|vs) target|productivity|typing speed|wpm|sales(?: numbers?| figures?| targets?)?|revenue|" +
+            @"quota(?: attainment)?|conversion(?: rate)?|appraisal(?: rating)?|ratings?|utili[sz]ation)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
             (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase);
@@ -1723,7 +1734,8 @@ namespace InterviewCopilot
 
             // "How do you handle a disagreement with a teammate?" matched "how do you"
             // in the technical rule below and was answered as a technical explanation.
-            if (Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams)"))
+            // Round 61: "How do you handle an angry customer?" and "... an irate customer?" were technical (a support executive).
+            if (Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams|angry|irate|upset|rude|frustrat|unhappy|abusive|shout|complain|escalat)"))
                 return QuestionType.Situational;
 
             if (WorkHabitQuestion.IsMatch(t))
@@ -1759,6 +1771,10 @@ namespace InterviewCopilot
             if (Regex.IsMatch(t, @"\bwhat do (?:you|u) know about (?:us|our|the company|this company|the role|our company)\b"))
                 return QuestionType.WhyRole;
             if (CareerGapQuestion.IsMatch(t))
+                return QuestionType.General;
+            // Round 61, live model, a support executive: "What is your CSAT score?" was technical and claimed "consistently
+            // above the target"; "What is your AHT / KPI / typing speed / quality score?" were technical too.
+            if (PersonalMetric.IsMatch(t))
                 return QuestionType.General;
             if (PersonalQuestion.IsMatch(t))
                 return Regex.IsMatch(t, @"^how\b") ? QuestionType.Situational : QuestionType.General;
@@ -2784,6 +2800,12 @@ namespace InterviewCopilot
                     // its format must be chosen the same way: "Current company kyun chhodna chahte ho?" never got the leaving
                     // format (round 55). Text with no Hinglish shape comes back as it was.
                     q = HinglishForType(question).ToLower();
+                    // Round 61, live model: "What is your CSAT score?" said "My CSAT has consistently been above the target ...
+                    // around [your number]", a claim the facts never make. The candidate's own figure is theirs to give.
+                    if (PersonalMetric.IsMatch(q))
+                        return "1-2 short sentences. This asks the candidate's own figure: give it only if the facts or live hints state it, " +
+                               "otherwise write [your number]. Never say it is above, below or on target, consistent or improving unless the " +
+                               "facts say so. Then one plain line on how you work to keep it where it should be.";
                     // "Explain the architecture of your project" named AWS IAM, Parameter Store and shared DTOs for a resume
                     // with none of them; "walk me through your resume" invented an earlier job (live model, round 12).
                     // Round 30: "Why is there a gap in your resume?" got "I took some time off to ... handle family

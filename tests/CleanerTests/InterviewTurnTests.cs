@@ -207,6 +207,17 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 61, live model, a customer support executive: "What is your CSAT score?" was Technical and claimed "consistently
+        // above the target"; the other own-figure questions and "How do you handle an angry customer?" were Technical too.
+        foreach (string m in new[] { "What is your CSAT score?", "What is your quality score?", "What is your AHT?", "What is your target achievement?",
+                                     "What is your typing speed?", "What is your NPS?", "What is your KPI?" })
+            Check(T(m) == PromptBuilder.QuestionType.General, $"'{m}' asks the candidate's own figure, not a definition");
+        Check(T("What is CSAT?") == PromptBuilder.QuestionType.Technical && T("What is AHT?") == PromptBuilder.QuestionType.Technical,
+              "'What is CSAT?' is still a term to explain");
+        foreach (string a in new[] { "How do you handle an angry customer?", "How do you deal with an irate customer?", "How do you handle a customer who keeps shouting?" })
+            Check(T(a) == PromptBuilder.QuestionType.Situational, $"'{a}' is about how the candidate works");
+        Check(string.Join("\n", PromptBuilder.BuildMessages("Support executive, 3 years.", "What is your CSAT score?", true)).Contains("the candidate's own figure"),
+              "an own figure gets its gap and no claim about target");
         // Round 60, live model, a fresher's resume: "What is your notice period?" / "When can you join?" said "My notice period is
         // [your notice period]" and "What is your current CTC?" came back "[your number]": someone with no job has neither.
         {

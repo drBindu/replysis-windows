@@ -1,3 +1,13 @@
+## A candidate's own scores, and angry customers (2026-12-01, Windows)
+
+A customer support executive's resume, 12 questions on the live model. "What is your CSAT score?" was a technical
+definition and said "My CSAT has consistently been above the target ... around [your number]", a claim the resume never
+makes; "What is your AHT / KPI / NPS / quality score / typing speed / target achievement?" were technical too, and so was
+"How do you handle an angry customer?". A candidate's own figure is now a general question whose format gives it only if
+the facts state it, otherwise "[your number]", and never says above, below or on target unless the facts do; an angry,
+irate, upset or shouting customer is a question about how the person works. "What is CSAT?" is still explained. Live:
+gaps and no target claims; 81 to 82 word customer answers. Mac: same routing if Mac classifies questions itself.
+
 ## Freshers: no notice period and no current pay (2026-12-01, Windows)
 
 With a fresher's resume facts (graduated 2025, a two month internship), the live model said "My notice period is [your
