@@ -106,6 +106,11 @@ internal static class AnswerClosersTests
         Check(Strip(escalations + "\n\nNote: kept this short as per the format.") == escalations, "an unbracketed note about the format comes off");
         string withMore = escalations + "\n\nMORE TO SAY\n• how I log each escalation\n• when I hand it to the next tier\n\n(Note: kept to 3 bullets as per the format.)";
         Check(Strip(withMore).EndsWith("• when I hand it to the next tier"), "a format note after the bullets comes off and the bullets stay");
+        // Round 101, live model: "Yes, I've built payments and orders microservices ... on AWS EKS.\n\nNo MORE TO SAY". The bare
+        // heading came off the end and left "No" as the answer's last line.
+        const string micro = "Yes, I've built payments and orders microservices using Java Spring Boot with Kafka, PostgreSQL, Redis and deployed on AWS EKS.";
+        Check(Strip(micro + "  \n\nNo MORE TO SAY") == micro, "\"No MORE TO SAY\" comes off whole");
+        Check(Strip(micro + "\n\nMORE TO SAY: None") == micro && Strip(micro + "\n\nMORE TO SAY\n(none)") == micro, "an empty MORE TO SAY with \"none\" comes off");
         const string technical = "Keep the lock short. Note: the critical section must never call out to the network.";
         Check(Strip(technical) == technical, "a real note inside an answer stays");
 

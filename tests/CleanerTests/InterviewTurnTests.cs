@@ -625,6 +625,18 @@ internal static class InterviewTurnTests
                 }
                 finally { PromptBuilder.DetailedAnswers = wasDetailed; }
             }
+            // Round 101, live model, a 5 year Java engineer: "Do you know OOP?", "... multithreading?", "... Git?", "Have you worked with
+            // REST APIs?" got the answer for a skill the facts do not name ("Git is a version control system ... In my own work I have
+            // used Spring Boot"). The basics of someone's own field are not tools to leave unclaimed.
+            foreach (string basic in new[] { "Do you know OOP?", "Do you know multithreading?", "Are you familiar with design patterns?", "Do you know data structures?",
+                                             "Have you worked with REST APIs?", "Do you know Git?" })
+                Check(!Fmt(basic).Contains("never claim to have used it and never flatly say no"), $"'{basic}' is a basic of a developer's own field");
+            {
+                const string support = "Customer Support Executive, 3 years, voice process. Skills: English communication, CRM (Salesforce Service Cloud).";
+                PromptBuilder.ClearHistory();
+                Check(string.Join("\n", PromptBuilder.BuildMessages(support, "Do you know OOP?", true)).Contains("never claim to have used it and never flatly say no"),
+                      "but not for someone whose facts show no software work");
+            }
             Check(PromptBuilder.AskedSkill("Have you used a CRM?") == "CRM" &&
                   PromptBuilder.FactsNameSkill(PromptBuilder.AskedSkill("Have you used a CRM?"), "Support executive. Skills: CRM (Salesforce Service Cloud), ticketing."),
                   "\"a CRM\" is looked for as CRM (round 97)");

@@ -48,13 +48,21 @@ namespace InterviewCopilot
             @"bullets?|section (?:needed|required|added|skipped|omitted)|kept (?:this|it) (?:short|brief))\b[^\n]*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-        /// <summary>Takes the model's own closing notes about the answer's format off the end.</summary>
+        // An empty MORE TO SAY said in words. Round 101, live model: "... on AWS EKS.\n\nNo MORE TO SAY"; the bare heading came off
+        // later and left "No" as the last line. "MORE TO SAY: None" and "(none)" under it are the same.
+        private static readonly Regex EmptyMore = new(
+            @"\n[ \t]*\(?[ \t]*(?:(?:no|none)[ \t]+)?MORE TO SAY\b[ \t:.\-]*(?:\n[ \t]*)?(?:\(?[ \t]*(?:none|n/?a|nothing(?: (?:to add|more))?|not needed)[ \t]*\)?[ \t.]*)?\)?$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>Takes the model's own closing notes about the answer's format off the end, and an empty MORE TO SAY.</summary>
         internal static string StripFormatNotes(string text)
         {
             if (string.IsNullOrEmpty(text)) return text;
             string result = text.TrimEnd();
             while (FormatNote.Match(result) is { Success: true } m)
                 result = result[..m.Index].TrimEnd();
+            if (EmptyMore.Match(result) is { Success: true } empty)
+                result = result[..empty.Index].TrimEnd();
             return result.Length == text.TrimEnd().Length ? text : result;
         }
 

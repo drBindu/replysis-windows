@@ -1693,6 +1693,17 @@ namespace InterviewCopilot
                    "brackets and says the rest; never add a level, a yes, a no or anything about calls.";
         }
 
+        // The basics of a developer's own field, never a tool to leave unclaimed (round 101).
+        private static readonly Regex DeveloperBasics = new(
+            @"^(?:oop|oops|object[- ]oriented(?: programming| design)?|multi-?threading|concurrency|threads|design patterns?|data structures?(?: and algorithms)?|" +
+            @"algorithms?|dsa|rest(?:ful)?(?: apis?| services| web services)?|apis?|web services|http|json|git|github|version control|unit tests?|unit testing|" +
+            @"testing|debugging|code reviews?|solid(?: principles)?|agile|scrum|sql|databases?|exception handling|collections)$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        private static bool FactsShowSoftwareWork(string facts) =>
+            Regex.IsMatch(facts ?? "", @"\b(?:java|python|c#|c\+\+|javascript|typescript|golang|kotlin|ruby|php|node\.?js|developer|software|programming|" +
+                                       @"programmer|backend|frontend|full ?stack|microservices?|computer science)\b", RegexOptions.IgnoreCase);
+
         /// <summary>A working condition asked as yes or no: shifts, nights, weekends, on call, travel, office days (round 89).</summary>
         private static readonly Regex WorkCondition = new(
             @"\b(?:shifts?|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|" +
@@ -2959,7 +2970,7 @@ namespace InterviewCopilot
                     // Docker images to package our Java microservices" 2 of 2, and MongoDB, Python, GraphQL and Terraform a flat "No,
                     // I'm not familiar with GraphQL" 8 of 8: either way a fact nobody gave, and the flat no ends the answer at 7 words.
                     if ((AskedSkill(question) is { Length: > 0 } asked ? asked : AskedSkill(HinglishForType(question))) is { Length: > 0 } skill &&
-                        !FactsNameSkill(skill, resumeFacts))
+                        !FactsNameSkill(skill, resumeFacts) && !(DeveloperBasics.IsMatch(skill) && FactsShowSoftwareWork(resumeFacts)))
                         return $"2 short sentences, about 25 to 45 words. {skill} is not named in the verified facts, so never claim to have used it " +
                                "and never flatly say no either: the candidate may know it. Say in one plain line what it is or what it is for, " +
                                "showing you understand it. Then one sentence that starts \"In my own work I have\" and names the one piece of work " +

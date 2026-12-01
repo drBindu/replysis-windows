@@ -1,3 +1,14 @@
+## Developer basics get a plain yes; "No MORE TO SAY" comes off whole (2026-12-01, Windows)
+
+Two things from one live run with a 5 year Java engineer. "Do you know OOP?", "... multithreading?", "... Git?", "Have you
+worked with REST APIs?" got the answer for a skill the facts do not name ("Git is a version control system ... In my own
+work I have used Spring Boot"): the basics of a developer's own field (OOP, threads, design patterns, data structures,
+algorithms, REST, APIs, Git, unit tests, debugging, SOLID, SQL) now get the normal yes when the facts show software work,
+and keep the careful answer otherwise (a support executive asked about OOP). And "Have you worked with microservices?"
+ended "\n\nNo MORE TO SAY"; the bare heading came off later and left "No" as the last line. An empty MORE TO SAY said in
+words ("No MORE TO SAY", "MORE TO SAY: None", "(none)") now comes off whole. Live after: "Yes, I know Git. I use it daily
+for version control"; MongoDB still careful. Mac: same if it has these rules.
+
 ## The unnamed skill answer ends on one real piece of work (2026-12-01, Windows)
 
 Round 90's answer for a skill the facts do not name still stretched. Live, a fresher (Python, Flask, a Node.js internship)
