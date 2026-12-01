@@ -99,6 +99,16 @@ internal static class AnswerClosersTests
         Check(PromptBuilder.IsCandidateQuestionInvitation("Do you have any questions for me?"),
             "\"do you have any questions\" is recognised as an invitation, so a closing question is allowed there");
 
+        // Round 97, live model: "Yes, I handle escalations ... targets.\n\n(Note: No MORE TO SAY section needed.)". The model's
+        // note to itself was shown, and its "MORE TO SAY" read as the heading, so "section needed.)" became the points under it.
+        const string escalations = "Yes, I handle escalations for billing and plan issues and work to resolve them within our service targets.";
+        Check(Strip(escalations + "  \n\n(Note: No MORE TO SAY section needed.)") == escalations, "a note about the answer's format comes off");
+        Check(Strip(escalations + "\n\nNote: kept this short as per the format.") == escalations, "an unbracketed note about the format comes off");
+        string withMore = escalations + "\n\nMORE TO SAY\n• how I log each escalation\n• when I hand it to the next tier\n\n(Note: kept to 3 bullets as per the format.)";
+        Check(Strip(withMore).EndsWith("• when I hand it to the next tier"), "a format note after the bullets comes off and the bullets stay");
+        const string technical = "Keep the lock short. Note: the critical section must never call out to the network.";
+        Check(Strip(technical) == technical, "a real note inside an answer stays");
+
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "answer closers: all passed" : $"answer closers: {failed} FAILED");
         return failed;

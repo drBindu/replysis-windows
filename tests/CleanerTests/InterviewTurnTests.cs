@@ -601,6 +601,9 @@ internal static class InterviewTurnTests
                   PromptBuilder.AskedSkill("Are you familiar with GraphQL?") == "GraphQL" && PromptBuilder.AskedSkill("Have you used Spring Boot before?") == "Spring Boot" &&
                   PromptBuilder.AskedSkill("Do you know what a deadlock is?") == "" && PromptBuilder.AskedSkill("Do you know Hindi?") == "" &&
                   PromptBuilder.AskedSkill("Do you know our company?") == "", "the skill asked about is found, and only a skill");
+            Check(PromptBuilder.AskedSkill("Have you used a CRM?") == "CRM" &&
+                  PromptBuilder.FactsNameSkill(PromptBuilder.AskedSkill("Have you used a CRM?"), "Support executive. Skills: CRM (Salesforce Service Cloud), ticketing."),
+                  "\"a CRM\" is looked for as CRM (round 97)");
             foreach (string unnamed in new[] { "Have you worked with Docker?", "Have you used MongoDB?", "Do you have experience with Python?", "Are you familiar with GraphQL?" })
                 Check(Fmt(unnamed).Contains("never claim to have used it and never flatly say no"), $"'{unnamed}' neither claims nor denies a skill the facts do not name");
             foreach (string named in new[] { "Have you used Kafka?", "Do you know Spring Boot?", "Have you worked with Redis?" })

@@ -1615,7 +1615,8 @@ namespace InterviewCopilot
             if (Regex.IsMatch(x, @"^(?:what|how|why|when|where|which|who|whom|if|whether|about|anyone|someone|anything|our|the company|this company|us|me|him|her|them|it|that)\b", RegexOptions.IgnoreCase) ||
                 Regex.IsMatch(x, @"^(?:hindi|english|tamil|telugu|kannada|marathi|bengali|gujarati|malayalam|punjabi|urdu|french|german|spanish|japanese|arabic)$", RegexOptions.IgnoreCase))
                 return "";
-            return x;
+            // Round 97, live model: "Have you used a CRM?" looked for "a CRM" and missed "CRM (Salesforce Service Cloud)" in the facts.
+            return Regex.Replace(x, @"^(?:a|an|the|any)\s+", "", RegexOptions.IgnoreCase);
         }
 
         /// <summary>

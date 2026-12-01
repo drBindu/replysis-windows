@@ -1,3 +1,13 @@
+## The model's own format note is taken off the end of an answer (2026-12-01, Windows)
+
+Live, a support executive asked "Have you handled escalations?" got "Yes, I handle escalations ... targets.\n\n(Note: No MORE
+TO SAY section needed.)". Nothing removed it, and its "MORE TO SAY" was read as the section heading, so the answer would
+show "(Note: No" and "section needed.)" as the extra points. AnswerClosers.StripFormatNotes() now takes a closing line off
+when it is a note ("Note:", "(Note:", "N.B.:") about the format (MORE TO SAY, format, word count, bullets, instructions,
+"kept it short"); a note about the subject, or one inside a paragraph, stays. Also: "Have you used a CRM?" looked for "a
+CRM" and missed "CRM (Salesforce Service Cloud)" in the facts; leading a, an, the, any are dropped (live after: "Yes, I
+work with Salesforce Service Cloud as our CRM"). Mac: same if its answer clean-up keeps such notes.
+
 ## Speed guard for the prompt build (2026-12-01, Windows, test only)
 
 After tonight's new checks (drill-down, skills, tools, work conditions, Hinglish shapes), the prompt for one answer is built
