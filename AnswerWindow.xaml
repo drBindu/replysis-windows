@@ -245,7 +245,7 @@
                             Padding="6,3"
                             Margin="0,0,9,0"
                             VerticalAlignment="Top">
-                        <TextBlock Text="THEM"
+                        <TextBlock Text="Them"
                                     Foreground="#C8E4FF"
                                    FontWeight="Bold"
                                    FontSize="8"

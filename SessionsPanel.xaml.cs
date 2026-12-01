@@ -460,11 +460,11 @@ namespace InterviewCopilot
 
         internal static string KindLabel(QuestionKind kind) => kind switch
         {
-            QuestionKind.Screen       => "FROM SCREEN",
-            QuestionKind.Behavioural  => "BEHAVIOURAL",
-            QuestionKind.SystemDesign => "SYSTEM DESIGN",
-            QuestionKind.Coding       => "CODING",
-            _                         => "GENERAL"
+            QuestionKind.Screen       => "From screen",
+            QuestionKind.Behavioural  => "Behavioural",
+            QuestionKind.SystemDesign => "System design",
+            QuestionKind.Coding       => "Coding",
+            _                         => "General"
         };
 
         // Accent per category so a long transcript can be skimmed by colour.
@@ -690,7 +690,7 @@ namespace InterviewCopilot
                     var aStack = new StackPanel();
                     aStack.Children.Add(new TextBlock
                     {
-                        Text = "AI ANSWER",
+                        Text = "AI answer",
                         Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#84E7B6")),
                         FontSize = 9,
                         FontWeight = FontWeights.Bold,

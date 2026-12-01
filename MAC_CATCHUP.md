@@ -1,3 +1,13 @@
+## Owner decision: labels in normal case, not capitals (2026-12-01, Windows)
+
+The owner chose to drop the all-caps labels (the copy rule: no caps labels). 30 labels changed, text only, no colour, size
+or style: setup panel (Company, Job description, Work type, Work authorization / Notice period, Can start / Other offers,
+Where), answer area (AI answer, STAR method, Solution, Conversation, Saved resumes), Settings sections (Privacy, Listening,
+About), Sessions (Interviews; tags From screen, Behavioural, System design, Coding, General; AI answer), the answer window
+(Them), credits (Answers) and the sign-in window (Replysis, AI interview copilot, Replysis answer, Resume grounded, Free
+answers to try it, No card). Left as they are: the status beside the mic in the top bar (READY, LISTENING, THINKING ...),
+because the top bar is locked. Mac: please do the same.
+
 ## Owner decision: answers are always in English, Hinglish questions too (2026-12-01, Windows)
 
 The owner chose English. The system prompt said "natural spoken English", yet live a Hinglish question sometimes got a

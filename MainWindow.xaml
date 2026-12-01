@@ -1015,7 +1015,7 @@
                                                    FontSize="10" FontFamily="Segoe UI" VerticalAlignment="Center"/>
                                     </StackPanel>
 
-                                    <TextBlock Grid.Row="1" Text="COMPANY" Foreground="#7E90A8" FontSize="9.5"
+                                    <TextBlock Grid.Row="1" Text="Company" Foreground="#7E90A8" FontSize="9.5"
                                                FontWeight="Bold" FontFamily="Segoe UI" Margin="2,0,0,5"/>
                                     <Border Grid.Row="1" Margin="0,17,0,0" Background="#0DFFFFFF" CornerRadius="9"
                                             BorderBrush="#1AFFFFFF" BorderThickness="1" Height="38">
@@ -1033,7 +1033,7 @@
                                         </Grid>
                                     </Border>
 
-                                    <TextBlock Grid.Row="2" Text="JOB DESCRIPTION" Foreground="#7E90A8" FontSize="9.5"
+                                    <TextBlock Grid.Row="2" Text="Job description" Foreground="#7E90A8" FontSize="9.5"
                                                FontWeight="Bold" FontFamily="Segoe UI" Margin="2,14,0,5"/>
                                     <Border Grid.Row="3" Background="#0DFFFFFF" CornerRadius="10"
                                             BorderBrush="#1AFFFFFF" BorderThickness="1">
@@ -1080,13 +1080,13 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="WORK TYPE" Foreground="#7E90A8" FontSize="9.5"
+                                            <TextBlock Text="Work type" Foreground="#7E90A8" FontSize="9.5"
                                                        FontWeight="Bold" FontFamily="Segoe UI" Margin="2,0,0,5"/>
                                             <ComboBox x:Name="WorkTypeCombo" Style="{StaticResource DarkComboBox}"
                                                       SelectionChanged="ScreeningPref_Changed"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock x:Name="WorkAuthLabel" Text="WORK AUTHORIZATION" Foreground="#7E90A8" FontSize="9.5"
+                                            <TextBlock x:Name="WorkAuthLabel" Text="Work authorization" Foreground="#7E90A8" FontSize="9.5"
                                                        FontWeight="Bold" FontFamily="Segoe UI" Margin="2,0,0,5"/>
                                             <ComboBox x:Name="WorkAuthCombo" Style="{StaticResource DarkComboBox}"
                                                       SelectionChanged="ScreeningPref_Changed"/>
@@ -1100,13 +1100,13 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock x:Name="AvailabilityLabel" Text="CAN START" Foreground="#7E90A8" FontSize="9.5"
+                                            <TextBlock x:Name="AvailabilityLabel" Text="Can start" Foreground="#7E90A8" FontSize="9.5"
                                                        FontWeight="Bold" FontFamily="Segoe UI" Margin="2,0,0,5"/>
                                             <ComboBox x:Name="AvailabilityCombo" Style="{StaticResource DarkComboBox}"
                                                       SelectionChanged="ScreeningPref_Changed"/>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="WHERE" Foreground="#7E90A8" FontSize="9.5"
+                                            <TextBlock Text="Where" Foreground="#7E90A8" FontSize="9.5"
                                                        FontWeight="Bold" FontFamily="Segoe UI" Margin="2,0,0,5"/>
                                             <ComboBox x:Name="WorkLocationCombo" Style="{StaticResource DarkComboBox}"
                                                       SelectionChanged="ScreeningPref_Changed"/>
@@ -1381,13 +1381,13 @@
                                                     <TextBlock Text="&#xEA80;" FontFamily="Segoe MDL2 Assets"
                                                                Foreground="#BBBBBF" FontSize="9"
                                                                Margin="0,0,5,0" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="AI ANSWER" Foreground="#9DB1CC"
+                                                    <TextBlock Text="AI answer" Foreground="#9DB1CC"
                                                                FontSize="9" FontWeight="Bold" FontFamily="Segoe UI"/>
                                                 </StackPanel>
                                             </Border>
                                             <Border x:Name="StarBadge" Visibility="Collapsed"
                                                     Background="#14FFFFFF" CornerRadius="6" Padding="7,3">
-                                                <TextBlock Text="STAR METHOD" Foreground="#A9B6C8" FontSize="9"
+                                                <TextBlock Text="STAR method" Foreground="#A9B6C8" FontSize="9"
                                                            FontWeight="Bold" FontFamily="Segoe UI"/>
                                             </Border>
                                         </StackPanel>
@@ -1536,7 +1536,7 @@
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="&#xE943;" FontFamily="Segoe MDL2 Assets" FontSize="11"
                                                            Foreground="#5EA9F5" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="SOLUTION" Foreground="#BFD4EE" FontSize="10.5"
+                                                <TextBlock Text="Solution" Foreground="#BFD4EE" FontSize="10.5"
                                                            FontWeight="Bold" FontFamily="Segoe UI" VerticalAlignment="Center"/>
                                                 <TextBlock x:Name="CodeLanguageLabel" Text="" Foreground="#6F8DB0"
                                                            FontSize="10" FontWeight="SemiBold" FontFamily="Segoe UI"
@@ -1592,7 +1592,7 @@
                                                     VerticalAlignment="Center">
                                             <Ellipse Width="6" Height="6" Fill="#7F93AB" Margin="0,0,7,0"
                                                      VerticalAlignment="Center"/>
-                                            <TextBlock Text="CONVERSATION" Foreground="#9DB1CC" FontSize="9"
+                                            <TextBlock Text="Conversation" Foreground="#9DB1CC" FontSize="9"
                                                        FontWeight="Bold" FontFamily="Segoe UI" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </DockPanel>
@@ -1672,7 +1672,7 @@
                             <!-- Letter-spaced and dimmer than the content it labels. A
                                  heading that competes with the list under it is the
                                  commonest way a small menu starts to feel cluttered. -->
-                            <TextBlock Text="SAVED RESUMES" Foreground="#63758C"
+                            <TextBlock Text="Saved resumes" Foreground="#63758C"
                                        FontSize="8.5" FontWeight="Bold" FontFamily="Segoe UI"
                                        Margin="12,9,10,9"/>
 

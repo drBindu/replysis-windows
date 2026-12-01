@@ -103,9 +103,9 @@
                                    Width="40" Height="40" Stretch="Uniform"/>
                         </Border>
                         <StackPanel Margin="12,1,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="REPLYSIS" Foreground="#16150F" FontSize="15"
+                            <TextBlock Text="Replysis" Foreground="#16150F" FontSize="15"
                                        FontWeight="Bold"/>
-                            <TextBlock Text="AI INTERVIEW COPILOT" Foreground="#7A8177" FontSize="8.5"
+                            <TextBlock Text="AI interview copilot" Foreground="#7A8177" FontSize="8.5"
                                        FontWeight="SemiBold"/>
                         </StackPanel>
                     </StackPanel>
@@ -192,12 +192,12 @@
                                                 <TextBlock Text="&#xE945;" FontFamily="Segoe MDL2 Assets" Foreground="#1C7A3E"
                                                            FontSize="9" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
-                                            <TextBlock Text="REPLYSIS ANSWER" Foreground="#1C7A3E" FontSize="8.5"
+                                            <TextBlock Text="Replysis answer" Foreground="#1C7A3E" FontSize="8.5"
                                                        FontWeight="Bold" Margin="7,2,0,0"/>
                                         </StackPanel>
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
                                             <Ellipse x:Name="LivePulse" Width="5" Height="5" Fill="#21924A" Margin="0,0,5,0"/>
-                                            <TextBlock Text="RESUME GROUNDED" Foreground="#4F8A62" FontSize="7.5" FontWeight="Bold"/>
+                                            <TextBlock Text="Resume grounded" Foreground="#4F8A62" FontSize="7.5" FontWeight="Bold"/>
                                         </StackPanel>
                                     </DockPanel>
                                     <TextBlock Grid.Row="1" Text="I led the migration by splitting delivery into safe phases, reducing deployment risk while keeping the service available."
@@ -219,7 +219,7 @@
                             <TextBlock Text="5" Foreground="#1C7A3E" FontSize="22"
                                        FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <StackPanel Grid.Column="1" Margin="11,0,8,0" VerticalAlignment="Center">
-                                <TextBlock Text="FREE ANSWERS TO TRY IT" Foreground="#16150F"
+                                <TextBlock Text="Free answers to try it" Foreground="#16150F"
                                            FontSize="9" FontWeight="Bold"/>
                                 <TextBlock Text="Included with every new account" Foreground="#7A8177"
                                            FontSize="9.5" Margin="0,2,0,0"/>
@@ -227,7 +227,7 @@
                             <Border Grid.Column="2" CornerRadius="9" Background="#F0F2EE"
                                     BorderBrush="#DCE4D8" BorderThickness="1" Padding="7,4"
                                     VerticalAlignment="Center">
-                                <TextBlock Text="NO CARD" Foreground="#5A5F55" FontSize="7.5" FontWeight="Bold"/>
+                                <TextBlock Text="No card" Foreground="#5A5F55" FontSize="7.5" FontWeight="Bold"/>
                             </Border>
                         </Grid>
                     </Border>

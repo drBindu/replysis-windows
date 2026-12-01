@@ -11425,8 +11425,8 @@ namespace InterviewCopilot
 
         private void InitScreeningPrefCombos()
         {
-            if (WorkAuthLabel != null)     WorkAuthLabel.Text     = _india ? "NOTICE PERIOD" : "WORK AUTHORIZATION";
-            if (AvailabilityLabel != null) AvailabilityLabel.Text = _india ? "OTHER OFFERS" : "CAN START";
+            if (WorkAuthLabel != null)     WorkAuthLabel.Text     = _india ? "Notice period" : "Work authorization";
+            if (AvailabilityLabel != null) AvailabilityLabel.Text = _india ? "Other offers" : "Can start";
             if (PayExpectationWatermark != null)
                 PayExpectationWatermark.Text = _india ? "e.g. current 12 LPA, expecting 18 LPA" : "e.g. $65/hr on C2C, or $140k base";
             if (_india)

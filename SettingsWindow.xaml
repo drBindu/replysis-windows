@@ -134,7 +134,7 @@
                     </Grid>
                 </Border>
 
-                <TextBlock Text="PRIVACY" Style="{StaticResource SectionLabel}"/>
+                <TextBlock Text="Privacy" Style="{StaticResource SectionLabel}"/>
 
                 <Border Style="{StaticResource ToggleCard}" Margin="0,0,0,8">
                     <Grid>
@@ -286,7 +286,7 @@
                      open. Listening to both removes the question. What is left
                      here is not a mode - it is one switch for anyone who does
                      not want their microphone opened at all. -->
-                <TextBlock Text="LISTENING" Style="{StaticResource SectionLabel}"/>
+                <TextBlock Text="Listening" Style="{StaticResource SectionLabel}"/>
 
                 <Border Background="#0E1A2A" BorderBrush="#243449" BorderThickness="1"
                         CornerRadius="10" Padding="14,12" Margin="0,0,0,12">
@@ -339,7 +339,7 @@
                 <Border Height="1" Background="#18FFFFFF" Margin="0,0,0,20"/>
 
                 <!-- ── ABOUT ──────────────────────────────────────── -->
-                <TextBlock Text="ABOUT" Style="{StaticResource SectionLabel}"/>
+                <TextBlock Text="About" Style="{StaticResource SectionLabel}"/>
                 <StackPanel Margin="2,0,0,0">
                     <Grid Margin="0,0,0,7">
                         <TextBlock Text="Version"  Foreground="#7E90A8" FontSize="12" FontFamily="Segoe UI"/>

@@ -26,7 +26,7 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="ANSWERS" Foreground="#34E08A" FontSize="10"
+                    <TextBlock Text="Answers" Foreground="#34E08A" FontSize="10"
                                FontWeight="Bold" FontFamily="Segoe UI"/>
                     <TextBlock Text="Usage and plan" Foreground="#FFFFFF" FontSize="21"
                                FontWeight="SemiBold" FontFamily="Segoe UI" Margin="0,4,0,0"/>
