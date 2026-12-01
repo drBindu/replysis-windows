@@ -196,6 +196,7 @@ internal static class Program
 
         Console.WriteLine("\n16. Turns from real interviews reach the right answer path");
         _failed += InterviewTurnTests.Run();
+        _failed += RoutingSweepTests.Run();
 
         Console.WriteLine("\n17. Auto mode keeps questions apart");
         _failed += AutoTurnTests.Run();

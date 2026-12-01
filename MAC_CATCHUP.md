@@ -1,3 +1,9 @@
+## A routing test of 157 common phrasings (2026-12-01, Windows, tests only)
+
+Tonight's sweeps are now one test (tests/CleanerTests/RoutingSweepTests.cs): 157 common interview phrasings, English and
+Hinglish, each with the kind of answer it must get (notice, pay, own figures, personal outlook, work habits, stories,
+definitions, coding, system failures). All pass. Mac: the list is a ready set of expectations if Mac classifies questions.
+
 ## Tonight's rules narrowed: system failures, Git conflicts, take-home message (2026-12-01, Windows)
 
 A sweep of 25 technical questions sharing words with tonight's rules found over-reach. "the variable part of a URL path"
