@@ -2882,10 +2882,19 @@ namespace InterviewCopilot
                               "Answer in 60 to 90 words: the direct answer first, then the specifics behind it. " +
                               "Never invent facts to fill the space.";
 
+            // Round 105, live model: "one concrete example where the verified facts support it" was read as leave to make one up.
+            // "How do you handle tight deadlines?", "... a disagreement?" and "How do you prioritize your work?" each told an event
+            // nobody gave, 6 of 6 ("we needed to ship a new payment validation change within a week", "a spike in order errors
+            // during a promotion"). A story question still asks for its example; everything else stays with how and why.
+            if (qType == QuestionType.Behavioral)
+                return rule + " LENGTH: the candidate chose Detailed answers, and this overrides any length above. " +
+                              "Answer in 160 to 230 words, in 2 or 3 spoken paragraphs, about 60 to 90 seconds aloud, with more of " +
+                              "the how and why and one concrete example where the verified facts support it. Every rule above about " +
+                              "facts still applies: never invent a project, result or tool.";
             return rule + " LENGTH: the candidate chose Detailed answers, and this overrides any length above. " +
                           "Answer in 160 to 230 words, in 2 or 3 spoken paragraphs, about 60 to 90 seconds aloud, with more of " +
-                          "the how and why and one concrete example where the verified facts support it. Every rule above about " +
-                          "facts still applies: never invent a project, result or tool.";
+                          "the how and why. Every rule above about facts still applies: never invent a project, result or tool, and " +
+                          "never tell an event, incident, release, deadline or decision as having happened unless the verified facts give it.";
         }
 
         private static string BuildBaseFormatReminder(

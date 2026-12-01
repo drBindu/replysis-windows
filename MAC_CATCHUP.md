@@ -1,3 +1,12 @@
+## Detailed answers no longer ask for an example outside stories (2026-12-01, Windows)
+
+The Detailed stretch (160 to 230 words) asked for "one concrete example where the verified facts support it", and the
+live model read that as leave to make one up: "How do you handle tight deadlines?", "... a disagreement with a teammate?"
+and "How do you prioritize your work?" each told an event nobody gave, 6 of 6 ("we needed to ship a new payment validation
+change within a week", "a spike in order errors during a promotion ... hot-fix"). Only story questions keep the example
+now; everything else gets more how and why and never tells an event, incident, release, deadline or decision the facts do
+not give. Live after: 0 of 6 invented events. Mac: same if it has a Detailed setting.
+
 ## Detailed follow-ups keep their gaps (2026-12-01, Windows)
 
 After a failure story with Detailed on, follow-ups were stretched to 60 to 90 words and guessed what the story never said:

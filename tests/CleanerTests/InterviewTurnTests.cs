@@ -683,6 +683,21 @@ internal static class InterviewTurnTests
                   $"'{own}' is about the candidate's own work, with unnamed tools described by what they do");
         Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", "What are your roles and responsibilities?", true)).Contains("never by a product or library name"),
               "roles and responsibilities keep the own-work format");
+        // Round 105, live model with Detailed on: "How do you handle tight deadlines?", "... a disagreement with a teammate?" and "How
+        // do you prioritize your work?" each told a past event nobody gave, 6 of 6 ("we needed to ship a new payment validation change
+        // within a week", "a spike in order errors during a promotion"), from the stretch's "one concrete example".
+        {
+            bool before = PromptBuilder.DetailedAnswers;
+            try
+            {
+                PromptBuilder.DetailedAnswers = true;
+                string D(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Kafka. Payments.", q, true)); }
+                foreach (string q in new[] { "How do you handle tight deadlines?", "How do you prioritize your work?", "Explain how garbage collection works in Java." })
+                    Check(D(q).Contains("never tell an event") && !D(q).Contains("one concrete example"), $"'{q}' in Detailed adds no event nobody gave");
+                Check(D("Tell me about a time you failed.").Contains("one concrete example"), "a story question in Detailed keeps its example");
+            }
+            finally { PromptBuilder.DetailedAnswers = before; PromptBuilder.ClearHistory(); }
+        }
         // Round 104, live model with Detailed on, after a failure story: "How long did it take?" said "It took roughly four hours" and
         // "an event-ID check against Redis"; without Detailed the same question left "[your number] hours" 3 of 3.
         {
