@@ -834,6 +834,15 @@ internal static class InterviewTurnTests
                   $"'{hi}' gets the own-practice format");
         }
         Check(PromptBuilder.HinglishForType("Tight deadlines ko kaise handle karte ho?") == "How do you handle tight deadlines?", "the work habit shape still reads as before");
+        // Round 127, live model: "Aap pressure mein kaise kaam karte ho?" missed round 68's shape because of the "Aap" in front; as a
+        // technical question it brought in "the existing monitoring and retry logic" and once "during peak sales periods".
+        Check(PromptBuilder.HinglishForType("Aap pressure mein kaise kaam karte ho?") == "How do you work under pressure?" &&
+              PromptBuilder.DetectType("Aap pressure mein kaise kaam karte ho?") == PromptBuilder.QuestionType.Situational,
+              "'Aap pressure mein kaise kaam karte ho?' is how the candidate works under pressure");
+        // Same round: "Aap team mein kaise kaam karte ho?" read "How do you work in team?", no article, so it missed the work habit
+        // rule ("in a team") and named Java, Spring Boot and Kafka.
+        Check(PromptBuilder.HinglishForType("Aap team mein kaise kaam karte ho?") == "How do you work in a team?" &&
+              PromptBuilder.DetectType("Team mein kaise kaam karte ho?") == PromptBuilder.QuestionType.Situational, "working in a team, asked in Hinglish, is a work habit");
         foreach (string concept in new[] { "How does Kubernetes deploy pods?", "How do you handle failures in microservices?", "How do you version an API?" })
             Check(!PromptBuilder.IsOwnWorkQuestion(concept), $"'{concept}' is a general technical question");
         PromptBuilder.ClearHistory();

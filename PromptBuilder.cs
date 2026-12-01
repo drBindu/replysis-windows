@@ -1393,11 +1393,13 @@ namespace InterviewCopilot
                                  @"(?:aap(?:ko)?\s+)?(?:kya|kitna)\s+(?:pata|jaante|jante|maloom|malum)"))
                 return "What do you know about our company?";
             // "Pressure mein kaise kaam karte ho?" was Technical, and one answer put Java and Spring Boot into it (round 68).
-            var workIn = Regex.Match(s, @"^(.+?)\s+(?:mein|me|main)\s+kaise\s+kaam\s+kar(?:te|ti)\s+(?:ho|hain|hai)\b");
+            // Round 127: "Aap pressure mein kaise kaam karte ho?" missed this because of the "Aap" in front.
+            var workIn = Regex.Match(s, @"^(?:aap\s+|tum\s+)?(.+?)\s+(?:mein|me|main)\s+kaise\s+kaam\s+kar(?:te|ti)\s+(?:ho|hain|hai)\b");
             if (workIn.Success)
                 return Regex.IsMatch(workIn.Groups[1].Value, @"\b(?:pressure|stress|deadline|deadlines)\b")
                     ? $"How do you work under {Topic(workIn.Groups[1].Value)}?"
-                    : $"How do you work in {Topic(workIn.Groups[1].Value)}?";
+                    // Round 127: "in team" missed the work habit rule, which reads "in a team".
+                    : $"How do you work in {(Regex.IsMatch(Topic(workIn.Groups[1].Value), @"^(?:team|group|startup|small team|big team|large team|remote team|new team)$") ? "a " : "")}{Topic(workIn.Groups[1].Value)}?";
             // Round 120, live model: "Aap apni services kaise deploy karte ho?", "Apna code kaise test karte ho?" and "Production mein
             // services kaise monitor karte ho?" were general and named JUnit, CloudWatch, Helm, Elasticsearch, Kibana, Prometheus.
             var practice = Regex.Match(s, @"^(?:aap\s+|tum\s+)?(?:(?<where>production|prod|live)\s+(?:mein|me|main)\s+)?(?:(?:apni|apna|apne|aapki|aapka|aapke|tumhari|tumhara)\s+)?" +

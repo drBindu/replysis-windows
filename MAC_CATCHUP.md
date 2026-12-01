@@ -1,3 +1,11 @@
+## Hinglish work habits with "Aap" in front (2026-12-01, Windows)
+
+"Aap pressure mein kaise kaam karte ho?" missed the Hinglish work habit reading because of the "Aap" in front, and "Aap
+team mein kaise kaam karte ho?" read "How do you work in team?", missing the "in a team" rule. Both were technical
+questions: live, pressure brought in "the existing monitoring and retry logic" and once "during peak sales periods", team
+named Java, Spring Boot and Kafka. A leading "aap" or "tum" is now allowed, and team-like words get "a". Live after: 67 to
+81 words about the person, no tools, no invented event. Mac: same if it has the Hinglish step.
+
 ## "Shift to Bangalore" is relocation, not a working shift (2026-12-01, Windows)
 
 A sweep of 35 Hinglish questions found a regression from the work condition rule below: "Kya aap Bangalore shift kar sakte
