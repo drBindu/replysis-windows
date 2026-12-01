@@ -411,6 +411,17 @@ internal static class InterviewTurnTests
                 Check(P(hi).Contains(drill), $"'{hi}' after a story cites it");
             }
             Check(P("How many orders were affected?").Contains(drill), "'How many orders were affected?' after a story cites it");
+            // Round 108, live model, after the same story: "Manager ne kya bola?" said "I don't have the exact wording of what the
+            // manager said"; "Phir kya hua?" and "Result kya tha?" invented "back-filled the duplicated orders"; "Customer pe kya
+            // impact hua?" invented confused customers; "Dobara aisa na ho uske liye kya kiya?" a Redis key store.
+            foreach (var (hi, en) in new[] { ("Manager ne kya bola?", "What did your manager say?"), ("Client ka reaction kya tha?", "How did your client react?"),
+                                             ("Result kya tha?", "What was the result?"), ("Phir kya hua?", "What happened next?"),
+                                             ("Customer pe kya impact hua?", "What was the impact on the customer?"),
+                                             ("Dobara aisa na ho uske liye kya kiya?", "How did you prevent it from happening again?") })
+                Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
+            Check(P("Manager ne kya bola?").Contains("[how they reacted]"), "'Manager ne kya bola?' leaves the reaction as a gap");
+            foreach (string hi in new[] { "Result kya tha?", "Phir kya hua?", "Customer pe kya impact hua?", "Dobara aisa na ho uske liye kya kiya?" })
+                Check(P(hi).Contains(drill), $"'{hi}' after a story cites it");
             // Round 85, live model: "When did you join your current company?" added the notice period and a start date.
             Check(P("When did you join your current company?").Contains(drill), "when the candidate joined in the past is asked about the earlier answer, not a start date");
             PromptBuilder.ClearHistory();

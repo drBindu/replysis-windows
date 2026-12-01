@@ -1369,6 +1369,20 @@ namespace InterviewCopilot
                 return "How did you fix it?";
             var affected = Regex.Match(s, @"^kitne\s+(?<x>[\w-]+(?:\s+[\w-]+)?)\s+(?:affect|affected|impact|impacted|prabhavit)\s+(?:hue|hua|huye|hui|the|tha)$");
             if (affected.Success) return $"How many {affected.Groups["x"].Value} were affected?";
+            // Round 108, live model, after the same story: "Manager ne kya bola?" said "I don't have the exact wording of what the
+            // manager said", and "Phir kya hua?", "Result kya tha?", "Customer pe kya impact hua?" and "Dobara aisa na ho uske liye kya
+            // kiya?" made up a backfill, confused customers and a Redis key store.
+            const string Who = @"(?<who>manager|boss|team lead|lead|client|customer|supervisor|director|stakeholders?)";
+            var whoSaid = Regex.Match(s, @"^(?:(?:aapke|apke|your)\s+)?" + Who + @"\s+ne\s+kya\s+(?:bola|kaha|bole|kahe|boli|kahi)$");
+            if (whoSaid.Success) return $"What did your {whoSaid.Groups["who"].Value} say?";
+            var whoReacted = Regex.Match(s, @"^(?:(?:aapke|apke|your)\s+)?" + Who + @"\s+(?:(?:ka|ki|ke)\s+(?:reaction|response)\s+kya\s+(?:tha|thi|raha)|ne\s+kaise\s+react\s+(?:kiya|kia))$");
+            if (whoReacted.Success) return $"How did your {whoReacted.Groups["who"].Value} react?";
+            if (Regex.IsMatch(s, @"^(?:result|outcome|nateeja|natija)\s+kya\s+(?:tha|thi|raha|rahi|hua)$")) return "What was the result?";
+            if (Regex.IsMatch(s, @"^(?:phir|fir|uske baad|us ke baad|iske baad)\s+kya\s+(?:hua|huaa)$")) return "What happened next?";
+            var impact = Regex.Match(s, @"^(?<who>customers?|users?|clients?|business|team)\s+(?:pe|par|ko|par)\s+kya\s+(?:impact|asar|effect)\s+(?:hua|pada|tha|hui)$");
+            if (impact.Success) return $"What was the impact on the {impact.Groups["who"].Value}?";
+            if (Regex.IsMatch(s, @"\b(?:dobara|phir se|fir se|aage se)\b.*\b(?:na ho|nahi ho|naa ho)\b.*\bkya\s+(?:kiya|kia|kiye)$"))
+                return "How did you prevent it from happening again?";
             // Round 68, live model: "Aapko hamari company ke baare mein kya pata hai?" was General and made up facts about the
             // interviewer's company; the English question leaves "[one thing you know about the company]".
             if (Regex.IsMatch(s, @"\b(?:hamari|humari|hamare|humare|is|iss|our)\s+(?:company|organi[sz]ation|firm|kampani)\s+(?:ke|ki)\s+(?:baare|bare)\s+(?:mein|me|main)\s+" +
@@ -1732,8 +1746,8 @@ namespace InterviewCopilot
         private static readonly Regex PointsBackAtAnswer = new(
             @"\b(?:it|its|that|this|those|these|they|them|there|then)\b|\b(?:did|were|was|had) (?:you|u|your|the|it|they|that|this)\b|" +
             @"\b(?:your|the) team\b|\bteam size\b|\byour (?:role(?! model)|part|project|stack|setup)\b|" +
-            // Round 107: "How many orders were affected?" after a story.
-            @"\b(?:were|was) (?:affected|impacted|involved|lost|duplicated)\b", RegexOptions.Compiled);
+            // Round 107: "How many orders were affected?" after a story; round 108: "What happened next?".
+            @"\b(?:were|was) (?:affected|impacted|involved|lost|duplicated)\b|\bwhat happened (?:next|then|after(?:wards)?)\b", RegexOptions.Compiled);
 
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
@@ -2179,6 +2193,10 @@ namespace InterviewCopilot
             if (backed && Regex.IsMatch(t, @"^who (said|was|were|is|told|mentioned|managed|led)")) return true;
             if (backed && Regex.IsMatch(t, @"^when (was|did|were|is|did you)")) return true;
             if (backed && Regex.IsMatch(t, @"^where (was|did|were|is)")) return true;
+            // Round 108: "What was the impact on the customer?" and "How did you prevent it from happening again?" are about what
+            // was just told, however long.
+            if (Regex.IsMatch(t, @"^what (?:was|were) the (?:result|outcome|impact|effect|root cause|cause|fix|lesson|learning)s?\b")) return true;
+            if (Regex.IsMatch(t, @"^how did (?:you|u|your team|the team) \w+ (?:it|that|this|them)\b")) return true;
 
             // "What you said" / "You said X" — interviewer referencing a prior answer
             if (t.Contains("what you said") || t.Contains("you said") ||

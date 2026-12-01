@@ -1,3 +1,13 @@
+## More Hinglish follow-ups after a story (2026-12-01, Windows)
+
+After the same failure story: "Manager ne kya bola?" said "I don't have the exact wording of what the manager said" (the
+English question leaves "[how they reacted]"), and "Phir kya hua?", "Result kya tha?" and "Dobara aisa na ho uske liye kya
+kiya?" made up a backfill of the orders and a Redis key store. These are now read as "What did your manager say?", "How did
+your client react?", "What was the result?", "What happened next?", "What was the impact on the customer?" and "How did you
+prevent it from happening again?"; "What happened next/then", "What was the result / impact / root cause" and "How did you
+<verb> it" count as follow-ups in English too. Live after: "[how they reacted]" 2 of 2, no backfill. Not solved: the
+customer impact answer still invents "extra support tickets", in English as well. Mac: same if it has the Hinglish step.
+
 ## Hinglish follow-ups after a story are follow-ups (2026-12-01, Windows)
 
 After a failure story, the Hinglish follow-ups were general questions and guessed: "Team mein kitne log the?" got "a
