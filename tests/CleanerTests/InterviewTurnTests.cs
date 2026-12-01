@@ -578,6 +578,15 @@ internal static class InterviewTurnTests
                 Check(Fmt(choice).Contains("fits the use asked about"), $"'{choice}' is a choice for that use, not the candidate's stack");
             foreach (string pref in new[] { "Which language do you prefer?", "What is your favourite framework?", "Which database do you use?" })
                 Check(!Fmt(pref).Contains("fits the use asked about"), $"'{pref}' stays a preference");
+            // Round 117, live model: "Which language would you pick to write a quick script?" picked Java "because it's already in our
+            // stack", and "What would you use to cache API responses?" told "we cached order status calls and cut the downstream
+            // service calls dramatically": "... to <do something>" missed the choice format, which caught only "... for".
+            foreach (string choice in new[] { "Which language would you pick to write a quick script?", "What would you use to cache API responses?",
+                                              "Which database would you use to store user sessions?" })
+                Check(Fmt(choice).Contains("fits the use asked about"), $"'{choice}' is a choice for that use");
+            foreach (string notChoice in new[] { "What three words would you use to describe yourself?", "Which word would you use to describe your manager?",
+                                                 "What approach would you use to debug a memory leak?" })
+                Check(!Fmt(notChoice).Contains("fits the use asked about"), $"'{notChoice}' is about the person, not a tool choice");
         }
         // Round 88, live model, facts naming no such tool: "What tool do you use for CI/CD?" said "AWS CodePipeline", "What do
         // you use for monitoring?" "CloudWatch ... SNS notifications", "Which IDE do you use?" "IntelliJ IDEA".

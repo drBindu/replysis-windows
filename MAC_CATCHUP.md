@@ -1,3 +1,13 @@
+## Tool choices asked with "to" get the choice format too (2026-12-01, Windows)
+
+Round 87's choice format caught "Which database would you use for analytics?" but not "... to <do something>". Live:
+"Which language would you pick to write a quick script?" picked Java "because it's already in our stack" in 29 words, and
+"What would you use to cache API responses?" (a general question) told "we cached order status calls and cut the
+downstream service calls dramatically". The choice check now takes "for" or "to", applies to general questions too, says
+to tell nothing as having happened, and leaves out questions about a person ("What three words would you use to describe
+yourself?") and about an approach ("What approach would you use to debug a memory leak?"). Live after: 57 to 78 words, each
+with a trade-off, no invented event. Mac: same if it has round 87's format.
+
 ## What an incident did to customers or the business is a gap (2026-12-01, Windows)
 
 After a story that said only "some orders were written twice", 6 of 6 impact follow-ups made the impact up: "got charged

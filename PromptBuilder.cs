@@ -1730,6 +1730,23 @@ namespace InterviewCopilot
             Regex.IsMatch(facts ?? "", @"\b(?:java|python|c#|c\+\+|javascript|typescript|golang|kotlin|ruby|php|node\.?js|developer|software|programming|" +
                                        @"programmer|backend|frontend|full ?stack|microservices?|computer science)\b", RegexOptions.IgnoreCase);
 
+        /// <summary>
+        /// A choice for a stated use (round 87): "Which database would you use for analytics?". Round 117: "... to <do something>" too
+        /// ("Which language would you pick to write a quick script?" picked Java "because it's already in our stack"), but never a
+        /// question about a person ("What three words would you use to describe yourself?").
+        /// </summary>
+        private static readonly Regex ChoiceForAUse = new(
+            // "What approach would you use to debug a memory leak?" is a technical question, not a choice of tool.
+            @"^(?!.*\b(?:describe|yourself|your (?:manager|boss|team|colleagues?|friends?)|approach|steps?|method|strategy|process|technique|way)\b)" +
+            @"(?:.*\b(?:would|will|should|could) (?:you|u|we|one|i) " +
+            @"(?:use|choose|pick|go with|recommend|prefer|reach for)\b[^?.]{0,40}\b(?:for|to)\b|.*\b(?:is|are) (?:the )?(?:best|better|right|ideal|good|" +
+            @"most suitable)\b[^?.]{0,15}\bfor\b|.*\bbest (?:database|db|tool|framework|language|cloud|stack)s? for\b)", RegexOptions.Compiled);
+
+        private const string ChoiceForAUseFormat =
+            "One short spoken paragraph, 40 to 70 words. Name the choice that fits the use asked about, the main reason it fits, " +
+            "and the trade-off or when you would pick something else. Choose for that use, not because it is what you already " +
+            "run: bring in your own work only where it truly is the same kind of use, and tell nothing as having happened.";
+
         /// <summary>What something did to customers or the business: "What was the impact on the customer?" (round 109).</summary>
         private static readonly Regex ImpactQuestion = new(
             @"\b(?:impact|effect|affect)\w*\b[^?.]{0,20}\b(?:on|for)\b[^?.]{0,12}\b(?:customers?|users?|clients?|business|revenue|sales|company)\b|" +
@@ -3012,12 +3029,8 @@ namespace InterviewCopilot
                 // Round 87, live model: "Which database would you use for analytics?" was "PostgreSQL ... It lets us run rich
                 // queries on the same data we already store" (19 words), "Which cloud is better for a startup?" "AWS ... We already
                 // run our services on AWS EKS". A choice for a stated use is a technical judgement, not the candidate's taste.
-                case QuestionType.Preference when Regex.IsMatch(q, @"\b(?:would|will|should|could) (?:you|u|we|one|i) (?:use|choose|pick|go with|recommend|prefer)\b[^?.]{0,40}\bfor\b|" +
-                                                                @"\b(?:is|are) (?:the )?(?:best|better|right|ideal|good|most suitable)\b[^?.]{0,15}\bfor\b|" +
-                                                                @"\bbest (?:database|db|tool|framework|language|cloud|stack)s? for\b"):
-                    return "One short spoken paragraph, 40 to 70 words. Name the choice that fits the use asked about, the main reason it fits, " +
-                           "and the trade-off or when you would pick something else. Choose for that use, not because it is what you already " +
-                           "run: bring in your own work only where it truly is the same kind of use.";
+                case QuestionType.Preference when ChoiceForAUse.IsMatch(q):
+                    return ChoiceForAUseFormat;
 
                 case QuestionType.Preference:
                     return "2 natural spoken sentences. Give the preference directly, then one concise reason. " +
@@ -3344,6 +3357,9 @@ namespace InterviewCopilot
                     // its format must be chosen the same way: "Current company kyun chhodna chahte ho?" never got the leaving
                     // format (round 55). Text with no Hinglish shape comes back as it was.
                     q = HinglishForType(question).ToLower();
+                    // Round 117: "What would you use to cache API responses?" is a general question and told "we cached order status
+                    // calls and cut the downstream service calls dramatically".
+                    if (ChoiceForAUse.IsMatch(q)) return ChoiceForAUseFormat;
                     // Round 69, live model: "What is your dream job?" listed PostgreSQL, Redis and AWS; "What are you passionate
                     // about?" Java, Spring Boot, Kafka and EKS; "How do you measure success?" answered with latency and error rates.
                     if (PersonalOutlook.IsMatch(q))
