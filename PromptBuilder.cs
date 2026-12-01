@@ -1660,6 +1660,34 @@ namespace InterviewCopilot
             (@"spring", @"spring(?: boot| mvc| cloud)?"),
         };
 
+        private static readonly Regex SpokenLanguage = new(
+            @"\b(?<lang>hindi|tamil|telugu|kannada|marathi|bengali|bangla|gujarati|malayalam|punjabi|urdu|odia|oriya|assamese|konkani|french|german|spanish|" +
+            @"japanese|arabic|mandarin|chinese|korean|portuguese|italian|russian|dutch)\b", RegexOptions.Compiled);
+
+        /// <summary>
+        /// The format for a question about the candidate's spoken languages that the facts do not settle, or "" (round 98). English,
+        /// the interview's own language, and a language the facts give are answered as any other question.
+        /// </summary>
+        internal static string SpokenLanguageGap(string english, string facts)
+        {
+            string e = english ?? "";
+            if (Regex.IsMatch(e, @"\b(?:which|what|how many) (?:other )?languages (?:do|can|could) (?:you|u) (?:speak|converse|communicate)\b|" +
+                                 @"\blanguages (?:do|can) (?:you|u) speak\b|\b(?:mother tongue|native language|spoken languages|languages known)\b"))
+                return "1 short sentence in English: \"I speak English and [your other languages].\", naming any other spoken language the " +
+                       "verified facts give before the brackets. The candidate fills in the brackets; never name another language yourself.";
+            var m = SpokenLanguage.Match(e);
+            if (!m.Success || !Regex.IsMatch(e, @"\b(?:know|speak|fluent|comfortable|handle (?:calls|customers|chats?|clients)|take calls|read|write|" +
+                                               @"converse|communicate|proficien\w*|bol)\b"))
+                return "";
+            string lang = char.ToUpperInvariant(m.Groups["lang"].Value[0]) + m.Groups["lang"].Value[1..];
+            if (Regex.IsMatch(facts ?? "", @"\b" + Regex.Escape(lang) + @"\b", RegexOptions.IgnoreCase)) return "";
+            // First live run: 4 of 6 went on after the gap ("[your level in Telugu] I can handle calls in Telugu."), so the whole
+            // sentence is given.
+            return $"Whether and how well the candidate speaks {lang} is not in the verified facts. Reply with exactly this one sentence " +
+                   $"and nothing before or after it, in English: \"My {lang} is [your level in {lang}].\" The candidate fills in the " +
+                   "brackets and says the rest; never add a level, a yes, a no or anything about calls.";
+        }
+
         /// <summary>A working condition asked as yes or no: shifts, nights, weekends, on call, travel, office days (round 89).</summary>
         private static readonly Regex WorkCondition = new(
             @"\b(?:shifts?|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|" +
@@ -2792,6 +2820,8 @@ namespace InterviewCopilot
             if (Regex.IsMatch(rule, @"^(?:1|1-2|2-3) short sentences?\b") &&
                 Regex.IsMatch(rule, @"\[(?:your |one thing|the feedback|how they reacted|what you were doing)[^\]]*\]"))
                 return rule;
+            // Round 98: the spoken language answer is one given sentence.
+            if (rule.Contains("[your level in ")) return rule;
             switch (qType)
             {
                 case QuestionType.Coding:
@@ -2857,6 +2887,12 @@ namespace InterviewCopilot
             // Round 88, live model, with facts that name no such tool: "What tool do you use for CI/CD?" said "AWS CodePipeline",
             // "What do you use for monitoring?" "CloudWatch ... SNS notifications", "What do you use for logging?" "SLF4J backed by
             // Logback", "Which IDE do you use?" "IntelliJ IDEA". Which tool the candidate uses is theirs to say.
+            // Round 98, live model, a support executive whose facts give English only: "Do you know Hindi?" got "Yes, I'm comfortable
+            // speaking Hindi", "Can you speak Tamil?" "I can speak Tamil", "Can you handle calls in Telugu?" "No, I only handle calls in
+            // English", "How many languages do you speak?" "I speak English fluently". Which languages someone speaks, and how
+            // well, is theirs to say.
+            if (qType is not (QuestionType.Coding or QuestionType.Technical) && SpokenLanguageGap(HinglishForType(question).ToLower(), resumeFacts) is { Length: > 0 } languageRule)
+                return languageRule;
             if (qType is QuestionType.Preference or QuestionType.General && OwnToolQuestion.IsMatch(HinglishForType(question).ToLower()))
                 return "1-2 short sentences. This asks which tool the candidate uses. If the verified facts name the one used for this, " +
                        "give it, then one plain line on how you use it. If they do not, never guess one, not even the usual choice for " +

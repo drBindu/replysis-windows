@@ -601,6 +601,30 @@ internal static class InterviewTurnTests
                   PromptBuilder.AskedSkill("Are you familiar with GraphQL?") == "GraphQL" && PromptBuilder.AskedSkill("Have you used Spring Boot before?") == "Spring Boot" &&
                   PromptBuilder.AskedSkill("Do you know what a deadlock is?") == "" && PromptBuilder.AskedSkill("Do you know Hindi?") == "" &&
                   PromptBuilder.AskedSkill("Do you know our company?") == "", "the skill asked about is found, and only a skill");
+            // Round 98, live model, a support executive whose facts give English only: "Do you know Hindi?" got "Yes, I'm comfortable
+            // speaking Hindi", "Can you speak Tamil?" "I can speak Tamil", "Can you handle calls in Telugu?" "No, I only handle calls
+            // in English", "How many languages do you speak?" "I speak English fluently".
+            {
+                const string support = "Customer Support Executive, 3 years, voice process. Skills: English communication, CRM (Salesforce Service Cloud).";
+                string SFmt(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages(support, q, true)); }
+                foreach (var (q, lang) in new[] { ("Do you know Hindi?", "Hindi"), ("Can you speak Tamil?", "Tamil"), ("Can you handle calls in Telugu?", "Telugu"),
+                                                  ("Aapko Hindi aati hai?", "Hindi"), ("Do you speak German?", "German") })
+                    Check(SFmt(q).Contains($"[your level in {lang}]"), $"'{q}' leaves the candidate's {lang} as a gap");
+                foreach (string q in new[] { "How many languages do you speak?", "Which languages can you speak?" })
+                    Check(SFmt(q).Contains("[your other languages]"), $"'{q}' names the facts' languages and leaves the rest as a gap");
+                Check(!SFmt("Are you fluent in English?").Contains("[your level in English]") &&
+                      !string.Join("\n", PromptBuilder.BuildMessages(support + " Languages: Hindi, Telugu.", "Do you know Hindi?", true)).Contains("[your level in Hindi]") &&
+                      !SFmt("Which programming languages do you know?").Contains("[your other languages]"),
+                      "English, a language the facts give, and programming languages are answered as before");
+                bool wasDetailed = PromptBuilder.DetailedAnswers;
+                try
+                {
+                    PromptBuilder.DetailedAnswers = true;
+                    Check(!SFmt("Do you know Hindi?").Contains("the candidate chose Detailed answers") &&
+                          !SFmt("How many languages do you speak?").Contains("the candidate chose Detailed answers"), "the language answers stay one sentence with Detailed answers on");
+                }
+                finally { PromptBuilder.DetailedAnswers = wasDetailed; }
+            }
             Check(PromptBuilder.AskedSkill("Have you used a CRM?") == "CRM" &&
                   PromptBuilder.FactsNameSkill(PromptBuilder.AskedSkill("Have you used a CRM?"), "Support executive. Skills: CRM (Salesforce Service Cloud), ticketing."),
                   "\"a CRM\" is looked for as CRM (round 97)");

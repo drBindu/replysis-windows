@@ -1,3 +1,14 @@
+## Spoken languages the facts do not give are a gap (2026-12-01, Windows)
+
+With a support executive whose facts give English only, the live model made up languages both ways: "Do you know Hindi?"
+got "Yes, I'm comfortable speaking Hindi", "Can you speak Tamil?" "I can speak Tamil", "Can you handle calls in Telugu?"
+"No, I only handle calls in English", "How many languages do you speak?" "I speak English fluently". A question about a
+spoken language the facts do not name now gets exactly "My Hindi is [your level in Hindi]."; "Which / how many languages
+do you speak?" gets "I speak English and [your other languages]." (plus any the facts give). English, a language the facts
+give, and programming languages are answered as before; Detailed keeps it one sentence. A first version that only asked
+to start with the gap was filled in after it 4 of 6 times. Live after: 8 of 8 exactly the sentence, Hinglish included.
+Mac: same if it has these questions.
+
 ## The model's own format note is taken off the end of an answer (2026-12-01, Windows)
 
 Live, a support executive asked "Have you handled escalations?" got "Yes, I handle escalations ... targets.\n\n(Note: No MORE
