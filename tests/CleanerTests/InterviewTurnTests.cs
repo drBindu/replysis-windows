@@ -207,6 +207,22 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 58, live model, after a failure story: "How did your manager react?" invented the reaction 3 of 3 ("My manager
+        // was surprised ..."), "How did the client take it?" 2 of 2, "What did your manager say?" quoted a remark.
+        {
+            const string facts = "Backend engineer, 5 years. Java, Kafka. Payments.";
+            PromptBuilder.ClearHistory();
+            PromptBuilder.AddToHistory("Tell me about a time you failed.", "I missed that duplicate Kafka events could arrive; some orders were written twice. We added an event ID check and redeployed.");
+            foreach (string r in new[] { "How did your manager react?", "How did the client take it?", "What did your manager say?", "What was your manager's reaction?" })
+                Check(string.Join("\n", PromptBuilder.BuildMessages(facts, r, true)).Contains("[how they reacted]"), $"'{r}' after a story leaves the reaction as a gap");
+            Check(!string.Join("\n", PromptBuilder.BuildMessages(facts, "How did the team respond?", true)).Contains("[how they reacted]"),
+                  "what the team did is in the story, so it is told");
+            PromptBuilder.ClearHistory();
+            PromptBuilder.AddToHistory("Tell me about a time you failed.", "I missed duplicate Kafka events. My manager thanked me for owning it, and we added an event ID check.");
+            Check(!string.Join("\n", PromptBuilder.BuildMessages(facts, "How did your manager react?", true)).Contains("[how they reacted]"),
+                  "a reaction the story gives is told, not left as a gap");
+            PromptBuilder.ClearHistory();
+        }
         // Round 56: with one job in the facts, 4 of 4 live introductions added an earlier one ("Earlier I started as a backend
         // developer", "Before that I spent my career building Java services"). The second paragraph now says something true.
         const string oneJob = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka. Payments and orders microservices at an e-commerce company.";

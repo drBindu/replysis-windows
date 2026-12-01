@@ -1,3 +1,13 @@
+## Follow-ups never invent how a manager or client reacted (2026-12-01, Windows)
+
+After a story answer, "How did your manager react?" invented the reaction 3 of 3 on the live model ("My manager was
+surprised ... and asked us to add idempotent handling right away"), "How did the client take it?" 2 of 2 ("initially
+concerned ... satisfied"), and "What did your manager say?" quoted a remark: as follow-ups they got the "cite your earlier
+answer" format, which came before the feedback gap rule. Now, when the earlier answer and the facts do not say how that
+person reacted, the answer starts with the gap "[how they reacted]" (exactly, the candidate fills it in) and then one line
+on what the candidate did next, from the earlier answer. A reaction the story gives is still told. Live: 9 of 9 clean.
+Mac: same rule if Mac builds its own prompts.
+
 ## Hinglish offers and "kaise handle karte ho"; no tools in work habit answers (2026-12-01, Windows)
 
 "Kya aapke paas koi aur offer hai?" was a general question and once answered "Nahi, mere paas abhi koi aur offer nahi

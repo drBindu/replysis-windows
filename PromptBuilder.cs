@@ -1397,6 +1397,28 @@ namespace InterviewCopilot
             return original;
         }
 
+        /// <summary>"How did your manager react?", "How did the client take it?", "What did your manager say?" (round 58).</summary>
+        private static readonly Regex OtherPersonsReaction = new(
+            @"\bhow did (?:your |the |ur |my )?(?<who>manager|boss|lead|team ?lead|supervisor|client|customer|stakeholders?|product owner|director|cto|ceo|leadership|management)" +
+            @" (?:react|respond|take it|take the news|handle it|feel)\b|" +
+            @"\bwhat did (?:your |the |ur )?(?<who>manager|boss|lead|team ?lead|supervisor|client|customer|stakeholders?|director|cto|ceo) (?:say|think|tell)\b|" +
+            @"\bwhat was (?:your |the |ur )?(?<who>manager|boss|lead|team ?lead|supervisor|client|customer|stakeholders?)(?:'s)? (?:reaction|response)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+        /// <summary>
+        /// True when the question does not ask how someone else reacted, or when the earlier answer or the facts say how they
+        /// did ("my manager thanked the team"); false when the reaction would have to be made up (round 58).
+        /// </summary>
+        internal static bool OtherPersonsReactionGiven(string question, string facts)
+        {
+            var m = OtherPersonsReaction.Match(HinglishForType(question ?? ""));
+            if (!m.Success) return true;
+            string earlier = (History.Count > 0 ? History[^1].A : "") + "\n" + (facts ?? "");
+            string who = Regex.Escape(m.Groups["who"].Value).Replace(@"\ ", @"\s*");
+            return Regex.IsMatch(earlier, @"\b" + who + @"s?\b[^.!?]{0,80}\b(?:said|says|told|asked|thanked|praised|reacted|responded|agreed|approved|" +
+                                          @"appreciated|was (?:happy|pleased|upset|angry|concerned|worried|relieved|impressed)|felt)\b", RegexOptions.IgnoreCase);
+        }
+
         /// <summary>
         /// Whether the facts name a job before the current one: words that say so, or two date ranges ("2018 - 2021",
         /// "2021 - Present"). The introduction may mention earlier background only then (round 56).
@@ -2438,6 +2460,18 @@ namespace InterviewCopilot
             // ALWAYS MICRO — hold your ground in 1-2 sentences, no bullets, no elaboration.
             if (HasLockedConflict(question))
                 return "1-2 short sentences. Politely correct the interviewer and restate the locked answer verbatim. Don't justify.";
+
+            // Round 58, live model, after a failure story: "How did your manager react?" was a drill-down and 3 of 3 answers
+            // invented the reaction ("My manager was surprised ... and asked us to add idempotent handling right away"), "How did
+            // the client take it?" 2 of 2 ("initially concerned ... satisfied"), and "What did your manager say?" quoted a remark,
+            // the drill-down format coming before the feedback gap. How someone else reacted is a fact only the candidate has.
+            if ((isDrillDown || Regex.Matches(question, @"[\p{L}']+").Count <= 8) && !OtherPersonsReactionGiven(question, resumeFacts))
+                // First live run: 2 of 7 filled the gap themselves ("[they were concerned]"), so the words inside are fixed too;
+                // the second: 4 of 9 went on "my manager asked us to ...", so the line after it is about the candidate only.
+                return "1-2 short sentences. How they reacted or what they said is a fact only the candidate knows, so never describe or " +
+                       "quote it: start with the gap \"[how they reacted]\" written exactly so, brackets and the three words inside " +
+                       "unchanged: the candidate fills it in, so never fill it yourself, not even a guess like concerned or happy. Then one " +
+                       "line starting with \"I\" or \"We\" on what you did next, taken from your earlier answer, and nothing more about them.";
 
             // Drill-down always short — cite exact prior specifics
             if (isDrillDown)
