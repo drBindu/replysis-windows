@@ -5258,3 +5258,9 @@ Developer builds only: REPLYSIS_TEST_STEALTH=1 turns stealth on for one run with
 check the Windows 10 window mode with hiding on. Result on the dev laptop (Windows 11 forced into the Windows 10 mode):
 the main window is not layered, has display affinity 0x11 (excluded from capture), the self-test says Hidden, and a full
 screen capture shows only what is behind it. Not yet run on a real Windows 10 machine. Mac: nothing to change.
+
+## 2026-11-30: developer-only REPLYSIS_TEST_FAKE_SIGNIN=1 (nothing to port)
+
+Developer builds only: with a loopback REPLYSIS_BACKEND_URL, REPLYSIS_TEST_FAKE_SIGNIN=1 opens the workspace under a
+pretend account (never saved, nothing sent to the real server), so the main window can be checked on a machine with no
+sign-in: the Windows 10 test VM. Mac: nothing to change.

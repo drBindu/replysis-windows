@@ -164,6 +164,9 @@ namespace InterviewCopilot
                 // session also contains a refresh token, so returning users can be
                 // signed in silently rather than seeing the account page every time.
                 bool sessionRestored = !_showAuthenticationPreview && UserSession.TryLoadFromDisk();
+#if DEBUG
+                if (!sessionRestored && UserSession.TryFakeSignInForTests()) sessionRestored = true;
+#endif
                 if (!sessionRestored && !string.IsNullOrEmpty(UserSession.RefreshToken))
                 {
                     DebugWindow.Log("AUTH", "Saved ID token expired - refreshing session before launch");

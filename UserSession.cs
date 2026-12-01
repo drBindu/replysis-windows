@@ -135,6 +135,25 @@ namespace InterviewCopilot
             DebugWindow.Log("SESSION", $"TEST: sign-in token replaced with a stale one ({mode}).");
         }
 
+        /// <summary>
+        /// Developer builds only: REPLYSIS_TEST_FAKE_SIGNIN=1 opens the workspace under a pretend account on a machine with no
+        /// sign-in (the Windows 10 test VM, 2026-11-30), to look at its windows. Only with a loopback REPLYSIS_BACKEND_URL, so
+        /// nothing is sent to the real server, and never saved to disk.
+        /// </summary>
+        internal static bool TryFakeSignInForTests()
+        {
+            if (Environment.GetEnvironmentVariable("REPLYSIS_TEST_FAKE_SIGNIN") != "1") return false;
+            if (!Uri.TryCreate(Environment.GetEnvironmentVariable("REPLYSIS_BACKEND_URL") ?? "", UriKind.Absolute, out Uri? backend) ||
+                !backend.IsLoopback) return false;
+            Identity.Advance(() =>
+            {
+                IdToken = "test-token"; RefreshToken = ""; Email = "test@example.invalid"; Name = "Test"; UserId = "test-user";
+                _savedAt = DateTime.UtcNow;
+            });
+            DebugWindow.Log("SESSION", "TEST: pretend sign-in for a window check; the real server is not used.");
+            return true;
+        }
+
         /// <summary>Developer builds only: see the out-of-listening-time screens without a real 402.</summary>
         internal static void SimulateOutOfListeningTime()
         {
