@@ -1,3 +1,13 @@
+## A tool choice for a stated use is a judgement, not a two sentence preference (2026-12-01, Windows)
+
+"Which database would you use for analytics?", "Which cloud is better for a startup?", "What framework would you choose
+for a new REST service?" were preferences ("2 natural sentences, the preference and one reason"). Live: 16 to 26 words,
+picked from the candidate's own stack ("PostgreSQL ... on the same data we already store", "AWS ... We already run our
+services on AWS EKS"). A preference question that names a use ("would you use ... for", "is best for", "best X for") now
+gets one paragraph of 40 to 70 words: the choice that fits that use, why, and the trade-off or when to pick something else.
+"Which language do you prefer?" keeps the short preference. Live after: 57 to 71 words, each with a trade-off. Mac: same if
+it has a preference format.
+
 ## "What project are you most proud of?" is a story, with a format of its own (2026-12-01, Windows)
 
 "What project are you most proud of?", "Which project are you proudest of?" and "What is your proudest moment?" were

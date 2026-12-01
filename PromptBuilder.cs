@@ -2757,6 +2757,16 @@ namespace InterviewCopilot
             string q = question.ToLower();
             switch (qType)
             {
+                // Round 87, live model: "Which database would you use for analytics?" was "PostgreSQL ... It lets us run rich
+                // queries on the same data we already store" (19 words), "Which cloud is better for a startup?" "AWS ... We already
+                // run our services on AWS EKS". A choice for a stated use is a technical judgement, not the candidate's taste.
+                case QuestionType.Preference when Regex.IsMatch(q, @"\b(?:would|will|should|could) (?:you|u|we|one|i) (?:use|choose|pick|go with|recommend|prefer)\b[^?.]{0,40}\bfor\b|" +
+                                                                @"\b(?:is|are) (?:the )?(?:best|better|right|ideal|good|most suitable)\b[^?.]{0,15}\bfor\b|" +
+                                                                @"\bbest (?:database|db|tool|framework|language|cloud|stack)s? for\b"):
+                    return "One short spoken paragraph, 40 to 70 words. Name the choice that fits the use asked about, the main reason it fits, " +
+                           "and the trade-off or when you would pick something else. Choose for that use, not because it is what you already " +
+                           "run: bring in your own work only where it truly is the same kind of use.";
+
                 case QuestionType.Preference:
                     return "2 natural spoken sentences. Give the preference directly, then one concise reason. " +
                            "No long explanation.";

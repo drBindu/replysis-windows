@@ -526,8 +526,19 @@ internal static class InterviewTurnTests
                                          "What's your proudest moment at work?", "What is your proudest project?", "Which accomplishment are you most proud of?" })
             Check(T(proud) == PromptBuilder.QuestionType.Behavioral, $"'{proud}' asks for a story");
         Check(T("Are you proud of your work?") != PromptBuilder.QuestionType.Behavioral, "a yes or no about pride is not a story request");
+        // Round 87, live model: "Which database would you use for analytics?" was "PostgreSQL ... on the same data we already
+        // store" in 19 words, "Which cloud is better for a startup?" "AWS ... We already run our services on AWS EKS": a choice
+        // for a use answered with the candidate's own stack, as a two sentence preference.
+        {
+            string Fmt(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, PostgreSQL, AWS.", q, true)); }
+            foreach (string choice in new[] { "Which database would you use for analytics?", "Which database is best for a chat app?", "Which cloud is better for a startup?",
+                                              "What framework would you choose for a new REST service?", "Which tool would you use for monitoring microservices?" })
+                Check(Fmt(choice).Contains("fits the use asked about"), $"'{choice}' is a choice for that use, not the candidate's stack");
+            foreach (string pref in new[] { "Which language do you prefer?", "What is your favourite framework?", "Which database do you use?" })
+                Check(!Fmt(pref).Contains("fits the use asked about"), $"'{pref}' stays a preference");
+        }
         PromptBuilder.ClearHistory();
-        string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
+        string proudPrompt =string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
         Check(proudPrompt.Contains("why you are proud of it") && proudPrompt.Contains("never list the stack"), "a proud question says why, and never lists the stack");
         Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "Tell me about a time you failed.", true)).Contains("why you are proud of it"),
               "other stories keep the story format");
