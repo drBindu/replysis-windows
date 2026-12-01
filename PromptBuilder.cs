@@ -1536,6 +1536,42 @@ namespace InterviewCopilot
             @"\bwhat (?:is|was) (?:your|ur) (?:\w+ )?philosophy\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        // The personal questions the general format gives a format of their own (rounds 29, 50 and 53), read on lower case.
+        private static readonly Regex HobbiesQuestion = new(
+            @"\b(?:hobbies|hobby|interests outside|free time|spare time|outside (?:of )?work|for fun)\b", RegexOptions.Compiled);
+        private static readonly Regex FeedbackReceivedQuestion = new(
+            @"\bwhat (?:feedback|kind of feedback|praise) (?:have|did|do) (?:you|u) (?:receive|received|get|got|gotten)\b|" +
+            @"\bfeedback (?:have you|did you|you have|you've) (?:received|got|gotten)\b|\bwhat did your (?:manager|boss|lead|team ?lead|supervisor) (?:say|tell)\b",
+            RegexOptions.Compiled);
+        private static readonly Regex DescribeYouQuestion = new(
+            @"\bhow (?:would|will|do|does|might) (?:your |ur )?(?:manager|boss|lead|team ?lead|supervisor|colleagues?|co-?workers?|" +
+            @"teammates?|peers?|team|friends?|reports?) (?:describe|see|rate|call|define)\b|" +
+            @"\bwhat would (?:your |ur )?(?:manager|boss|lead|colleagues?|co-?workers?|teammates?|team|peers?) say about (?:you|u)\b",
+            RegexOptions.Compiled);
+        private static readonly Regex CareerGoalsQuestion = new(
+            @"\b(?:where do (?:you|u) see yourself|career (?:goals?|plans?|aspirations?|path)|(?:long|short)[- ]term (?:goals?|plans?)|" +
+            @"(?:five|5|ten|10|three|3) years from now|future (?:goals?|plans?)|what do (?:you|u) want to (?:become|be|achieve))\b",
+            RegexOptions.Compiled);
+
+        /// <summary>
+        /// A question about the person, which stands on its own however short it is and whatever was asked before it. Round 83,
+        /// live model, after one earlier answer: "What is your dream job?" listed Java 17, Spring Boot, Kafka, PostgreSQL and AWS
+        /// EKS, "How would your manager describe you?" listed the same, and "What are your strengths?" read the stack out. Any
+        /// question of six words or fewer with "what" or "how" in it was a drill-down, and the drill-down format ("CITE the exact
+        /// specifics ... tool names") comes before every personal format; "What is your notice period?" and "What is your
+        /// current CTC?" lost theirs the same way. A question that points back ("you said", "that") is still a drill-down.
+        /// </summary>
+        private static bool StandsOnItsOwn(string question)
+        {
+            string e = HinglishForType(question ?? "").ToLower();
+            if (Regex.IsMatch(e, @"\b(?:you|u) (?:just )?(?:said|mentioned|told|stated)\b|\b(?:earlier|before|that|those|it)\b")) return false;
+            if (DetectType(question ?? "") is QuestionType.Intro or QuestionType.Weakness or QuestionType.WhyRole or QuestionType.Salary or
+                QuestionType.Availability or QuestionType.InterviewClosing or QuestionType.CandidateQuestions)
+                return true;
+            return PersonalOutlook.IsMatch(e) || LeavingQuestion.IsMatch(e) || CareerGapQuestion.IsMatch(e) || HobbiesQuestion.IsMatch(e) ||
+                   FeedbackReceivedQuestion.IsMatch(e) || DescribeYouQuestion.IsMatch(e) || CareerGoalsQuestion.IsMatch(e);
+        }
+
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
             (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase);
@@ -1948,6 +1984,7 @@ namespace InterviewCopilot
         {
             if (History.Count == 0) return false;
             if (IsSimpleDefinitionQuestion(q)) return false;
+            if (StandsOnItsOwn(q)) return false;
             string t = q.ToLower().Trim().TrimEnd('.', '?', '!');
 
             if (Regex.IsMatch(t, @"^how (many|long|much|often|far|soon|old)")) return true;
@@ -3011,20 +3048,17 @@ namespace InterviewCopilot
                                "that you are ready to get back to this work.";
                     // Round 29: "What are your hobbies?" got "hiking and photography ... home automation projects", none of it
                     // given. Hobbies are facts about the person.
-                    if (Regex.IsMatch(q, @"\b(?:hobbies|hobby|interests outside|free time|spare time|outside (?:of )?work|for fun)\b") &&
+                    if (HobbiesQuestion.IsMatch(q) &&
                         !Regex.IsMatch(resumeFacts ?? "", @"(?i)\b(?:hobbies|hobby|interests|activities|volunteer|sports?|music|reading|travel)\b"))
                         return "1-2 short sentences. The candidate's hobbies are not in the facts, so never name one: say \"Outside work, I " +
                                "enjoy [your hobbies]\" and, if you like, one plain line on why it helps you switch off.";
                     // Round 53, live model: "What feedback have you received from your manager?" quoted feedback nobody gave.
-                    if (Regex.IsMatch(q, @"\bwhat (?:feedback|kind of feedback|praise) (?:have|did|do) (?:you|u) (?:receive|received|get|got|gotten)\b|" +
-                                         @"\bfeedback (?:have you|did you|you have|you've) (?:received|got|gotten)\b|\bwhat did your (?:manager|boss|lead|team ?lead|supervisor) (?:say|tell)\b"))
+                    if (FeedbackReceivedQuestion.IsMatch(q))
                         return "1-2 short sentences. The feedback is not in the facts, so never quote any as given: start with \"The feedback " +
                                "I've had is [the feedback you received]\" exactly as written, brackets included, then one line on how you use " +
                                "feedback. Call the manager \"my manager\" or \"they\", never \"he\" or \"she\".";
                     // Round 53: "How would your manager describe you?" called the manager "he" in 5 of 6 live answers, and listed tools.
-                    if (Regex.IsMatch(q, @"\bhow (?:would|will|do|does|might) (?:your |ur )?(?:manager|boss|lead|team ?lead|supervisor|colleagues?|co-?workers?|" +
-                                         @"teammates?|peers?|team|friends?|reports?) (?:describe|see|rate|call|define)\b|" +
-                                         @"\bwhat would (?:your |ur )?(?:manager|boss|lead|colleagues?|co-?workers?|teammates?|team|peers?) say about (?:you|u)\b"))
+                    if (DescribeYouQuestion.IsMatch(q))
                         return "One short spoken paragraph, 40 to 70 words: two or three qualities with one plain reason each, drawn from the " +
                                "kind of work in the facts, and no tool names. Never quote anyone. Call them \"my manager\", \"my team\" or " +
                                "\"they\", never \"he\" or \"she\": nothing says who they are.";
@@ -3038,8 +3072,7 @@ namespace InterviewCopilot
                                PersonalMoreToSay;
                     // Round 50, live model, 9 career goal answers: most named 3 or 4 tools ("Java, Spring Boot, Kafka and
                     // Redis"), 5 said "high-throughput", and 2 said "our services" about the current employer.
-                    if (Regex.IsMatch(q, @"\b(?:where do (?:you|u) see yourself|career (?:goals?|plans?|aspirations?|path)|(?:long|short)[- ]term (?:goals?|plans?)|" +
-                                         @"(?:five|5|ten|10|three|3) years from now|future (?:goals?|plans?)|what do (?:you|u) want to (?:become|be|achieve))\b"))
+                    if (CareerGoalsQuestion.IsMatch(q))
                         return "One short spoken paragraph, 50 to 80 words, about the kind of work and responsibility you want to grow into " +
                                "and how this role fits that path. Talk about the work and the responsibility, not the stack: name at most one tool " +
                                "or technology, and only if it is the point (a goal answer that lists Java, Spring Boot, AWS and a database " +

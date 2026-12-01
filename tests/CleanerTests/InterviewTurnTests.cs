@@ -362,6 +362,27 @@ internal static class InterviewTurnTests
                   "a reaction the story gives is told, not left as a gap");
             PromptBuilder.ClearHistory();
         }
+        // Round 83, live model, after one earlier answer: "What is your dream job?" listed Java 17, Spring Boot, Kafka, PostgreSQL
+        // and AWS EKS, "How would your manager describe you?" did too: every short "what" or "how" question was a drill-down,
+        // and the drill-down format ("CITE the exact specifics") came before every personal format.
+        {
+            const string facts = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, AWS EKS. Payments and orders.";
+            const string drill = "CITE the exact specifics";
+            PromptBuilder.ClearHistory();
+            PromptBuilder.AddToHistory("Tell me about yourself.", "I am a backend engineer with five years building payment and order services in Java and Spring Boot, with Kafka and PostgreSQL on AWS EKS.");
+            string P(string q) => string.Join("\n", PromptBuilder.BuildMessages(facts, q, true));
+            string dream = P("What is your dream job?");
+            Check(!dream.Contains(drill) && dream.Contains("Name no tools, languages, databases"), "a dream job asked after an earlier answer keeps its own format");
+            string boss = P("How would your manager describe you?");
+            Check(!boss.Contains(drill) && boss.Contains("never \"he\" or \"she\""), "how the manager describes you keeps its own format after an earlier answer");
+            foreach (string own in new[] { "What are your hobbies?", "What is your biggest weakness?", "What are your strengths?", "What is your notice period?",
+                                           "What is your current CTC?", "How long is your notice period?", "What are your career goals?", "Why are you leaving?" })
+                Check(!P(own).Contains(drill), $"'{own}' asked after an earlier answer is not a drill-down");
+            foreach (string back in new[] { "Which version?", "How many people?", "What was the team size?", "How did you fix it?",
+                                            "Which database did you use?", "What makes you say that?", "You said Kafka, which version?" })
+                Check(P(back).Contains(drill), $"'{back}' after an earlier answer still cites it");
+            PromptBuilder.ClearHistory();
+        }
         // Round 56: with one job in the facts, 4 of 4 live introductions added an earlier one ("Earlier I started as a backend
         // developer", "Before that I spent my career building Java services"). The second paragraph now says something true.
         const string oneJob = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka. Payments and orders microservices at an e-commerce company.";

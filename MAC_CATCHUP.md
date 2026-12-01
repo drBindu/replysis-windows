@@ -1,3 +1,14 @@
+## Short personal questions after an earlier answer keep their own formats (2026-12-01, Windows)
+
+Once anything had been answered, every question of six words or fewer with "what" or "how" in it was a drill-down, and
+the drill-down format ("cite the exact specifics from your earlier answer, tool names ...") came before every personal
+format. Live, after one introduction: "What is your dream job?" listed Java 17, Spring Boot, Kafka, PostgreSQL and AWS EKS,
+"How would your manager describe you?" listed the same, and the notice, pay, weakness, strengths and hobbies questions all
+lost their formats. A question about the person (introduction, weakness, strengths, why this role, pay, notice, dream job,
+leaving, career gap, hobbies, feedback, how others describe you, career goals) now stands on its own unless it points back
+("you said", "that", "it"). Live: dream job and manager answers name no tools and say "they"; "Which version of Java?" and
+"How did you scale it?" still cite the earlier answer. Mac: same if Mac has a drill-down rule.
+
 ## Detailed answers no longer stretch the gap answers (2026-12-01, Windows)
 
 With Detailed answers on in Settings, the short gap formats were stretched to 160 to 230 words and padded with what the gap
