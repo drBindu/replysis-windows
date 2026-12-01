@@ -1575,7 +1575,7 @@ namespace InterviewCopilot
         /// <summary>A short question that points back at what was just said: "How did you fix it?", "What was the team size?".</summary>
         private static readonly Regex PointsBackAtAnswer = new(
             @"\b(?:it|its|that|this|those|these|they|them|there|then)\b|\b(?:did|were|was|had) (?:you|u|your|the|it|they|that|this)\b|" +
-            @"\b(?:your|the) team\b|\bteam size\b|\byour (?:role|part|project|stack|setup)\b", RegexOptions.Compiled);
+            @"\b(?:your|the) team\b|\bteam size\b|\byour (?:role(?! model)|part|project|stack|setup)\b", RegexOptions.Compiled);
 
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
@@ -1788,7 +1788,9 @@ namespace InterviewCopilot
             if (t.Contains("start date") || t.Contains("when can you start") ||
                 t.Contains("notice period") || t.Contains("available to join") ||
                 t.Contains("earliest start") || t.Contains("joining date") || t.Contains("date of joining") ||
-                (!Regex.IsMatch(t, @"^\s*why\b|\bwhy (?:do|would|should|did)\b") &&
+                // Round 85, live model: "When did you join your current company?" is about the past, and its answer added "My
+                // notice period is [your notice period] and I'm happy to agree a start date".
+                (!Regex.IsMatch(t, @"^\s*why\b|\bwhy (?:do|would|should|did)\b|\b(?:did|had) (?:you|u) (?:first )?join") &&
                  Regex.IsMatch(t, @"\b(?:when|how soon|how early|how quickly|how fast)\b[^?.]{0,25}\bjoin\b|\bjoin(?: us)? (?:by|on|from|within|immediately|next)\b")))
                 return QuestionType.Availability;
 
@@ -1991,13 +1993,21 @@ namespace InterviewCopilot
             if (IsSimpleDefinitionQuestion(q)) return false;
             if (StandsOnItsOwn(q)) return false;
             string t = q.ToLower().Trim().TrimEnd('.', '?', '!');
+            string[] words = t.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
-            if (Regex.IsMatch(t, @"^how (many|long|much|often|far|soon|old|big|large)")) return true;
-            if (Regex.IsMatch(t, @"^which (version|one|tool|language|framework|company|team|project|platform|stack|cloud|database|year|month|role|position)")) return true;
-            if (Regex.IsMatch(t, @"^what (version|year|company|team|tool|language|framework|platform|stack|size|number|percentage|percent|metric|result|outcome|role|position|project)")) return true;
-            if (Regex.IsMatch(t, @"^who (said|was|were|is|told|mentioned|managed|led)")) return true;
-            if (Regex.IsMatch(t, @"^when (was|did|were|is|did you)")) return true;
-            if (Regex.IsMatch(t, @"^where (was|did|were|is)")) return true;
+            // Round 85, live model, after one introduction: these openers caught new questions too. "What metrics do you track
+            // for an API?" answered with Spring Boot Actuator and CloudWatch, neither in the facts; "Which database would you
+            // use for analytics?" named the intro's PostgreSQL; "What project are you most proud of?" read the stack out. An
+            // opener counts when the question points back, or is a bare fragment with no verb of its own ("Which version of
+            // Java?", "How many people?", "Who led the project?").
+            bool backed = PointsBackAtAnswer.IsMatch(t) ||
+                          (words.Length <= 5 && !Regex.IsMatch(t, @"\b(?:would|should|could|can|does|is|are|was|were|prefer|like|choose|recommend|best|better)\b"));
+            if (backed && Regex.IsMatch(t, @"^how (many|long|much|often|far|soon|old|big|large)")) return true;
+            if (backed && Regex.IsMatch(t, @"^which (version|one|tool|language|framework|company|team|project|platform|stack|cloud|database|year|month|role|position)")) return true;
+            if (backed && Regex.IsMatch(t, @"^what (version|year|company|team|tool|language|framework|platform|stack|size|number|percentage|percent|metric|result|outcome|role|position|project)")) return true;
+            if (backed && Regex.IsMatch(t, @"^who (said|was|were|is|told|mentioned|managed|led)")) return true;
+            if (backed && Regex.IsMatch(t, @"^when (was|did|were|is|did you)")) return true;
+            if (backed && Regex.IsMatch(t, @"^where (was|did|were|is)")) return true;
 
             // "What you said" / "You said X" — interviewer referencing a prior answer
             if (t.Contains("what you said") || t.Contains("you said") ||
@@ -2014,7 +2024,6 @@ namespace InterviewCopilot
             // intro's stack, "How do you handle conflicts?" brought in "Kafka metrics or database logs", and "Which is better,
             // SQL or NoSQL?" opened on "PostgreSQL, the relational SQL database we use". Any short question with "how" or
             // "what" in it was a drill-down; a new question has nothing in the earlier answer to cite.
-            string[] words = t.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (words.Length <= 6 && PointsBackAtAnswer.IsMatch(t))
             {
                 bool hasRef = t.Contains("how") || t.Contains("which") ||

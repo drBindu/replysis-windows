@@ -1,3 +1,13 @@
+## Drill-down openers need a back reference; past joining is not a start date (2026-12-01, Windows)
+
+The drill-down openers ("which database", "what metrics", "what project", "how long", "when is", "where is", "who is")
+caught new questions after any earlier answer. Live: "What metrics do you track for an API?" answered with Spring Boot
+Actuator and CloudWatch, neither in the facts. An opener now counts only when the question points back ("did you", "it",
+"the team") or is a bare fragment of five words or fewer with no verb of its own ("Which version of Java?", "How many
+people?", "Who led the project?"). Also: "When did you join your current company?" was a start date question and its
+answer added "My notice period is [your notice period] and I'm happy to agree a start date"; a past joining is no longer
+one. Live after: metrics answer names no tools, joining answer is "I joined ... in [year]". Mac: same if Mac has these rules.
+
 ## New short questions after an earlier answer are no longer drill-downs (2026-12-01, Windows)
 
 The same drill-down rule as below also caught technical and situational questions: once anything had been answered, any

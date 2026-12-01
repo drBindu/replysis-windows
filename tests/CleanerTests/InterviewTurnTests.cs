@@ -388,6 +388,26 @@ internal static class InterviewTurnTests
                                              "When would you use Redis?", "How do you handle conflicts?", "What is your approach to testing?",
                                              "How do microservices communicate?", "Why use Kafka over RabbitMQ?", "How would you scale a database?" })
                 Check(!P(fresh).Contains(drill), $"'{fresh}' asked after an earlier answer is a new question, not a drill-down");
+            // Round 85, live model: the opener patterns caught new questions too. "What metrics do you track for an API?" answered
+            // with Spring Boot Actuator and CloudWatch, neither in the facts; "Which database would you use for analytics?" named
+            // the intro's PostgreSQL.
+            foreach (string fresh in new[] { "Which language do you prefer?", "Which database would you use for analytics?", "Which framework is best for REST APIs?",
+                                             "What framework would you choose for a new service?", "How long does a Kafka rebalance take?",
+                                             "How much memory does a JVM need?", "When is a HashMap better than a TreeMap?", "Where is the heap stored?",
+                                             "Who is your role model?", "When was Java released?", "What tools do you use for monitoring?",
+                                             "What metrics do you track for an API?", "What project are you most proud of?", "Which team would you like to join?" })
+                Check(!P(fresh).Contains(drill), $"'{fresh}' asked after an earlier answer is a new question, not a drill-down");
+            foreach (string back in new[] { "Which version of Java?", "What version of Spring Boot?", "How much traffic per day?", "How long did it take?",
+                                            "Who led the project?", "When did you join?", "How many engineers were on the team?", "What outcome did you get?",
+                                            "Where was it deployed?", "How many years of experience do you have with Kafka?" })
+                Check(P(back).Contains(drill), $"'{back}' after an earlier answer still cites it");
+            // Round 85, live model: "When did you join your current company?" added the notice period and a start date.
+            Check(P("When did you join your current company?").Contains(drill), "when the candidate joined in the past is asked about the earlier answer, not a start date");
+            PromptBuilder.ClearHistory();
+            Check(PromptBuilder.DetectType("When did you join your current company?") != PromptBuilder.QuestionType.Availability &&
+                  PromptBuilder.DetectType("When can you join?") == PromptBuilder.QuestionType.Availability &&
+                  PromptBuilder.DetectType("How soon can you join us?") == PromptBuilder.QuestionType.Availability, "only a future joining is a start date question");
+            PromptBuilder.AddToHistory("Tell me about yourself.", "I am a backend engineer with five years building payment and order services in Java and Spring Boot, with Kafka and PostgreSQL on AWS EKS.");
             PromptBuilder.ClearHistory();
         }
         // Round 56: with one job in the facts, 4 of 4 live introductions added an earlier one ("Earlier I started as a backend
