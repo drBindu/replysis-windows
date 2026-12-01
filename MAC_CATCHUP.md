@@ -1,3 +1,10 @@
+## An unnamed skill whose name the facts partly give points at that work (2026-12-01, Windows)
+
+A recruiter whose facts say "sourcing on Naukri and LinkedIn" asked "Have you used LinkedIn Recruiter?" got the closing line
+"In my own work I have used Zoho Recruit" 2 of 2. When a word of four letters or more from the skill's name appears in the
+facts (not a generic word like tool or platform), the answer is told that work is the closest. Live after: "In my own work
+I have sourced candidates on LinkedIn" 2 of 2; "Do you know Workday?" unchanged. Mac: same if it has round 90's rule.
+
 ## Hinglish own-practice questions get the own-practice format (2026-12-01, Windows)
 
 "Aap apni services kaise deploy karte ho?", "Apna code kaise test karte ho?" and "Production mein services kaise monitor

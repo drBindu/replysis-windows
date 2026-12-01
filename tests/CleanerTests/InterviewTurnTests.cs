@@ -689,6 +689,13 @@ internal static class InterviewTurnTests
                 Check(string.Join("\n", PromptBuilder.BuildMessages(support, "Do you know OOP?", true)).Contains("never claim to have used it and never flatly say no"),
                       "but not for someone whose facts show no software work");
             }
+            // Round 122, live model, a recruiter whose facts say "sourcing on Naukri and LinkedIn": "Have you used LinkedIn Recruiter?"
+            // linked to Zoho Recruit 2 of 2, not to the LinkedIn sourcing the facts give.
+            {
+                PromptBuilder.ClearHistory();
+                string rec = string.Join("\n", PromptBuilder.BuildMessages("HR Recruiter. Sourcing on Naukri and LinkedIn. Uses Zoho Recruit.", "Have you used LinkedIn Recruiter?", true));
+                Check(rec.Contains("never claim to have used it") && rec.Contains("The facts do mention LinkedIn"), "a skill whose name the facts partly give points at that work");
+            }
             Check(PromptBuilder.AskedSkill("Have you used a CRM?") == "CRM" &&
                   PromptBuilder.FactsNameSkill(PromptBuilder.AskedSkill("Have you used a CRM?"), "Support executive. Skills: CRM (Salesforce Service Cloud), ticketing."),
                   "\"a CRM\" is looked for as CRM (round 97)");

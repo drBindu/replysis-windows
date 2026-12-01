@@ -1748,6 +1748,19 @@ namespace InterviewCopilot
                    "brackets and says the rest; never add a level, a yes, a no or anything about calls.";
         }
 
+        /// <summary>
+        /// When the facts give part of an unnamed skill's name, that work is the closest. Round 122, live model, a recruiter who
+        /// sources on LinkedIn: "Have you used LinkedIn Recruiter?" linked to Zoho Recruit 2 of 2.
+        /// </summary>
+        private static string PartlyNamedHint(string skill, string facts)
+        {
+            foreach (string word in Regex.Split(skill ?? "", @"[\s/-]+"))
+                if (word.Length >= 4 && !Regex.IsMatch(word, @"^(?:tool|tools|framework|platform|service|services|cloud|data|based|server|studio)$", RegexOptions.IgnoreCase) &&
+                    Regex.IsMatch(facts ?? "", @"(?<![\w])" + Regex.Escape(word) + @"(?![\w])", RegexOptions.IgnoreCase))
+                    return $" The facts do mention {word}: the work they give with {word} is the closest, so name that.";
+            return "";
+        }
+
         // The basics of a developer's own field, never a tool to leave unclaimed (round 101).
         private static readonly Regex DeveloperBasics = new(
             @"^(?:oop|oops|object[- ]oriented(?: programming| design)?|multi-?threading|concurrency|threads|design patterns?|data structures?(?: and algorithms)?|" +
@@ -3096,7 +3109,8 @@ namespace InterviewCopilot
                                "showing you understand it. Then one sentence that starts \"In my own work I have\" and names the one piece of work " +
                                "or tool in the facts closest to it, exactly as they give it, never the whole list: never say that you, your team or your project used " +
                                $"{skill} " +
-                               "or anything like it, not even for small scripts or setup. Never invent a project, version or length of time.";
+                               "or anything like it, not even for small scripts or setup. Never invent a project, version or length of time." +
+                               PartlyNamedHint(skill, resumeFacts);
                     // Round 100, live model, a fresher: with the closing line left free, "Have you used Docker?" still said "In the
                     // Node.js API internship we ran the service inside such a container", and MySQL "we wrote SQL queries for the
                     // Node.js REST APIs". A fixed opening held for round 98's languages; "My own work has been" read the whole stack
