@@ -683,6 +683,23 @@ internal static class InterviewTurnTests
                   $"'{own}' is about the candidate's own work, with unnamed tools described by what they do");
         Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", "What are your roles and responsibilities?", true)).Contains("never by a product or library name"),
               "roles and responsibilities keep the own-work format");
+        // Round 103, live model with Detailed on: the 160 to 230 word stretch and its "one concrete example" brought inventions back:
+        // "a Helm chart", "a blue-green rollout", an incident ("a rise in database timeout errors ... connection-pool exhaustion"),
+        // and "fraud checks" in the proud project.
+        {
+            bool before = PromptBuilder.DetailedAnswers;
+            try
+            {
+                PromptBuilder.DetailedAnswers = true;
+                foreach (string q in new[] { "How do you deploy your services?", "How do you monitor your services in production?", "What project are you most proud of?" })
+                {
+                    PromptBuilder.ClearHistory();
+                    string p = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", q, true));
+                    Check(p.Contains("90 to 130 words") && !p.Contains("160 to 230 words"), $"'{q}' gets a moderate Detailed length with no added example");
+                }
+            }
+            finally { PromptBuilder.DetailedAnswers = before; PromptBuilder.ClearHistory(); }
+        }
         foreach (string concept in new[] { "How does Kubernetes deploy pods?", "How do you handle failures in microservices?", "How do you version an API?" })
             Check(!PromptBuilder.IsOwnWorkQuestion(concept), $"'{concept}' is a general technical question");
         PromptBuilder.ClearHistory();

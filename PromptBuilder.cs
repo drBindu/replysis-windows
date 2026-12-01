@@ -2838,6 +2838,12 @@ namespace InterviewCopilot
                 return rule;
             // Round 98: the spoken language answer is one given sentence.
             if (rule.Contains("[your level in ")) return rule;
+            // Round 103, live model with Detailed on: the 160 to 230 word stretch below, with its "one concrete example", brought
+            // back what rounds 86 and 94 took out: "a Helm chart", "a blue-green rollout", an incident nobody had ("a rise in
+            // database timeout errors ... a connection-pool exhaustion issue"), "fraud checks" in the proud project.
+            if (rule.Contains("never by a product or library name") || rule.Contains("why you are proud of it"))
+                return rule + " LENGTH: the candidate chose Detailed answers: 90 to 130 words, with more of the how and the why. Add no " +
+                              "example, incident, event, number, feature or tool the facts do not give to reach that length.";
             switch (qType)
             {
                 case QuestionType.Coding:

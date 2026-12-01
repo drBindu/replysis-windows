@@ -1,3 +1,12 @@
+## Detailed answers stretch the proud and own-practice answers less (2026-12-01, Windows)
+
+With Detailed on, the 160 to 230 word stretch and its "one concrete example" brought back what the proud project and
+own-practice formats had taken out. Live: "a Helm chart" and "a blue-green rollout" for deploying, an incident nobody had
+("a rise in database timeout errors ... a connection-pool exhaustion issue") for monitoring, "fraud checks" and "reduced
+failed payments" in the proud project. These two formats now get 90 to 130 words in Detailed, with more how and why and no
+added example, incident, number or tool. Live after: 101 to 122 words, no Helm, no invented incident. Mac: same if it has
+a Detailed setting and these formats.
+
 ## Developer basics get a plain yes; "No MORE TO SAY" comes off whole (2026-12-01, Windows)
 
 Two things from one live run with a 5 year Java engineer. "Do you know OOP?", "... multithreading?", "... Git?", "Have you
