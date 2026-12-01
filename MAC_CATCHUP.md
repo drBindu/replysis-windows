@@ -1,3 +1,13 @@
+## Hinglish follow-ups after a story are follow-ups (2026-12-01, Windows)
+
+After a failure story, the Hinglish follow-ups were general questions and guessed: "Team mein kitne log the?" got "a
+handful of engineers and a product owner", "Usme kitna time laga?" "about a day", and "Kitne orders affect hue?" was
+answered with the daily order volume. The Hinglish typing step now reads "kitna time laga", "team mein kitne log the",
+"kaise fix kiya" and "kitne X affect hue" as their English questions, the follow-up check reads the English too, and
+"were affected / impacted / involved" counts as pointing back ("How many orders were affected?" was missed in English as
+well). Live after: "[your number] hours", "a team of [your number] engineers", "[your number] orders were affected".
+Mac: same if it has the Hinglish step.
+
 ## Detailed answers no longer ask for an example outside stories (2026-12-01, Windows)
 
 The Detailed stretch (160 to 230 words) asked for "one concrete example where the verified facts support it", and the

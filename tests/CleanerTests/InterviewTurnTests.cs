@@ -401,6 +401,16 @@ internal static class InterviewTurnTests
                                             "Who led the project?", "When did you join?", "How many engineers were on the team?", "What outcome did you get?",
                                             "Where was it deployed?", "How many years of experience do you have with Kafka?" })
                 Check(P(back).Contains(drill), $"'{back}' after an earlier answer still cites it");
+            // Round 107, live model, after a failure story: the Hinglish follow-ups were general questions and guessed. "Team mein kitne
+            // log the?" got "a handful of engineers and a product owner", "Usme kitna time laga?" "about a day", "Kitne orders affect
+            // hue?" was read as daily order volume; "How many orders were affected?" was no drill-down either.
+            foreach (var (hi, en) in new[] { ("Usme kitna time laga?", "How long did it take?"), ("Team mein kitne log the?", "How many people were in the team?"),
+                                             ("Kaise fix kiya?", "How did you fix it?"), ("Kitne orders affect hue?", "How many orders were affected?") })
+            {
+                Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
+                Check(P(hi).Contains(drill), $"'{hi}' after a story cites it");
+            }
+            Check(P("How many orders were affected?").Contains(drill), "'How many orders were affected?' after a story cites it");
             // Round 85, live model: "When did you join your current company?" added the notice period and a start date.
             Check(P("When did you join your current company?").Contains(drill), "when the candidate joined in the past is asked about the earlier answer, not a start date");
             PromptBuilder.ClearHistory();

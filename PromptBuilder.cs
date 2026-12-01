@@ -1312,7 +1312,9 @@ namespace InterviewCopilot
             @"\b(?:kya|kia|hai|hain|mein|batao|bataiye|bataye|bolo|boliye|karo|kariye|kijiye|karein|likho|likhiye|aap|aapka|aapki|aapke|" +
             @"aapne|aapko|apne|apna|apni|apka|apki|apke|kyun|kyon|kyu|humare|hamare|sakte|kaise|kab|koi|kuch|samjhao|samjhaiye|" +
             // Round 91: "CI/CD ke liye kaunsa tool use karte ho?" carried none of the words above.
-            @"kaunsa|konsa|kaunse|konse|liye|karte|kiya|aata|aati)\b",
+            @"kaunsa|konsa|kaunse|konse|liye|karte|kiya|aata|aati|" +
+            // Round 107: "Usme kitna time laga?" and "Kitne orders affect hue?" neither.
+            @"kitna|kitne|kitni|laga|lage|lagi|usme|isme|hue|hua)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private const string HinglishTell = @"(?:kuch\s+)?(?:batao|bataiye|bataye|batayein|batayiye|bolo|boliye|samjhao|samjhaiye|explain karo|share karo|share kijiye)";
@@ -1357,6 +1359,16 @@ namespace InterviewCopilot
                 return "Do you have any questions for us?";
             var diff = Regex.Match(s, @"^(.+?)\s+(?:aur|and|or)\s+(.+?)\s+(?:mein|me|main|ka|ke|ki)\s+(?:kya\s+)?(?:difference|antar|fark|farak)\b");
             if (diff.Success) return $"What is the difference between {diff.Groups[1].Value} and {diff.Groups[2].Value}?";
+            // Round 107, live model, after a failure story: these follow-ups were general questions and guessed ("a handful of
+            // engineers and a product owner", "about a day"; "Kitne orders affect hue?" answered with daily order volume).
+            if (Regex.IsMatch(s, @"\bkitna\s+(?:time|samay|waqt|der)\s+(?:laga|lagaa|lage|lagi)\b|\bkitne\s+(?:din|ghante|hours|days|mahine|months|weeks|hafte)\s+(?:lage|laga|lagi)\b"))
+                return "How long did it take?";
+            if (Regex.IsMatch(s, @"^(?:(?:aapki|aapke|apki|apke|your)\s+)?(?:team|group)\s+(?:mein|me|main)\s+kitne\s+(?:log|logon|members|engineers|people|bande|developers)\s+(?:the|thay|hain|hai|tha)$"))
+                return "How many people were in the team?";
+            if (Regex.IsMatch(s, @"^(?:(?:aapne|apne|tumne)\s+)?(?:(?:use|isse|ise|usko|isko|issue|problem|bug)\s+(?:ko\s+)?)?kaise\s+(?:fix|solve|resolve|theek|thik)\s+(?:kiya|kia|kare|kari|kiye)\b"))
+                return "How did you fix it?";
+            var affected = Regex.Match(s, @"^kitne\s+(?<x>[\w-]+(?:\s+[\w-]+)?)\s+(?:affect|affected|impact|impacted|prabhavit)\s+(?:hue|hua|huye|hui|the|tha)$");
+            if (affected.Success) return $"How many {affected.Groups["x"].Value} were affected?";
             // Round 68, live model: "Aapko hamari company ke baare mein kya pata hai?" was General and made up facts about the
             // interviewer's company; the English question leaves "[one thing you know about the company]".
             if (Regex.IsMatch(s, @"\b(?:hamari|humari|hamare|humare|is|iss|our)\s+(?:company|organi[sz]ation|firm|kampani)\s+(?:ke|ki)\s+(?:baare|bare)\s+(?:mein|me|main)\s+" +
@@ -1719,7 +1731,9 @@ namespace InterviewCopilot
         /// <summary>A short question that points back at what was just said: "How did you fix it?", "What was the team size?".</summary>
         private static readonly Regex PointsBackAtAnswer = new(
             @"\b(?:it|its|that|this|those|these|they|them|there|then)\b|\b(?:did|were|was|had) (?:you|u|your|the|it|they|that|this)\b|" +
-            @"\b(?:your|the) team\b|\bteam size\b|\byour (?:role(?! model)|part|project|stack|setup)\b", RegexOptions.Compiled);
+            @"\b(?:your|the) team\b|\bteam size\b|\byour (?:role(?! model)|part|project|stack|setup)\b|" +
+            // Round 107: "How many orders were affected?" after a story.
+            @"\b(?:were|was) (?:affected|impacted|involved|lost|duplicated)\b", RegexOptions.Compiled);
 
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
@@ -2148,7 +2162,8 @@ namespace InterviewCopilot
             if (History.Count == 0) return false;
             if (IsSimpleDefinitionQuestion(q)) return false;
             if (StandsOnItsOwn(q)) return false;
-            string t = q.ToLower().Trim().TrimEnd('.', '?', '!');
+            // Round 107: read as its English, so "Usme kitna time laga?" is "How long did it take?".
+            string t = HinglishForType(q).ToLower().Trim().TrimEnd('.', '?', '!');
             string[] words = t.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
             // Round 85, live model, after one introduction: these openers caught new questions too. "What metrics do you track
