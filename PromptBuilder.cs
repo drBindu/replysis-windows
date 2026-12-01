@@ -1576,6 +1576,25 @@ namespace InterviewCopilot
                    FeedbackReceivedQuestion.IsMatch(e) || DescribeYouQuestion.IsMatch(e) || CareerGoalsQuestion.IsMatch(e);
         }
 
+        /// <summary>
+        /// The skill a yes or no experience question asks about: "Have you worked with Docker?" gives "Docker". Empty for anything
+        /// else: "Do you know what a deadlock is?", "Do you know Hindi?", "Do you know our company?" (round 90).
+        /// </summary>
+        internal static string AskedSkill(string question)
+        {
+            var m = Regex.Match(question ?? "",
+                @"\b(?:have (?:you|u) (?:ever )?(?:worked (?:with|on)|used|tried)|do (?:you|u) know|are (?:you|u) familiar with|" +
+                @"do (?:you|u) have (?:any )?(?:experience|exposure|knowledge) (?:with|in|of|on)|any experience (?:with|in))\s+" +
+                @"(?<x>[\w.#+/-]+(?: [\w.#+/-]+){0,3}?)(?:\s+(?:before|ever|at all|in production|at work|professionally))?\s*[?.!]*\s*$",
+                RegexOptions.IgnoreCase);
+            if (!m.Success) return "";
+            string x = m.Groups["x"].Value.Trim();
+            if (Regex.IsMatch(x, @"^(?:what|how|why|when|where|which|who|whom|if|whether|about|anyone|someone|anything|our|the company|this company|us|me|him|her|them|it|that)\b", RegexOptions.IgnoreCase) ||
+                Regex.IsMatch(x, @"^(?:hindi|english|tamil|telugu|kannada|marathi|bengali|gujarati|malayalam|punjabi|urdu|french|german|spanish|japanese|arabic)$", RegexOptions.IgnoreCase))
+                return "";
+            return x;
+        }
+
         /// <summary>A working condition asked as yes or no: shifts, nights, weekends, on call, travel, office days (round 89).</summary>
         private static readonly Regex WorkCondition = new(
             @"\b(?:shifts?|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|" +
@@ -2813,6 +2832,16 @@ namespace InterviewCopilot
                     // "... night shifts?" added a past the facts never give: "In my current role we rotate through on-call", "have
                     // handled production incidents for our payments and orders microservices". "One detail" asked for it, and with
                     // "only one the facts state" 4 of 10 still did ("have handled on-call duties before"), so these get their own.
+                    // Round 90, live model: with these tools absent from the facts, "Have you worked with Docker?" got "Yes, we use
+                    // Docker images to package our Java microservices" 2 of 2, and MongoDB, Python, GraphQL and Terraform a flat "No,
+                    // I'm not familiar with GraphQL" 8 of 8: either way a fact nobody gave, and the flat no ends the answer at 7 words.
+                    if (AskedSkill(question) is { Length: > 0 } skill &&
+                        !Regex.IsMatch(resumeFacts ?? "", @"(?<![\w])" + Regex.Escape(skill) + @"(?![\w])", RegexOptions.IgnoreCase))
+                        return $"2 short sentences, about 25 to 45 words. {skill} is not named in the verified facts, so never claim to have used it " +
+                               "and never flatly say no either: the candidate may know it. Say in one plain line what it is or what it is for, " +
+                               "showing you understand it, then connect it to the closest work the facts do name, said as that work: never say " +
+                               $"that you, your team or your project used {skill}, not even for small scripts or setup (the first live run did, " +
+                               "3 of 10). Never invent a project, version or length of time.";
                     if (WorkCondition.IsMatch(q))
                         return WorkCondition.IsMatch((resumeFacts ?? "").ToLower())
                             ? "1-2 short sentences: a plain yes or no from the verified facts, and if they say the candidate has worked this way, " +

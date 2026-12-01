@@ -1,3 +1,14 @@
+## "Have you used X?" for a skill the facts do not name: show understanding, claim nothing (2026-12-01, Windows)
+
+With Docker, MongoDB, Python, GraphQL and Terraform absent from the facts, the live model either claimed them ("Yes, we use
+Docker images to package our Java microservices", 2 of 2) or flatly denied them ("No, I'm not familiar with GraphQL", 8 of
+8, about 7 words). Both are facts nobody gave, and the flat no ends the answer. AskedSkill() finds the skill in "have you
+worked with / used", "do you know", "are you familiar with", "experience with" (not "do you know what ...", spoken
+languages or "our company"); if the facts do not name it, the answer is 2 short sentences: what it is, then the closest
+work the facts do name, never saying you or your team used it and never a flat no. A skill in the facts keeps the normal
+yes. Live after: 0 of 15 claimed use or said no, 31 to 50 words; a few still stretch ("we used similar declarative
+scripts"). Mac: same if it has a yes or no format.
+
 ## Yes or no answers add no invented past; work conditions get a plain answer (2026-12-01, Windows)
 
 The generic yes or no format said "Direct answer + one detail". Live, 8 of 18 answers to "Are you okay with weekend

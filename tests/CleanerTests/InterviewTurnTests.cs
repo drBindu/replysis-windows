@@ -556,12 +556,26 @@ internal static class InterviewTurnTests
                                             "Can you work from office five days a week?" })
                 Check(PromptBuilder.DetectType(cond) == PromptBuilder.QuestionType.YesNo && Fmt(cond).Contains("Never say or suggest that you have done it before"),
                       $"'{cond}' adds no detail the facts do not give");
-            Check(Fmt("Are you ready to relocate?").Contains("[your relocation answer]") && Fmt("Have you used Kafka?").Contains("only one the verified facts state"),
+            Check(Fmt("Are you ready to relocate?").Contains("[your relocation answer]") && Fmt("Have you used PostgreSQL?").Contains("only one the verified facts state"),
                   "relocation keeps its gap and other yes or no questions take details from the facts only");
             PromptBuilder.ClearHistory();
             string nights = string.Join("\n", PromptBuilder.BuildMessages("Customer support executive. US telecom calls on a night shift since 2022.", "Are you okay with night shifts?", true));
             Check(nights.Contains("exactly as they give it") && !nights.Contains("Never say or suggest that you have done it before"),
                   "night shifts in the facts can be told");
+        }
+        // Round 90, live model: with Docker, MongoDB, Python and GraphQL absent from the facts, "Have you worked with Docker?" got
+        // "Yes, we use Docker images ... on EKS" and the others a flat "No, I'm not familiar with GraphQL": both facts nobody gave.
+        {
+            const string facts = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS).";
+            string Fmt(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages(facts, q, true)); }
+            Check(PromptBuilder.AskedSkill("Have you worked with Docker?") == "Docker" && PromptBuilder.AskedSkill("Do you have experience with Python?") == "Python" &&
+                  PromptBuilder.AskedSkill("Are you familiar with GraphQL?") == "GraphQL" && PromptBuilder.AskedSkill("Have you used Spring Boot before?") == "Spring Boot" &&
+                  PromptBuilder.AskedSkill("Do you know what a deadlock is?") == "" && PromptBuilder.AskedSkill("Do you know Hindi?") == "" &&
+                  PromptBuilder.AskedSkill("Do you know our company?") == "", "the skill asked about is found, and only a skill");
+            foreach (string unnamed in new[] { "Have you worked with Docker?", "Have you used MongoDB?", "Do you have experience with Python?", "Are you familiar with GraphQL?" })
+                Check(Fmt(unnamed).Contains("never claim to have used it and never flatly say no"), $"'{unnamed}' neither claims nor denies a skill the facts do not name");
+            foreach (string named in new[] { "Have you used Kafka?", "Do you know Spring Boot?", "Have you worked with Redis?" })
+                Check(!Fmt(named).Contains("never claim to have used it and never flatly say no"), $"'{named}' is in the facts and is answered from them");
         }
         PromptBuilder.ClearHistory();
         string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
