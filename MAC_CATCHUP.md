@@ -1,3 +1,11 @@
+## Stories never guess anyone's gender (2026-12-01, Windows)
+
+Story answers measured on two personas: length is fine (89 to 109 words against 90 to 120), but with a teacher's resume
+the invented student was "he" 7 times and the colleague "She"; the candidate retells the story about a real person whose
+gender nothing here gives. The story format now says to call others "my colleague", "the student", "my manager", "the
+client" or "they", never "he" or "she", unless the facts say who they are (the rule the feedback and describe-you formats
+already had). Live: 4 of 4 with none, 98 to 108 words. Mac: same if Mac builds its own story prompt.
+
 ## A teacher's pass percentage, philosophy and students (2026-12-01, Windows)
 
 A maths teacher's resume, 12 questions on the live model; answers fit the work (CBSE, board exams, parents). Three were

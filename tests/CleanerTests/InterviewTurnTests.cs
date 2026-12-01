@@ -207,6 +207,10 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 74, live model, a teacher: the invented student was "he" 7 times and the colleague "She"; the story format had no
+        // pronoun rule (only the feedback and describe-you formats did).
+        Check(string.Join("\n", PromptBuilder.BuildMessages("Maths teacher, 6 years.", "Tell me about a difficult student you handled.", true)).Contains("never \"he\" or \"she\", unless the verified facts"),
+              "a story never guesses anyone's gender");
         // Round 73, live model, a maths teacher: the pass percentage of their students, their teaching philosophy and handling an
         // uninterested student were technical definitions.
         Check(T("What is the pass percentage of your students?") == PromptBuilder.QuestionType.General, "a teacher's pass percentage is their own figure");

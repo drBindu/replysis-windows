@@ -2813,6 +2813,10 @@ namespace InterviewCopilot
                            "Build the example from the roles and work in the verified facts, and keep it general where they are silent: " +
                            "no invented durations, counts, team sizes, deadlines, events or measured results. Never say you led, were leading, " +
                            "managed or headed anything, and never a title such as lead or manager, unless the facts say so. " +
+                           // Round 74, live model, a teacher: the invented student was "he" 7 times and the colleague "She";
+                           // the candidate retells it about a real person whose gender nothing here gives (round 53's rule).
+                           "Call anyone else in the story \"my colleague\", \"the student\", \"my manager\", \"the client\" or \"they\", " +
+                           "never \"he\" or \"she\", unless the verified facts say who they are. " +
                            "Where a figure belongs, write [your number]. Never invent stats.";
 
                 case QuestionType.Weakness:
