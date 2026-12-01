@@ -439,6 +439,23 @@ internal static class InterviewTurnTests
             // Measured 0.66 ms on the dev laptop (round 51); updates arrive every 240 ms. The guard is for a regex that goes wrong.
             Check(perCall < 5, $"judging one heard update takes {perCall:F3} ms, nothing next to the 240 ms between updates");
         }
+        // Round 96: the whole prompt is built before every answer is asked for, so its time is added to the first words. Tonight
+        // added skill, tool and drill-down checks to it.
+        {
+            const string facts = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, PostgreSQL, Redis, AWS (EKS). Payments and orders microservices.";
+            string[] asked = { "Tell me about yourself.", "How do you deploy your services?", "Have you used Docker?", "What tool do you use for CI/CD?",
+                               "Are you okay with night shifts?", "Kya aapne Docker use kiya hai?", "What is your dream job?", "How would you design Twitter?",
+                               "Which version of Java?", "What project are you most proud of?", "Explain the SOLID principles.", "Write two sum in Python." };
+            PromptBuilder.ClearHistory();
+            for (int i = 0; i < 6; i++) PromptBuilder.AddToHistory($"Question {i} about Kafka?", "We use Kafka for payment and order events between services.");
+            foreach (var a in asked) PromptBuilder.BuildMessages(facts, a, true);   // warm up
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 20; i++) foreach (var a in asked) PromptBuilder.BuildMessages(facts, a, true);
+            double perBuild = sw.Elapsed.TotalMilliseconds / (20.0 * asked.Length);
+            Console.WriteLine($"TIMING  prompt build: {perBuild:F3} ms per answer");
+            PromptBuilder.ClearHistory();
+            Check(perBuild < 20, $"building one answer's prompt takes {perBuild:F3} ms, nothing next to the model's first words");
+        }
 
         // Round 50 (overnight), live model, 9 career goal answers: 3 or 4 tools named in most, "high-throughput" in 5, and "our
         // services" about the current employer in 2. They get their own format.

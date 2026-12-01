@@ -1,3 +1,9 @@
+## Speed guard for the prompt build (2026-12-01, Windows, test only)
+
+After tonight's new checks (drill-down, skills, tools, work conditions, Hinglish shapes), the prompt for one answer is built
+in 1.7 ms with six earlier turns, and judging one heard update takes 0.86 ms (0.66 ms in round 51). A test now fails if
+the prompt build passes 20 ms. Nothing to port; Mac may want the same guard on its own prompt builder.
+
 ## Detailed answers keep the work condition and unnamed skill formats short (2026-12-01, Windows)
 
 With Detailed answers on, yes or no answers are stretched to 60 to 90 words, and that undid two of tonight's fixes. Live:
