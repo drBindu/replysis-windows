@@ -1230,7 +1230,11 @@ namespace InterviewCopilot
             @"\b(?:greatest|biggest|proudest|best) (?:achievement|accomplishment)\b|\bwhat are (?:you|u) (?:most )?proud of\b|" +
             // Round 69: "What is the most difficult decision you have made?" was a technical definition.
             @"\b(?:most difficult|hardest|toughest|biggest|most important) (?:decision|call|choice) (?:you|u) (?:have |'ve |ever )*(?:made|had to make|took|taken)\b|" +
-            @"\b(?:project|work|thing|achievement|accomplishment|feature|system)s? (?:that )?(?:you are|you're|you were|u are) (?:most |really |particularly |very )?proud of\b",
+            @"\b(?:project|work|thing|achievement|accomplishment|feature|system)s? (?:that )?(?:you are|you're|you were|u are) (?:most |really |particularly |very )?proud of\b|" +
+            // Round 86, live model: "What project are you most proud of?" was general and read the stack out, adding "stayed reliable
+            // even during flash sales". The question asked the other way round, and "proudest" on its own, ask for the same story.
+            @"\b(?:what|which) (?:\w+ ){0,2}(?:project|work|thing|achievement|accomplishment|feature|system|moment)s? (?:are|r|were) (?:you|u) " +
+            @"(?:most |really |particularly |very )?(?:proud|proudest) of\b|\bproudest (?:project|work|moment|achievement|accomplishment|day)\b",
             RegexOptions.Compiled);
 
         /// <summary>A request to change the code just given: optimize it, do it in O(n), recursively, handle duplicates (round 48).</summary>
@@ -2925,6 +2929,16 @@ namespace InterviewCopilot
                            "Include all required imports and a runnable entry point when appropriate. After the code, always add " +
                            "2-4 concise spoken sentences on the approach and its time and space complexity. " +
                            "Never refuse, never ask the interviewer to repeat a vague request, and never say you are not a programmer or expert.";
+
+                case QuestionType.Behavioral when Regex.IsMatch(q, @"\bproud(?:est)?\b"):
+                    // Round 86, live model with no story saved: the story format gave "What project are you most proud of?" 99 to
+                    // 112 words that read the whole stack out and added "calculates taxes", "external payment gateways" and "My
+                    // colleague and I", and none said why the candidate was proud. The story bank still replaces this when one fits.
+                    return "One short spoken paragraph, 60 to 90 words. Name the piece of work from the verified facts, say in a sentence or " +
+                           "two what you did on it, then why you are proud of it: what it made possible for the people who use it, or what " +
+                           "it taught you. Name one tool at most, and only if it is the point: never list the stack, which the first live " +
+                           "run did in 5 of 5 answers with \"at most two\". No invented features, durations, counts, team sizes, partners, events or " +
+                           "results; where a result belongs, write [your number]. Call anyone else \"my colleague\" or \"they\", never \"he\" or \"she\".";
 
                 case QuestionType.Behavioral:
                     // Overnight round 3 (2026-11-29), measured on the live model with no story saved: all eight experience

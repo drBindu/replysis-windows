@@ -520,6 +520,17 @@ internal static class InterviewTurnTests
 
         // Round 33: a third batch of 40 harder turns.
         Check(T("Can you walk me through a project you are proud of?") == PromptBuilder.QuestionType.Behavioral, "'walk me through a project you are proud of' is a story, not the introduction");
+        // Round 86, live model: "What project are you most proud of?" was general and came back as the stack read out, plus
+        // "stayed reliable even during flash sales", which nobody said.
+        foreach (string proud in new[] { "What project are you most proud of?", "Which project are you proudest of?", "What work are you most proud of?",
+                                         "What's your proudest moment at work?", "What is your proudest project?", "Which accomplishment are you most proud of?" })
+            Check(T(proud) == PromptBuilder.QuestionType.Behavioral, $"'{proud}' asks for a story");
+        Check(T("Are you proud of your work?") != PromptBuilder.QuestionType.Behavioral, "a yes or no about pride is not a story request");
+        PromptBuilder.ClearHistory();
+        string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
+        Check(proudPrompt.Contains("why you are proud of it") && proudPrompt.Contains("never list the stack"), "a proud question says why, and never lists the stack");
+        Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "Tell me about a time you failed.", true)).Contains("why you are proud of it"),
+              "other stories keep the story format");
         Check(T("Walk me through how you would design a chat app.") != PromptBuilder.QuestionType.Intro, "'walk me through how you would design...' is not the introduction");
         Check(T("Walk me through your background.") == PromptBuilder.QuestionType.Intro && T("Can you walk me through your resume?") == PromptBuilder.QuestionType.Intro,
             "'walk me through your background / resume' is still the introduction");

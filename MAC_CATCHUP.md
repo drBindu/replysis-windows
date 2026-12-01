@@ -1,3 +1,13 @@
+## "What project are you most proud of?" is a story, with a format of its own (2026-12-01, Windows)
+
+"What project are you most proud of?", "Which project are you proudest of?" and "What is your proudest moment?" were
+general questions: live, 47 words reading the stack out, plus "stayed reliable even during flash sales", which nobody said.
+They now route as story requests. With no story saved, the plain story format then gave 99 to 112 words with "calculates
+taxes" and "external payment gateways" and never said why, so a question with "proud" gets its own format: one paragraph,
+60 to 90 words, the work from the facts, what you did, why you are proud of it, no stack list, [your number] for results.
+A saved story still replaces it. Live after: 52 to 72 words, all say why; still 2 to 4 tools named. Mac: same if it has
+these rules.
+
 ## Drill-down openers need a back reference; past joining is not a start date (2026-12-01, Windows)
 
 The drill-down openers ("which database", "what metrics", "what project", "how long", "when is", "where is", "who is")
