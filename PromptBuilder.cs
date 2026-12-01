@@ -1576,6 +1576,13 @@ namespace InterviewCopilot
                    FeedbackReceivedQuestion.IsMatch(e) || DescribeYouQuestion.IsMatch(e) || CareerGoalsQuestion.IsMatch(e);
         }
 
+        /// <summary>Which tool the candidate or their team uses: "What tool do you use for CI/CD?", "Which IDE do you use?".</summary>
+        private static readonly Regex OwnToolQuestion = new(
+            // "Which data structure do you use for an LRU cache?" is a technical question, not the candidate's tooling.
+            @"\b(?:what|which) (?!(?:[\w/-]+ ){0,2}(?:data structure|algorithm|approach|pattern|technique|method|strateg|way\b|logic|formula|steps?\b))" +
+            @"(?:[\w/-]+ ){0,3}(?:do|does) (?:you|u|your team|your company|you guys|your organi[sz]ation) (?:currently |mostly |usually |mainly )?use\b",
+            RegexOptions.Compiled);
+
         /// <summary>A short question that points back at what was just said: "How did you fix it?", "What was the team size?".</summary>
         private static readonly Regex PointsBackAtAnswer = new(
             @"\b(?:it|its|that|this|those|these|they|them|there|then)\b|\b(?:did|were|was|had) (?:you|u|your|the|it|they|that|this)\b|" +
@@ -2740,6 +2747,15 @@ namespace InterviewCopilot
                 return "1-2 short sentences. CITE the exact specifics from your earlier answer " +
                        "(tool names, numbers, team size, project name). Start with the fact itself. " +
                        "Never invent new contradicting facts.";
+
+            // Round 88, live model, with facts that name no such tool: "What tool do you use for CI/CD?" said "AWS CodePipeline",
+            // "What do you use for monitoring?" "CloudWatch ... SNS notifications", "What do you use for logging?" "SLF4J backed by
+            // Logback", "Which IDE do you use?" "IntelliJ IDEA". Which tool the candidate uses is theirs to say.
+            if (qType is QuestionType.Preference or QuestionType.General && OwnToolQuestion.IsMatch(HinglishForType(question).ToLower()))
+                return "1-2 short sentences. This asks which tool the candidate uses. If the verified facts name the one used for this, " +
+                       "give it, then one plain line on how you use it. If they do not, never guess one, not even the usual choice for " +
+                       "this stack: write [your tool] exactly so, brackets included, for the candidate to fill in, then one plain line on " +
+                       "how you use it day to day, naming no other tool.";
 
             // None of these mention bullets, deliberately.
             //

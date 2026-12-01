@@ -1,3 +1,13 @@
+## Which tool the candidate uses is a gap when the facts do not name it (2026-12-01, Windows)
+
+With facts that name no such tool, the live model guessed: "What tool do you use for CI/CD?" said "AWS CodePipeline", "What
+do you use for monitoring?" "CloudWatch ... SNS notifications", "What do you use for logging?" "SLF4J backed by Logback",
+"Which IDE do you use?" "IntelliJ IDEA". A question asking which tool the candidate or their team uses ("what/which ... do
+you use", "does your team use"; not data structures, algorithms or approaches) now gets 1 to 2 short sentences: the tool
+the facts name, or [your tool] for the candidate to fill in, then one plain line on how it is used. Live after: 6 of 6
+unnamed tools left as [your tool]; "Which database do you use?" still says PostgreSQL and caching still says Redis, both in
+the facts. Mac: same if it has these rules.
+
 ## A tool choice for a stated use is a judgement, not a two sentence preference (2026-12-01, Windows)
 
 "Which database would you use for analytics?", "Which cloud is better for a startup?", "What framework would you choose
