@@ -2618,6 +2618,13 @@ namespace InterviewCopilot
         {
             string q = (question ?? "").ToLower();
             if (HasLockedConflict(question ?? "")) return rule;
+            // Round 82, live model with Detailed on: the short gap formats were stretched to 160 to 230 words and padded with
+            // what the gap exists to avoid: "The feedback I've had is [the feedback you received]. My manager told me I keep my
+            // tone calm", a 211 word hobbies answer with four "[your hobby]" gaps, "consistently hit the CSAT targets". A gap
+            // answer stays as short as its format says.
+            if (Regex.IsMatch(rule, @"^(?:1|1-2|2-3) short sentences?\b") &&
+                Regex.IsMatch(rule, @"\[(?:your |one thing|the feedback|how they reacted|what you were doing)[^\]]*\]"))
+                return rule;
             switch (qType)
             {
                 case QuestionType.Coding:

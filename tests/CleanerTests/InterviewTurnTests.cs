@@ -207,6 +207,22 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 82, live model with Detailed answers on: the gap formats were stretched to 160 to 230 words and padded, the
+        // feedback answer inventing the feedback right after its gap ("My manager told me I keep my tone calm").
+        {
+            bool detailedBefore = PromptBuilder.DetailedAnswers;
+            try
+            {
+                PromptBuilder.DetailedAnswers = true;
+                string D(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages("Support executive, 3 years. CSAT targets.", q, true)); }
+                foreach (string g in new[] { "What is your CSAT score?", "What are your hobbies?", "Why is there a gap in your resume?",
+                                             "What do you know about our company?", "What feedback have you received from your manager?" })
+                    Check(!D(g).Contains("chose Detailed answers"), $"with Detailed on, '{g}' keeps its short gap answer");
+                Check(D("Tell me about a time you failed.").Contains("chose Detailed answers") && D("What is Kafka?").Contains("chose Detailed answers"),
+                      "with Detailed on, stories and explanations still get the longer length");
+            }
+            finally { PromptBuilder.DetailedAnswers = detailedBefore; PromptBuilder.ClearHistory(); }
+        }
         // Round 80, live model, after a one-pass O(n) code answer: "Can you optimize it?" printed the same code again as the
         // optimized version, and "What is the time complexity?" ended on the candidate's Java and Spring Boot services.
         {

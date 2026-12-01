@@ -237,6 +237,9 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                 int arrow = turn.IndexOf("=>", StringComparison.Ordinal);
                 if (arrow > 0) PromptBuilder.AddToHistory(turn[..arrow].Trim(), turn[(arrow + 2)..].Trim());
             }
+            // REPLYSIS_DUMP_STYLE_DETAILED=1: as if the candidate chose Detailed answers in Settings (round 82).
+            bool detailedBefore = PromptBuilder.DetailedAnswers;
+            if (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_DETAILED") == "1") PromptBuilder.DetailedAnswers = true;
             int n = 0;
             string? custom = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_QUESTIONS");
             foreach (string q in !string.IsNullOrWhiteSpace(custom) ? custom.Split('|') : new[] { "What is the difference between a process and a thread?", "Can you explain how a hash map works?",
@@ -247,6 +250,7 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                     JsonSerializer.Serialize(new { question = q, type = PromptBuilder.DetectType(PromptBuilder.NormalizeInterviewerQuestion(q)).ToString(),
                                                    messages = PromptBuilder.BuildMessages(resume, q, true) }));
             PromptBuilder.NoticePeriod = noticeBefore;
+            PromptBuilder.DetailedAnswers = detailedBefore;
             (PromptBuilder.WorkType, PromptBuilder.WorkAuth, PromptBuilder.Availability, PromptBuilder.WorkLocation,
              PromptBuilder.PayExpectation, PromptBuilder.OffersInHand) = prefsBefore;
         }

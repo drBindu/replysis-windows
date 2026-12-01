@@ -1,3 +1,13 @@
+## Detailed answers no longer stretch the gap answers (2026-12-01, Windows)
+
+With Detailed answers on in Settings, the short gap formats were stretched to 160 to 230 words and padded with what the gap
+exists to avoid, live: "The feedback I've had is [the feedback you received]. My manager told me I keep my tone calm ...", a
+211 word hobbies answer with four "[your hobby]" gaps, "consistently hit the CSAT targets" after a career gap. A format that
+is 1 to 3 short sentences around a gap ([your number], [your hobbies], [what you were doing], [one thing you know about the
+company], [the feedback you received], [how they reacted]) now keeps its length when Detailed is on; stories and
+explanations still get the longer length. Live: 14 to 28 words, nothing made up; a story still 153 words. Mac: same if Mac
+has a Detailed setting.
+
 ## Code follow-ups: an honest "already optimal", and complexity about the code (2026-12-01, Windows)
 
 Seven follow-ups after an O(n) time, O(1) space Python answer, live. "Can you optimize it?" printed the same code again as
