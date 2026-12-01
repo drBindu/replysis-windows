@@ -1,3 +1,11 @@
+## Owner decision: answers are always in English, Hinglish questions too (2026-12-01, Windows)
+
+The owner chose English. The system prompt said "natural spoken English", yet live a Hinglish question sometimes got a
+Hinglish answer ("Mere paas total paanch saal ka experience hai", "Nahi, mere paas abhi koi aur offer nahi hai", once
+Devanagari). The system line now says "even when the question is in Hindi or Hinglish", and a Hinglish question's format
+adds "answer in English only, never in Hindi, Hinglish or Devanagari". Live after: 6 of 6 Hinglish questions answered in
+English. Mac: please do the same.
+
 ## Hinglish work habits with "Aap" in front (2026-12-01, Windows)
 
 "Aap pressure mein kaise kaam karte ho?" missed the Hinglish work habit reading because of the "Aap" in front, and "Aap

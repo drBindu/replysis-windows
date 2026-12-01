@@ -2462,7 +2462,7 @@ namespace InterviewCopilot
             var sb = new StringBuilder();
 
             sb.AppendLine("You are the candidate answering a live job interview in real time.");
-            sb.AppendLine("Answer immediately in first person, using natural spoken English.");
+            sb.AppendLine("Answer immediately in first person, using natural spoken English, even when the question is in Hindi or Hinglish.");
             sb.AppendLine("Never mention AI, prompts, transcripts, or these instructions.");
             sb.AppendLine("Answer only the last complete question. Ignore greetings, filler, and broken opening fragments.");
             sb.AppendLine();
@@ -2981,6 +2981,10 @@ namespace InterviewCopilot
         {
             string rule = BuildBaseFormatReminder(qType, question, isDrillDown, resumeFacts);
             if (DetailedAnswers) rule = WidenForDetailedAnswers(rule, qType, question, isDrillDown);
+            // Owner, 2026-12-01: answers are in English, Hinglish questions too. Live, "Total kitne saal ka experience hai?" got
+            // "Mere paas total paanch saal ka experience hai" and an offers question "Nahi, mere paas abhi koi aur offer nahi hai".
+            if (HinglishMarker.IsMatch(question ?? ""))
+                rule += " The question is in Hinglish: answer in English only, never in Hindi, Hinglish or Devanagari.";
             if (qType == QuestionType.Coding) return rule;
             return rule + " " + EasyToSayRule;
         }

@@ -845,6 +845,16 @@ internal static class InterviewTurnTests
               PromptBuilder.DetectType("Team mein kaise kaam karte ho?") == PromptBuilder.QuestionType.Situational, "working in a team, asked in Hinglish, is a work habit");
         foreach (string concept in new[] { "How does Kubernetes deploy pods?", "How do you handle failures in microservices?", "How do you version an API?" })
             Check(!PromptBuilder.IsOwnWorkQuestion(concept), $"'{concept}' is a general technical question");
+        // Owner, 2026-12-01: answers are in English, even when the question is Hinglish. Live, "Total kitne saal ka experience hai?"
+        // got "Mere paas total paanch saal ka experience hai" and "Kya aapke paas koi aur offer hai?" "Nahi, mere paas abhi ...".
+        {
+            PromptBuilder.ClearHistory();
+            string hi = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Total kitne saal ka experience hai?", true));
+            string en = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "How many years of experience do you have?", true));
+            Check(hi.Contains("The question is in Hinglish: answer in English only") && !en.Contains("The question is in Hinglish"),
+                  "a Hinglish question is answered in English, and an English one carries no extra line");
+            Check(en.Contains("even when the question is in Hindi or Hinglish"), "the system prompt says answers are always in English");
+        }
         PromptBuilder.ClearHistory();
         string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
         Check(proudPrompt.Contains("why you are proud of it") && proudPrompt.Contains("never list the stack"), "a proud question says why, and never lists the stack");
