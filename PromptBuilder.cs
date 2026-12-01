@@ -1688,6 +1688,11 @@ namespace InterviewCopilot
         internal static bool FactsNameSkill(string skill, string facts)
         {
             string f = facts ?? "";
+            // Round 123, live model: "Have you used Apache Kafka?" explained Kafka to someone who runs it, and "Do you know Amazon
+            // EKS?" ended "In my own work I have used AWS" for an EKS user. The vendor's name, or "framework", is set aside.
+            string bare = Regex.Replace((skill ?? "").Trim(), @"^(?:apache|amazon|aws|microsoft|ms|google|oracle|ibm|adobe|meta)\s+", "", RegexOptions.IgnoreCase);
+            bare = Regex.Replace(bare, @"\s+(?:framework|platform)$", "", RegexOptions.IgnoreCase);
+            if (bare.Length > 0 && !bare.Equals((skill ?? "").Trim(), StringComparison.OrdinalIgnoreCase) && FactsNameSkill(bare, f)) return true;
             string letters = Regex.Replace((skill ?? "").ToLowerInvariant(), @"[\s.\-_]", "");
             if (letters.Length == 0) return false;
             // Each letter may be followed by a space, dot or hyphen in the facts; nothing may run on after the last one, so

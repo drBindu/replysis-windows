@@ -1,3 +1,12 @@
+## A vendor's name in front of a skill no longer hides it (2026-12-01, Windows)
+
+"Have you used Apache Kafka?", "Do you know Amazon EKS?", "Have you used Spring Framework?" and "Do you know Oracle Java?"
+all got the answer for a skill the facts do not name, though Kafka, EKS, Spring Boot and Java 17 are the candidate's own
+stack: live, Kafka was explained to someone who runs it, and EKS ended "In my own work I have used AWS". FactsNameSkill()
+now also tries the name with a vendor in front (Apache, Amazon, AWS, Microsoft, Google, Oracle, IBM, Adobe, Meta) or
+"framework / platform" after it set aside. Live after: a yes from the real work for all four; Excel and Apache Spark, not in
+these facts, keep the careful answer. Mac: same if it has round 90's rule.
+
 ## An unnamed skill whose name the facts partly give points at that work (2026-12-01, Windows)
 
 A recruiter whose facts say "sourcing on Naukri and LinkedIn" asked "Have you used LinkedIn Recruiter?" got the closing line

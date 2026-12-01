@@ -729,6 +729,12 @@ internal static class InterviewTurnTests
             foreach (string other in new[] { "Have you used Postgres?", "Do you know Kubernetes?", "Have you worked with Springboot?", "Do you know K8s?",
                                              "Have you used Amazon Web Services?", "Do you know SQL?", "Have you worked with the cloud?", "Do you know NoSQL?" })
                 Check(!Fmt(other).Contains("never claim to have used it and never flatly say no"), $"'{other}' names a skill the facts give under another name");
+            // Round 123, live model: a vendor's name in front hid the facts' own skills. "Have you used Apache Kafka?" explained Kafka
+            // to someone who runs it; "Do you know Amazon EKS?" ended "In my own work I have used AWS" for an EKS user.
+            foreach (string vendor in new[] { "Have you used Apache Kafka?", "Do you know Amazon EKS?", "Have you used Spring Framework?", "Do you know Oracle Java?" })
+                Check(!Fmt(vendor).Contains("never claim to have used it and never flatly say no"), $"'{vendor}' names a skill the facts give");
+            Check(PromptBuilder.FactsNameSkill("Microsoft Excel", "Data analyst. SQL, Excel, Power BI.") && !PromptBuilder.FactsNameSkill("Apache Spark", facts),
+                  "a vendor's name is set aside, and only that");
             Check(!PromptBuilder.FactsNameSkill("Java", "Frontend developer. JavaScript, React.") && PromptBuilder.FactsNameSkill("Node.js", "Backend in NodeJS and Express.") &&
                   !PromptBuilder.FactsNameSkill("Docker", facts) && !PromptBuilder.FactsNameSkill("EKS", "Kubernetes on premises."), "a name only counts when it is that skill");
         }
