@@ -1,3 +1,12 @@
+## What an incident did to customers or the business is a gap (2026-12-01, Windows)
+
+After a story that said only "some orders were written twice", 6 of 6 impact follow-ups made the impact up: "got charged
+twice", "we reached out to clarify and cancel the extras", "accounting mismatches and required manual reconciliation",
+"extra support tickets". A question about the impact on customers, users or the business (English or Hinglish) now gets 1
+to 2 short sentences: what the earlier answer gives, then "[the impact on customers]" or "[the business impact]", unless
+the earlier answer or the facts already say it. Detailed keeps it short. Live after: 7 of 7 ended on the gap, no charges,
+refunds, tickets or reconciliation. Mac: same if it has the reaction gap.
+
 ## More Hinglish follow-ups after a story (2026-12-01, Windows)
 
 After the same failure story: "Manager ne kya bola?" said "I don't have the exact wording of what the manager said" (the

@@ -420,7 +420,11 @@ internal static class InterviewTurnTests
                                              ("Dobara aisa na ho uske liye kya kiya?", "How did you prevent it from happening again?") })
                 Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
             Check(P("Manager ne kya bola?").Contains("[how they reacted]"), "'Manager ne kya bola?' leaves the reaction as a gap");
-            foreach (string hi in new[] { "Result kya tha?", "Phir kya hua?", "Customer pe kya impact hua?", "Dobara aisa na ho uske liye kya kiya?" })
+            // Round 109, live model, after the same story: 6 of 6 impact answers invented it: "got charged twice", "we reached out to
+            // clarify and cancel the extras", "accounting mismatches and required manual reconciliation", "extra support tickets".
+            foreach (string imp in new[] { "What was the impact on the customer?", "How did it affect customers?", "What was the business impact?", "Customer pe kya impact hua?" })
+                Check(P(imp).Contains("[the impact on customers]") || P(imp).Contains("[the business impact]"), $"'{imp}' leaves the impact the story does not give as a gap");
+            foreach (string hi in new[] { "Result kya tha?", "Phir kya hua?", "Dobara aisa na ho uske liye kya kiya?" })   // the impact one: round 109
                 Check(P(hi).Contains(drill), $"'{hi}' after a story cites it");
             // Round 85, live model: "When did you join your current company?" added the notice period and a start date.
             Check(P("When did you join your current company?").Contains(drill), "when the candidate joined in the past is asked about the earlier answer, not a start date");

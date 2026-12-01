@@ -1730,6 +1730,17 @@ namespace InterviewCopilot
             Regex.IsMatch(facts ?? "", @"\b(?:java|python|c#|c\+\+|javascript|typescript|golang|kotlin|ruby|php|node\.?js|developer|software|programming|" +
                                        @"programmer|backend|frontend|full ?stack|microservices?|computer science)\b", RegexOptions.IgnoreCase);
 
+        /// <summary>What something did to customers or the business: "What was the impact on the customer?" (round 109).</summary>
+        private static readonly Regex ImpactQuestion = new(
+            @"\b(?:impact|effect|affect)\w*\b[^?.]{0,20}\b(?:on|for)\b[^?.]{0,12}\b(?:customers?|users?|clients?|business|revenue|sales|company)\b|" +
+            @"\bhow did (?:it|that|this|the (?:issue|bug|outage|incident|problem)) (?:affect|impact|hurt)\b|" +
+            @"\b(?:business|customer|user|client|revenue) (?:impact|effect)\b", RegexOptions.Compiled);
+
+        /// <summary>Whether the earlier answer or the facts say what happened to customers or the business.</summary>
+        private static bool ImpactGiven(string facts) =>
+            Regex.IsMatch((History.Count > 0 ? History[^1].A : "") + "\n" + (facts ?? ""),
+                @"\b(?:customers?|users?|clients?|revenue|refunds?|complain\w*|tickets?|charged|reconcil\w*|lost|saved|downtime|outage)\b", RegexOptions.IgnoreCase);
+
         /// <summary>A working condition asked as yes or no: shifts, nights, weekends, on call, travel, office days (round 89).</summary>
         private static readonly Regex WorkCondition = new(
             @"\b(?:shifts?|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|" +
@@ -2867,7 +2878,7 @@ namespace InterviewCopilot
             // tone calm", a 211 word hobbies answer with four "[your hobby]" gaps, "consistently hit the CSAT targets". A gap
             // answer stays as short as its format says.
             if (Regex.IsMatch(rule, @"^(?:1|1-2|2-3) short sentences?\b") &&
-                Regex.IsMatch(rule, @"\[(?:your |one thing|the feedback|how they reacted|what you were doing)[^\]]*\]"))
+                Regex.IsMatch(rule, @"\[(?:your |one thing|the feedback|how they reacted|what you were doing|the impact|the business impact)[^\]]*\]"))
                 return rule;
             // Round 98: the spoken language answer is one given sentence.
             if (rule.Contains("[your level in ")) return rule;
@@ -2949,6 +2960,17 @@ namespace InterviewCopilot
                        "quote it: start with the gap \"[how they reacted]\" written exactly so, brackets and the three words inside " +
                        "unchanged: the candidate fills it in, so never fill it yourself, not even a guess like concerned or happy. Then one " +
                        "line starting with \"I\" or \"We\" on what you did next, taken from your earlier answer, and nothing more about them.";
+
+            // Round 109, live model, after a story that said only "some orders were written twice": 6 of 6 impact answers made the
+            // impact up: "got charged twice", "we reached out to clarify and cancel the extras", "accounting mismatches and required
+            // manual reconciliation", "extra support tickets". What it did to customers or the business is the candidate's to say.
+            if (ImpactQuestion.IsMatch(HinglishForType(question).ToLower()) && !ImpactGiven(resumeFacts))
+            {
+                string gap = Regex.IsMatch(HinglishForType(question).ToLower(), @"\b(?:business|revenue|company|sales)\b") ? "[the business impact]" : "[the impact on customers]";
+                return $"1-2 short sentences. What it did to customers or the business is a fact only the candidate knows. Say what the earlier " +
+                       $"answer itself gives, then write \"{gap}\" exactly so, brackets included, for the candidate to fill in. Never describe " +
+                       "charges, refunds, complaints, support tickets, revenue, reconciliation or anyone's feelings yourself.";
+            }
 
             // Drill-down always short — cite exact prior specifics
             if (isDrillDown)
