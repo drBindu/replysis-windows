@@ -207,6 +207,13 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 73, live model, a maths teacher: the pass percentage of their students, their teaching philosophy and handling an
+        // uninterested student were technical definitions.
+        Check(T("What is the pass percentage of your students?") == PromptBuilder.QuestionType.General, "a teacher's pass percentage is their own figure");
+        Check(T("What is your teaching philosophy?") == PromptBuilder.QuestionType.General &&
+              string.Join("\n", PromptBuilder.BuildMessages("Maths teacher, 6 years.", "What is your teaching philosophy?", true)).Contains("about the person"),
+              "a teaching philosophy is about the person");
+        Check(T("How do you handle a student who is not interested in studies?") == PromptBuilder.QuestionType.Situational, "handling a student is about how the candidate works");
         // Round 72, live model, a recruiter: "offer to joining ratio" claimed "a solid conversion"; negotiating a candidate's salary
         // was the candidate's own pay question; "a difficult hire you closed" was general and invented the role's requirements.
         Check(T("What is your offer to joining ratio?") == PromptBuilder.QuestionType.General && T("What is your closure rate?") == PromptBuilder.QuestionType.General,

@@ -1509,7 +1509,9 @@ namespace InterviewCopilot
             @"target achievement|achievements? (?:against|vs) target|productivity|typing speed|wpm|sales(?: numbers?| figures?| targets?)?|revenue|" +
             @"quota(?: attainment)?|conversion(?: rate)?|appraisal(?: rating)?|ratings?|utili[sz]ation|" +
             // Round 72, a recruiter: "What is your offer to joining ratio?" claimed "a solid conversion" nobody gave.
-            @"(?:offer[- ]to[- ]join(?:ing)?|offer acceptance|joining|closure|selection|conversion|attrition|retention|hit|success|win) (?:ratio|rate))\b",
+            @"(?:offer[- ]to[- ]join(?:ing)?|offer acceptance|joining|closure|selection|conversion|attrition|retention|hit|success|win) (?:ratio|rate))\b|" +
+            // Round 73, a teacher: "What is the pass percentage of your students?" was a technical definition.
+            @"\bwhat (?:is|was) the (?:pass|success|placement|selection|conversion|retention|completion|attendance) (?:percentage|rate|ratio) of (?:your|ur) \w+",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>
@@ -1520,7 +1522,9 @@ namespace InterviewCopilot
         internal static readonly Regex PersonalOutlook = new(
             @"\bwhat (?:are|r) (?:you|u) (?:most |really |truly )?passionate about\b|\bwhat (?:is|was) (?:your|ur) (?:dream (?:job|role|company)|ideal (?:job|role))\b|" +
             @"\bhow do (?:you|u) (?:measure|define|see) success\b|\bwhat does success (?:mean|look like) (?:to|for) (?:you|u)\b|" +
-            @"\bwhat (?:are|is) (?:your|ur) expectations?\b",
+            @"\bwhat (?:are|is) (?:your|ur) expectations?\b|" +
+            // Round 73, a teacher: "What is your teaching philosophy?" was a technical definition.
+            @"\bwhat (?:is|was) (?:your|ur) (?:\w+ )?philosophy\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         internal static bool IsOwnWorkQuestion(string question) =>
@@ -1807,7 +1811,7 @@ namespace InterviewCopilot
                              !Regex.IsMatch(t, @"\b(?:team|teammate|manager|boss|colleague|stakeholder|customer|client|yourself|you personally)\b");
             // Round 72, a recruiter: "How do you handle a candidate who declines an offer at the last minute?" was technical.
             if (!inASystem &&
-                Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams|angry|irate|upset|rude|frustrat|unhappy|abusive|shout|complain|escalat|candidate)"))
+                Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams|angry|irate|upset|rude|frustrat|unhappy|abusive|shout|complain|escalat|candidate|student|learner|pupil|patient)"))
                 return QuestionType.Situational;
 
             if (WorkHabitQuestion.IsMatch(t))

@@ -1,3 +1,11 @@
+## A teacher's pass percentage, philosophy and students (2026-12-01, Windows)
+
+A maths teacher's resume, 12 questions on the live model; answers fit the work (CBSE, board exams, parents). Three were
+technical definitions and are now routed by what they ask: "What is the pass percentage of your students?" (and other
+"the X rate of your Y" figures) is the person's own figure with a gap; "What is your teaching philosophy?" (any "your X
+philosophy") is about the person, no tools; handling a student, learner, pupil or patient is a work habit question.
+Live: gaps, 58 to 76 words. Mac: same routing if Mac classifies questions itself.
+
 ## A recruiter's ratios, negotiations and difficult hires (2026-12-01, Windows)
 
 An HR recruiter's resume, 12 questions on the live model; the answers fit the job (Naukri, LinkedIn, changing
