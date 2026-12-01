@@ -709,6 +709,15 @@ internal static class InterviewTurnTests
             Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Kafka (3 years), Java.", "How many years of experience do you have in Kafka?", true)).Contains("[your number] years"),
                   "years the facts give for that skill are used");
             Check(!Fmt("How many years of experience do you have?").Contains("[your number] years"), "the total years are answered from the facts");
+            // Round 125, live model: "Total kitne saal ka experience hai?" was read as a skill called "total kitne saal" ("Total kitne
+            // saal is a way to say how many years ..."), and "Kafka mein kitne saal ka experience hai?" got "roughly five years".
+            foreach (var (hi, en) in new[] { ("Total kitne saal ka experience hai?", "How many years of experience do you have?"),
+                                             ("Kafka mein kitne saal ka experience hai?", "How many years of experience do you have in kafka?"),
+                                             ("Spring Boot pe kitna experience hai?", "How many years of experience do you have in spring boot?") })
+                Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
+            Check(Fmt("Kafka mein kitne saal ka experience hai?").Contains("I've worked with Kafka for [your number] years") &&
+                  Fmt("Python mein kitne saal ka experience hai?").Contains("never claim to have used it and never flatly say no") &&
+                  !Fmt("Total kitne saal ka experience hai?").Contains("never claim to have used it"), "Hinglish years questions get the English formats");
             Check(PromptBuilder.AskedSkill("Have you used a CRM?") == "CRM" &&
                   PromptBuilder.FactsNameSkill(PromptBuilder.AskedSkill("Have you used a CRM?"), "Support executive. Skills: CRM (Salesforce Service Cloud), ticketing."),
                   "\"a CRM\" is looked for as CRM (round 97)");

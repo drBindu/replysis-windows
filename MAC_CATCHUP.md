@@ -1,3 +1,13 @@
+## Hinglish years-of-experience questions (2026-12-01, Windows)
+
+"Total kitne saal ka experience hai?" was read as a skill called "total kitne saal" (live: "Total kitne saal is a way to say
+how many years of professional experience someone has"), and "Kafka mein kitne saal ka experience hai?" got "roughly five
+years", the total. The Hinglish typing step now reads the total question as "How many years of experience do you have?" and
+"X mein/pe kitne saal ka (kitna) experience hai" as "How many years of experience do you have in X?", so they get the
+formats below; the skill keeps the question's own casing in the gap ("I've worked with Kafka for [your number] years").
+Live after: Kafka and Spring Boot gaps, Python careful, the total "five years" from the facts. Mac: same if it has the
+Hinglish step.
+
 ## Years with one skill are a gap unless the facts give them (2026-12-01, Windows)
 
 With facts "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, ...", "How many years of experience do you have in

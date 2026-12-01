@@ -1479,7 +1479,17 @@ namespace InterviewCopilot
                 return $"Have you used {usedSkill.Groups["x"].Value}?";
             var knowsSkill = Regex.Match(s, @"^(?:kya\s+)?(?:aapko|apko|tumhe|tumko)\s+(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:aata|aati|ata|ati|aate)(?:\s+(?:hai|he|h|hain))?$");
             if (knowsSkill.Success) return $"Do you know {knowsSkill.Groups["x"].Value}?";
-            var expSkill = Regex.Match(s, @"^(?:kya\s+)?(?:aapko\s+|aapke paas\s+|apke paas\s+)?(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:mein|me|main|ka|ki)\s+(?:koi\s+)?" +
+            // Round 125, live model: "Total kitne saal ka experience hai?" was read as a skill called "total kitne saal", and "Kafka
+            // mein kitne saal ka experience hai?" got the total years as Kafka's.
+            if (Regex.IsMatch(s, @"^(?:(?:aapka|apka|aapko|your)\s+)?(?:total|overall|kul)\s+(?:kitne\s+(?:saal|varsh|years?)\s+(?:ka|ki)\s+)?(?:experience|exp|anubhav)\s+(?:kitna\s+)?(?:hai|he|h)$|" +
+                                 @"^(?:(?:aapka|apka|aapko|your)\s+)?(?:total|overall|kul)\s+kitne\s+(?:saal|varsh|years?)\s+(?:ka|ki)\s+(?:experience|exp|anubhav)\s+(?:hai|he|h)$|" +
+                                 @"^(?:aapko|apko|aapke paas)\s+kitne\s+(?:saal|varsh|years?)\s+(?:ka|ki)\s+(?:experience|exp|anubhav)\s+(?:hai|he|h)$"))
+                return "How many years of experience do you have?";
+            var expYears = Regex.Match(s, @"^(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:mein|me|main|pe|par|ke saath|ke sath)\s+(?:kitne\s+(?:saal|varsh|years?)\s+(?:ka|ki)|kitna)\s+" +
+                                          @"(?:experience|exp|anubhav)\s+(?:hai|he|h)$");
+            if (expYears.Success && !Regex.IsMatch(expYears.Groups["x"].Value, @"^(?:total|overall|kul|aapka|apka|aapko)$"))
+                return $"How many years of experience do you have in {expYears.Groups["x"].Value}?";
+            var expSkill = Regex.Match(s,@"^(?:kya\s+)?(?:aapko\s+|aapke paas\s+|apke paas\s+)?(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:mein|me|main|ka|ki)\s+(?:koi\s+)?" +
                                          @"(?:experience|exp|anubhav)(?:\s+(?:hai|he|h))?$");
             if (expSkill.Success) return $"Do you have experience with {expSkill.Groups["x"].Value}?";
             // "Kya aapke paas koi aur offer hai?" was General and once answered "Nahi, mere paas abhi koi aur offer nahi hai", a
@@ -3069,8 +3079,10 @@ namespace InterviewCopilot
             // Round 124, live model, facts "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, ...": "How many years of experience
             // do you have in Kafka?" got "about five years", the total given as Kafka's; AWS added "S3 and RDS"; Python "I have zero
             // years of experience in Python".
-            if (DurationSkill(HinglishForType(question)) is { Length: > 0 } durationSkill)
+            if (DurationSkill(HinglishForType(question)) is { Length: > 0 } lowerSkill)
             {
+                // The Hinglish step lowercases; the answer copies the name, so it keeps the question's own casing ("Kafka", round 125).
+                string durationSkill = Regex.Match(question ?? "", Regex.Escape(lowerSkill), RegexOptions.IgnoreCase) is { Success: true } said ? said.Value : lowerSkill;
                 if (SkillIsUnnamed(durationSkill, resumeFacts)) return UnnamedSkillFormat(durationSkill, resumeFacts);
                 if (!SkillDurationGiven(durationSkill, (resumeFacts ?? "") + "\n" + (History.Count > 0 ? History[^1].A : "")))
                     return $"1-2 short sentences. How long the candidate has worked with {durationSkill} is not in the verified facts, and their total " +
