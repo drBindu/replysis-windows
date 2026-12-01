@@ -1314,7 +1314,9 @@ namespace InterviewCopilot
             // Round 91: "CI/CD ke liye kaunsa tool use karte ho?" carried none of the words above.
             @"kaunsa|konsa|kaunse|konse|liye|karte|kiya|aata|aati|" +
             // Round 107: "Usme kitna time laga?" and "Kitne orders affect hue?" neither.
-            @"kitna|kitne|kitni|laga|lage|lagi|usme|isme|hue|hua)\b",
+            @"kitna|kitne|kitni|laga|lage|lagi|usme|isme|hue|hua|" +
+            // Round 118: "Caching ke liye kya use karoge?" only had "liye".
+            @"kaunsi|konsi|karoge|karenge)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private const string HinglishTell = @"(?:kuch\s+)?(?:batao|bataiye|bataye|batayein|batayiye|bolo|boliye|samjhao|samjhaiye|explain karo|share karo|share kijiye)";
@@ -1430,7 +1432,18 @@ namespace InterviewCopilot
             // Round 91, live model: "CI/CD ke liye kaunsa tool use karte ho?" said "AWS CodePipeline ... CodeBuild", "Monitoring ke
             // liye kya use karte ho?" "AWS CloudWatch", and "Kya aapne Docker use kiya hai?" a flat "Nahi": the English questions'
             // formats (rounds 88 and 90) never saw them.
-            var ownTool = Regex.Match(s, @"^(?:(?<for>.+?)\s+ke\s+(?:liye|lie|liya)\s+)?(?:aap\s+|tum\s+)?(?:kaunsa|kaun sa|konsa|kon sa|kaunse|konse|kaun se|kon se|kya)\s+" +
+            // Round 118, live model: the Hinglish tool choices were general questions; "Quick script ke liye kaunsi language use
+            // karoge?" picked Java "since that's the language I work with daily".
+            var choice = Regex.Match(s, @"^(?<for>.+?)\s+ke\s+(?:liye|lie|liya)\s+(?:aap\s+|tum\s+)?(?:kaunsa|kaunsi|konsa|konsi|kaun sa|kaun si|kaunse|konse|kya)\s+" +
+                                        @"(?:(?<what>[\w/.+#-]+(?:\s+[\w/.+#-]+)?)\s+)?use\s+(?:karoge|karogi|karenge|karna chahoge|karna chahenge|karna chahiye)$");
+            if (choice.Success)
+                return choice.Groups["what"].Success
+                    ? $"Which {choice.Groups["what"].Value} would you use for {Your(choice.Groups["for"].Value)}?"
+                    : $"What would you use for {Your(choice.Groups["for"].Value)}?";
+            var best = Regex.Match(s, @"^(?<for>.+?)\s+ke\s+(?:liye|lie|liya)\s+(?:kaunsa|kaunsi|konsa|konsi|kaun sa|kaun si|kaunse|konse)\s+(?<what>[\w/.+#-]+(?:\s+[\w/.+#-]+)?)\s+" +
+                                      @"(?:best|sahi|accha|achha|better|theek)\s+(?:hai|hoga|rahega|hain)$");
+            if (best.Success) return $"Which {best.Groups["what"].Value} is best for {Your(best.Groups["for"].Value)}?";
+            var ownTool = Regex.Match(s,@"^(?:(?<for>.+?)\s+ke\s+(?:liye|lie|liya)\s+)?(?:aap\s+|tum\s+)?(?:kaunsa|kaun sa|konsa|kon sa|kaunse|konse|kaun se|kon se|kya)\s+" +
                                          @"(?:(?<what>[\w/.+#-]+(?:\s+[\w/.+#-]+)?)\s+)?use\s+(?:karte|karti|kar rahe|kar rahi)\s+(?:ho|hain|hai|the)$");
             if (ownTool.Success && (ownTool.Groups["for"].Success || ownTool.Groups["what"].Success))
             {
@@ -3029,7 +3042,7 @@ namespace InterviewCopilot
                 // Round 87, live model: "Which database would you use for analytics?" was "PostgreSQL ... It lets us run rich
                 // queries on the same data we already store" (19 words), "Which cloud is better for a startup?" "AWS ... We already
                 // run our services on AWS EKS". A choice for a stated use is a technical judgement, not the candidate's taste.
-                case QuestionType.Preference when ChoiceForAUse.IsMatch(q):
+                case QuestionType.Preference when ChoiceForAUse.IsMatch(HinglishForType(question).ToLower()):   // round 118: Hinglish too
                     return ChoiceForAUseFormat;
 
                 case QuestionType.Preference:

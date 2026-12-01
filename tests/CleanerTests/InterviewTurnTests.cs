@@ -584,6 +584,15 @@ internal static class InterviewTurnTests
             foreach (string choice in new[] { "Which language would you pick to write a quick script?", "What would you use to cache API responses?",
                                               "Which database would you use to store user sessions?" })
                 Check(Fmt(choice).Contains("fits the use asked about"), $"'{choice}' is a choice for that use");
+            // Round 118, live model: the Hinglish choices were general questions ("Quick script ke liye kaunsi language use karoge?" picked
+            // Java "since that's the language I work with daily"; "Caching ke liye kya use karoge?" told "we store lookup tables ... in Redis").
+            foreach (var (hi, en) in new[] { ("Quick script ke liye kaunsi language use karoge?", "Which language would you use for quick script?"),
+                                             ("Caching ke liye kya use karoge?", "What would you use for caching?"),
+                                             ("Chat app ke liye kaunsa database best hai?", "Which database is best for chat app?") })
+            {
+                Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
+                Check(Fmt(hi).Contains("fits the use asked about"), $"'{hi}' is a choice for that use");
+            }
             foreach (string notChoice in new[] { "What three words would you use to describe yourself?", "Which word would you use to describe your manager?",
                                                  "What approach would you use to debug a memory leak?" })
                 Check(!Fmt(notChoice).Contains("fits the use asked about"), $"'{notChoice}' is about the person, not a tool choice");

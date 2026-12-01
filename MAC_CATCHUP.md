@@ -1,3 +1,12 @@
+## Hinglish tool choices get the choice format (2026-12-01, Windows)
+
+"Quick script ke liye kaunsi language use karoge?", "Caching ke liye kya use karoge?" and "Chat app ke liye kaunsa database
+best hai?" were general questions: live, Java "since that's the language I work with daily" in 40 words, and "we store
+lookup tables and recent order states in Redis", which nobody said. The Hinglish typing step now reads "X ke liye
+kaunsa/kya Y use karoge" as "Which Y would you use for X?" and "X ke liye kaunsa Y best hai" as "Which Y is best for X?",
+with "kaunsi", "konsi", "karoge", "karenge" as Hinglish markers, and the choice check reads the English. Live after: 56 to
+73 words, each with a trade-off. Mac: same if it has the Hinglish step.
+
 ## Tool choices asked with "to" get the choice format too (2026-12-01, Windows)
 
 Round 87's choice format caught "Which database would you use for analytics?" but not "... to <do something>". Live:
