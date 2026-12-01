@@ -1450,6 +1450,15 @@ namespace InterviewCopilot
             return latest < DateTime.Now.Year;
         }
 
+        /// <summary>
+        /// Round 76, live model: after "Why are you looking for a change?" the MORE TO SAY lines were "approach to handling
+        /// high-volume Kafka streams" and "lessons learned from scaling PostgreSQL under load"; after "What are your expectations
+        /// from this role?" "approaches to handling data consistency". What the person might add, asked about themselves, is about them.
+        /// </summary>
+        private const string PersonalMoreToSay =
+            "The MORE TO SAY lines stay on this question: what you could add about yourself if asked, such as what you want in your " +
+            "next team or what has shaped this view, never a technical topic, tool or system.";
+
         /// <summary>"How did your manager react?", "How did the client take it?", "What did your manager say?" (round 58).</summary>
         private static readonly Regex OtherPersonsReaction = new(
             @"\bhow did (?:your |the |ur |my )?(?<who>manager|boss|lead|team ?lead|supervisor|client|customer|stakeholders?|product owner|director|cto|ceo|leadership|management)" +
@@ -2923,7 +2932,7 @@ namespace InterviewCopilot
                     if (PersonalOutlook.IsMatch(q))
                         return "One short spoken paragraph, 40 to 70 words, about the person: what they care about and why, drawn from the " +
                                "kind of work in the facts and said in their own words. Name no tools, languages, databases or services, and " +
-                               "answer about the person, never about a system's metrics.";
+                               "answer about the person, never about a system's metrics. " + PersonalMoreToSay;
                     // Round 61, live model: "What is your CSAT score?" said "My CSAT has consistently been above the target ...
                     // around [your number]", a claim the facts never make. The candidate's own figure is theirs to give.
                     if (PersonalMetric.IsMatch(q))
@@ -2965,7 +2974,8 @@ namespace InterviewCopilot
                         return "1-2 short spoken sentences, 30 to 60 words: a positive, forward-looking reason, such as more ownership, " +
                                "bigger problems or room to grow, that this role offers. Use a reason the facts give if they give one. " +
                                "Never criticise the current employer or team, never claim to have mastered anything, and never say you " +
-                               "want to leave your own field or domain or move to new domains: say you want to go further in it. Name no tools.";
+                               "want to leave your own field or domain or move to new domains: say you want to go further in it. Name no tools. " +
+                               PersonalMoreToSay;
                     // Round 50, live model, 9 career goal answers: most named 3 or 4 tools ("Java, Spring Boot, Kafka and
                     // Redis"), 5 said "high-throughput", and 2 said "our services" about the current employer.
                     if (Regex.IsMatch(q, @"\b(?:where do (?:you|u) see yourself|career (?:goals?|plans?|aspirations?|path)|(?:long|short)[- ]term (?:goals?|plans?)|" +
@@ -2974,7 +2984,7 @@ namespace InterviewCopilot
                                "and how this role fits that path. Talk about the work and the responsibility, not the stack: name at most one tool " +
                                "or technology, and only if it is the point (a goal answer that lists Java, Spring Boot, AWS and a database " +
                                "sounds read out). No buzzwords such as high-throughput or at scale. Never say \"our\" or \"we\" about your " +
-                               "current employer: this is about where you go next.";
+                               "current employer: this is about where you go next. " + PersonalMoreToSay;
                     if (IsOwnWorkQuestion(question))
                         return "1-2 short spoken paragraphs, 60 to 100 words, about the candidate's own project or role, told from " +
                                "the verified facts only. Name only the tools, services and kinds of work the facts name: no other " +

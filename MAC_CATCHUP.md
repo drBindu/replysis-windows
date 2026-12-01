@@ -1,3 +1,12 @@
+## Extra points under personal answers stay on the person (2026-12-01, Windows)
+
+After "Why are you looking for a change?" the MORE TO SAY lines were "approach to handling high-volume Kafka streams" and
+"lessons learned from scaling PostgreSQL under load"; after "What are your expectations from this role?" "approaches to
+handling data consistency". The leaving, career goal and personal outlook formats now say the MORE TO SAY lines stay on
+the question: what the person could add about themselves (what they want in their next team, what shaped this view),
+never a technical topic. Live: "desire for deeper product ownership", "what I value in a team culture". Technical answers
+keep technical extra points. Mac: same if Mac builds these formats.
+
 ## Stories never guess anyone's gender (2026-12-01, Windows)
 
 Story answers measured on two personas: length is fine (89 to 109 words against 90 to 120), but with a teacher's resume

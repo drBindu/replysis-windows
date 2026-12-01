@@ -207,6 +207,13 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 76, live model: personal answers ended with technical MORE TO SAY lines ("approach to handling high-volume Kafka
+        // streams" after "Why are you looking for a change?").
+        foreach (string pq in new[] { "Why are you looking for a change?", "Where do you see yourself in five years?", "What are your expectations from this role?" })
+            Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka.", pq, true)).Contains("MORE TO SAY lines stay on this question"),
+                  $"'{pq}' keeps its extra points about the person");
+        Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka.", "What is Kafka?", true)).Contains("MORE TO SAY lines stay on this question"),
+              "a technical answer keeps technical extra points");
         // Round 74, live model, a teacher: the invented student was "he" 7 times and the colleague "She"; the story format had no
         // pronoun rule (only the feedback and describe-you formats did).
         Check(string.Join("\n", PromptBuilder.BuildMessages("Maths teacher, 6 years.", "Tell me about a difficult student you handled.", true)).Contains("never \"he\" or \"she\", unless the verified facts"),
