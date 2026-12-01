@@ -1,3 +1,12 @@
+## SOLID, ACID, CAP and the OOP pillars are named, in order (2026-12-01, Windows)
+
+A rerun of the 45 question set found one SOLID answer that named no principle, put them in the wrong order and described
+the fifth wrongly (the Law of Demeter); measured, 4 of 6 SOLID answers named none. "Explain the SOLID principles." uses the
+general technical format, whose "never a string of technical terms" had the model avoid the names. For the named sets
+interviews ask most (SOLID, ACID, CAP, the four pillars of OOP) the prompt now carries the parts by name and says to say each
+one, in order; other sets are told to name their parts. Live: SOLID 8 of 8 named in order, OOP and ACID every part.
+Mac: same if Mac builds its own technical prompts.
+
 ## Extra points under personal answers stay on the person (2026-12-01, Windows)
 
 After "Why are you looking for a change?" the MORE TO SAY lines were "approach to handling high-volume Kafka streams" and

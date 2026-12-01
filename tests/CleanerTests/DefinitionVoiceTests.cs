@@ -79,6 +79,15 @@ internal static class DefinitionVoiceTests
              PromptBuilder.DefinitionArticle("What is an API gateway?", "API gateway") == "An" &&
              PromptBuilder.DefinitionArticle("Explain the CAP theorem.", "CAP theorem") == "The" &&
              PromptBuilder.DefinitionArticle("What is Kafka?", "Kafka") == "");
+        // Round 77, live model: 4 of 6 SOLID answers named no principle and got the order wrong.
+        Case("a named set keeps its names", PromptBuilder.DefinitionReminder("SOLID principles", facts).Contains("Liskov Substitution, Interface Segregation, Dependency Inversion") &&
+             PromptBuilder.DefinitionReminder("ACID properties", facts).Contains("Atomicity, Consistency, Isolation, Durability") &&
+             PromptBuilder.DefinitionReminder("OSI layers", facts).Contains("name every part by its usual name") &&
+             !PromptBuilder.DefinitionReminder("polymorphism", facts).Contains("named set") && !PromptBuilder.DefinitionReminder("polymorphism", facts).Contains("usual name"));
+        // The question as asked goes to the general technical format, not the definition one: the names must be there too.
+        Case("the question as asked carries the names too", string.Join("\n", PromptBuilder.BuildMessages(facts, "Explain the SOLID principles.", true)).Contains("Liskov Substitution") &&
+             string.Join("\n", PromptBuilder.BuildMessages(facts, "What are the four pillars of OOP?", true)).Contains("Encapsulation, Abstraction, Inheritance, Polymorphism") &&
+             !string.Join("\n", PromptBuilder.BuildMessages(facts, "How does a hash map work?", true)).Contains("named set"));
         Case("the opening carries it", PromptBuilder.DefinitionReminder("load balancer", facts, "A").Contains("\"A load balancer is\", exactly so") &&
              PromptBuilder.DefinitionReminder("Java", facts).Contains("\"Java is\""));
 

@@ -2455,6 +2455,26 @@ namespace InterviewCopilot
             return m.Success ? char.ToUpperInvariant(m.Groups[1].Value[0]) + m.Groups[1].Value[1..].ToLowerInvariant() : "";
         }
 
+        /// <summary>The named sets interviews ask most, with their parts in order (round 77).</summary>
+        private static readonly (string Pattern, string Parts)[] KnownSets =
+        {
+            (@"\bSOLID\b", "Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, Dependency Inversion"),
+            (@"\bACID\b", "Atomicity, Consistency, Isolation, Durability"),
+            (@"\bCAP\b", "Consistency, Availability, Partition tolerance"),
+            (@"\b(?:pillars|principles|concepts|features) of (?:OOPs?|object[- ]oriented programming)\b|\bOOPs? (?:pillars|principles|concepts)\b",
+             "Encapsulation, Abstraction, Inheritance, Polymorphism"),
+        };
+
+        /// <summary>For a question about one of KnownSets: the rule that every part is said by name, in order; else "".</summary>
+        internal static string NamedSetRule(string text)
+        {
+            string? parts = KnownSets.FirstOrDefault(k => Regex.IsMatch(text ?? "", k.Pattern, RegexOptions.IgnoreCase)).Parts;
+            return parts == null ? "" :
+                $"This is a named set. Say every part by exactly this name, in this order, each with a few plain words: {parts}. " +
+                "These names are the answer the interviewer listens for and are the one exception to keeping technical terms few: " +
+                "never replace them with \"the first\" or \"the second\". ";
+        }
+
         internal static string DefinitionReminder(string term, string resumeFacts, string article = "")
         {
             string t = string.IsNullOrWhiteSpace(term) ? "it" : term;
@@ -2477,6 +2497,17 @@ namespace InterviewCopilot
                 "Cover what it is in plain words, how it works in simple terms (name the key piece once, then explain it plainly), and why it matters in real work. " +
                 "Sound like a person talking, not an encyclopedia: no filler such as basically, pretty smooth or super, no phrases such as general-purpose, " +
                 "is known for or the big advantage is, and never a bare lets you sentence standing in for the explanation. ";
+            // Round 77, live model: 4 of 6 "Explain the SOLID principles." answers named no principle ("The second says ...") and
+            // put them in the wrong order, one leaving out open/closed: the plain-words rule had the model avoid the very names an
+            // interviewer listens for. A named set keeps its names.
+            // The first fix (the rule alone) brought SOLID to 4 of 6; the plain-words rule still won twice, so the sets interviews ask
+            // most carry their names here.
+            string named = NamedSetRule(t);
+            if (named.Length > 0)
+                opening = named + opening;
+            else if (Regex.IsMatch(t, @"\b[A-Z]{3,6}\b") || Regex.IsMatch(t, @"\b(?:principles|properties|pillars|concepts|layers|levels|phases|stages)\b", RegexOptions.IgnoreCase))
+                opening += "If the term stands for a set of parts (SOLID, ACID, CAP, the pillars of OOP, the OSI layers), name every part by its " +
+                           "usual name, in its usual order, each with a few plain words; never describe them only as the first, the second. ";
             const string more =
                 "The MORE TO SAY lines are what an experienced engineer would add if pushed: a deeper mechanism, a gotcha, a trade-off, " +
                 "or when you'd pick something else. Never claim a tool, project or incident that is not in the verified facts.";
@@ -2783,7 +2814,10 @@ namespace InterviewCopilot
                     // 2026-11-30, live model, 3 runs of "How do you reverse a linked list?": 2 came back 183 and 201 words with a
                     // Java code block and a made-up audit story. "Where it sits in your own work" grew into specifics
                     // the facts never gave: Redis "AOF mode so each order update is safely recorded", "I've seen G1 pause".
-                    return "One short spoken paragraph, about 20-30 seconds, 60 to 90 words and never more: three or four sentences. " +
+                    // Round 77, live model: "Explain the SOLID principles." comes here, not to the definition format, and "never a
+                    // string of technical terms" had 4 of 6 answers name no principle and give them in the wrong order.
+                    return NamedSetRule(question) +
+                           "One short spoken paragraph, about 20-30 seconds, 60 to 90 words and never more: three or four sentences. " +
                            "No code block: this is said out loud, unless the interviewer asks you to write or show code. " +
                            "Give the direct answer first, then how it works in plain words, then one real example or trade-off. Name the key idea once and explain it simply; never a string of technical terms. " +
                            // Round 20: the example that stood here ("I use it in the payment services") was copied word for word
