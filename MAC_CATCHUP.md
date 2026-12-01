@@ -1,3 +1,15 @@
+## Under pressure, in a team, biggest achievement, what you know about us (2026-12-01, Windows)
+
+A sweep of 30 common Hinglish questions found 6 misrouted, and comparing with English found one more. Live model:
+"How do you work under pressure?" (English) was technical and answered "I rely on our existing Spring Boot services and
+Kafka streams"; "Pressure mein kaise kaam karte ho?" was technical and put Java and Spring Boot in; "Aapki sabse badi
+achievement kya hai?" was a technical description, not a story; "Aapko hamari company ke baare mein kya pata hai?" made
+up facts about the interviewer's company (the English question leaves "[one thing you know about the company]"); "How do
+you work in a team?" said "I use Kafka topics to share events ... so we see each other's work". Now: working under
+pressure, in a team, independently or remotely is a question about how the person works, with no tools named; "sabse
+badi / mushkil / acchi" read as biggest / hardest / best; the Hinglish company question gets the English format. Live: all
+clean. Mac: same routing if Mac classifies questions itself.
+
 ## Definitions open with their article (2026-12-01, Windows)
 
 16 of 16 live definitions opened without "A" or "The" ("Load balancer is a component", "Deadlock is a situation", "Primary

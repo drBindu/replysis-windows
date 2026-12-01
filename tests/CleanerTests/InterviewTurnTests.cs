@@ -207,6 +207,18 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 68, live model: "How do you work under pressure?" was Technical ("I rely on our existing Spring Boot services and
+        // Kafka streams"); in Hinglish, pressure, the biggest achievement and what they know about the company were misrouted, the
+        // last making up facts about the interviewer's company.
+        foreach (string w in new[] { "How do you work under pressure?", "How do you perform under stress?", "How do you work in a team?", "Pressure mein kaise kaam karte ho?" })
+            Check(T(w) == PromptBuilder.QuestionType.Situational, $"'{w}' is about how the candidate works");
+        Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka.", "How do you work under pressure?", true)).Contains("Name no tools") &&
+              string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka.", "How do you work in a team?", true)).Contains("Name no tools"),
+              "and it names no tools");
+        Check(T("Aapki sabse badi achievement kya hai?") == T("What is your biggest achievement?"), "'sabse badi achievement' is the biggest achievement");
+        Check(T("Aapko hamari company ke baare mein kya pata hai?") == PromptBuilder.QuestionType.WhyRole &&
+              string.Join("\n", PromptBuilder.BuildMessages("Backend engineer.", "Aapko hamari company ke baare mein kya pata hai?", true)).Contains("[one thing you know about the company]"),
+              "'hamari company ke baare mein kya pata hai' is what they know about the company, and leaves the gap");
         // Round 65, live model: communicating with non-technical people was Technical, and 2 of 4 answers ended "I use it in my
         // current work", about nothing.
         foreach (string c in new[] { "How do you explain technical concepts to non technical people?", "How do you communicate with non-technical stakeholders?",

@@ -1327,7 +1327,11 @@ namespace InterviewCopilot
                                  @"agla sawal|agla question)(?:\s+ji)?[,.!:;\s]+)+", "");
             s = Regex.Replace(s, @"^(?:(?:ab|to|toh)\s+)?(?:ye|yeh)\s+(?:batao|bataiye)[,:\s]+(?=\S)", "");
 
-            static string Your(string x) => Regex.Replace(x, @"\b(?:aapka|aapki|aapke|apka|apki|apke|apna|apni|apne|tumhara|tumhari|tumhare)\b", "your").Trim();
+            // "Aapki sabse badi achievement kya hai?" became "What is your sabse badi achievement?", a technical question (round 68).
+            static string Your(string x) => Regex.Replace(Regex.Replace(Regex.Replace(Regex.Replace(x,
+                @"\b(?:aapka|aapki|aapke|apka|apki|apke|apna|apni|apne|tumhara|tumhari|tumhare)\b", "your"),
+                @"\bsabse (?:badi|bada|bade)\b", "biggest"), @"\bsabse (?:mushkil|kathin|tough)\b", "hardest"),
+                @"\bsabse (?:acchi|achhi|accha|achha|acche|achhe)\b", "best").Trim();
             // "Java mein polymorphism" is polymorphism in Java; "Kafka ka use" is the use of Kafka.
             static string Topic(string x)
             {
@@ -1343,6 +1347,17 @@ namespace InterviewCopilot
                 return "Do you have any questions for us?";
             var diff = Regex.Match(s, @"^(.+?)\s+(?:aur|and|or)\s+(.+?)\s+(?:mein|me|main|ka|ke|ki)\s+(?:kya\s+)?(?:difference|antar|fark|farak)\b");
             if (diff.Success) return $"What is the difference between {diff.Groups[1].Value} and {diff.Groups[2].Value}?";
+            // Round 68, live model: "Aapko hamari company ke baare mein kya pata hai?" was General and made up facts about the
+            // interviewer's company; the English question leaves "[one thing you know about the company]".
+            if (Regex.IsMatch(s, @"\b(?:hamari|humari|hamare|humare|is|iss|our)\s+(?:company|organi[sz]ation|firm|kampani)\s+(?:ke|ki)\s+(?:baare|bare)\s+(?:mein|me|main)\s+" +
+                                 @"(?:aap(?:ko)?\s+)?(?:kya|kitna)\s+(?:pata|jaante|jante|maloom|malum)"))
+                return "What do you know about our company?";
+            // "Pressure mein kaise kaam karte ho?" was Technical, and one answer put Java and Spring Boot into it (round 68).
+            var workIn = Regex.Match(s, @"^(.+?)\s+(?:mein|me|main)\s+kaise\s+kaam\s+kar(?:te|ti)\s+(?:ho|hain|hai)\b");
+            if (workIn.Success)
+                return Regex.IsMatch(workIn.Groups[1].Value, @"\b(?:pressure|stress|deadline|deadlines)\b")
+                    ? $"How do you work under {Topic(workIn.Groups[1].Value)}?"
+                    : $"How do you work in {Topic(workIn.Groups[1].Value)}?";
             // "Tight deadlines ko kaise handle karte ho?" was General and put Kafka into how they meet deadlines (round 57).
             var handle = Regex.Match(s, @"^(.+?)(?:\s+(?:ko|se))?\s+kaise\s+(handle|manage|deal|approach|tackle|resolve|prioriti[sz]e)\s+(?:karte|karti|karoge|karogi|karenge|kar lete|kar leti)\b");
             if (handle.Success)
@@ -1760,6 +1775,11 @@ namespace InterviewCopilot
                 return QuestionType.Situational;
 
             if (WorkHabitQuestion.IsMatch(t))
+                return QuestionType.Situational;
+            // Round 68, live model: "How do you work under pressure?" was technical and answered "I rely on our existing Spring
+            // Boot services and Kafka streams to handle spikes": the person's pressure read as the system's load.
+            if (Regex.IsMatch(t, @"\bhow do (?:you|u) (?:work|perform|cope|function|stay calm|keep calm|stay focused|operate)\b[^?.]{0,15}" +
+                                 @"\b(?:under (?:pressure|stress)|with (?:tight )?deadlines|in a team|in teams|with (?:a )?team|independently|alone|remotely|on your own|with others)\b"))
                 return QuestionType.Situational;
             // Round 65, live model: "How do you explain technical concepts to non technical people?" and "How do you communicate
             // with non-technical stakeholders?" were technical, and 2 of 4 answers ended "I use it in my current work", the
@@ -2760,7 +2780,9 @@ namespace InterviewCopilot
                     // Round 29: with no company details, "What do you know about our company?" got "you focus on building
                     // reliable payment and order services at scale ... you value clean APIs": the candidate's own resume
                     // projected onto a company the app knows nothing about.
-                    if (Regex.IsMatch(q, @"\bwhat do (?:you|u) know about\b") && string.IsNullOrWhiteSpace(CompanyName) && string.IsNullOrWhiteSpace(JobDesc))
+                    // Round 68: matched by its English too, or "Aapko hamari company ke baare mein kya pata hai?" made up the company.
+                    if ((Regex.IsMatch(q, @"\bwhat do (?:you|u) know about\b") || Regex.IsMatch(HinglishForType(question).ToLower(), @"\bwhat do (?:you|u) know about\b")) &&
+                        string.IsNullOrWhiteSpace(CompanyName) && string.IsNullOrWhiteSpace(JobDesc))
                         return "2-3 short sentences. Nothing about this company is known here, so never state anything about it, its " +
                                "products, customers, stack, values or plans. Say \"From what I have read, [one thing you know about the company]\" " +
                                "with that gap written exactly as it is, brackets included: the candidate fills it in. Never fill it yourself, and " +
@@ -2793,7 +2815,9 @@ namespace InterviewCopilot
                     string habit = HinglishForType(question).ToLower();
                     bool aboutThePerson = Regex.IsMatch(habit, @"\b(?:pressure|stress\w*|deadlines?|criticism|critici[sz]ed|feedback|teammates?|colleagues?|" +
                                                                @"co-?workers?|manager|boss|priorit\w*|multiple (?:tasks|projects|deadlines)|workload|conflicts?|" +
-                                                               @"disagree\w*|mistakes?|failures?|changing requirements|requirements? changes?|scope creep|motivat\w*)\b");
+                                                               @"disagree\w*|mistakes?|failures?|changing requirements|requirements? changes?|scope creep|motivat\w*|" +
+                                                               // Round 68: "How do you work in a team?" said "I use Kafka topics to share events ... so we see each other's work".
+                                                               @"team|teams|teamwork|collaborat\w*|independently|remotely|alone|on your own|with others)\b");
                     return "One short spoken paragraph, 60 to 90 words, about 25-35 seconds. Say concretely what you actually do, in a few plain steps, and why it works, " +
                            "the way an experienced person in this candidate's own field would. When the question is about pressure, stress, deadlines, criticism, " +
                            "a teammate or a manager, answer about how you work and behave, not about the software or its load. " +
