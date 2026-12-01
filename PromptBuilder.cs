@@ -1398,6 +1398,13 @@ namespace InterviewCopilot
                 return Regex.IsMatch(workIn.Groups[1].Value, @"\b(?:pressure|stress|deadline|deadlines)\b")
                     ? $"How do you work under {Topic(workIn.Groups[1].Value)}?"
                     : $"How do you work in {Topic(workIn.Groups[1].Value)}?";
+            // Round 120, live model: "Aap apni services kaise deploy karte ho?", "Apna code kaise test karte ho?" and "Production mein
+            // services kaise monitor karte ho?" were general and named JUnit, CloudWatch, Helm, Elasticsearch, Kibana, Prometheus.
+            var practice = Regex.Match(s, @"^(?:aap\s+|tum\s+)?(?:(?<where>production|prod|live)\s+(?:mein|me|main)\s+)?(?:(?:apni|apna|apne|aapki|aapka|aapke|tumhari|tumhara)\s+)?" +
+                                          @"(?<x>[\w/-]+(?:\s+[\w/-]+){0,2}?)\s+kaise\s+(?<verb>deploy|test|monitor|version|release|build|debug|scale|secure|document|review|ship|maintain|log)\s+" +
+                                          @"(?:karte|karti|karoge)\s+(?:ho|hain|hai)$");
+            if (practice.Success)
+                return $"How do you {practice.Groups["verb"].Value} your {practice.Groups["x"].Value}{(practice.Groups["where"].Success ? " in production" : "")}?";
             // "Tight deadlines ko kaise handle karte ho?" was General and put Kafka into how they meet deadlines (round 57).
             var handle = Regex.Match(s, @"^(.+?)(?:\s+(?:ko|se))?\s+kaise\s+(handle|manage|deal|approach|tackle|resolve|prioriti[sz]e)\s+(?:karte|karti|karoge|karogi|karenge|kar lete|kar leti)\b");
             if (handle.Success)

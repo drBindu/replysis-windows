@@ -1,3 +1,11 @@
+## Hinglish own-practice questions get the own-practice format (2026-12-01, Windows)
+
+"Aap apni services kaise deploy karte ho?", "Apna code kaise test karte ho?" and "Production mein services kaise monitor
+karte ho?" were general questions and named JUnit, CloudWatch, Helm, Elasticsearch, Kibana and Prometheus, none in the
+facts. The Hinglish typing step now reads "(apni) X kaise deploy/test/monitor/... karte ho" as "How do you <verb> your X
+(in production)?", which gets the own-practice format (tools described by what they do). "Tight deadlines ko kaise handle
+karte ho?" reads as before. Live after: 60 to 73 words, no product names but Docker once. Mac: same if it has the Hinglish step.
+
 ## Hinglish work conditions get the plain answer (2026-12-01, Windows)
 
 "Weekend support kar loge?", "Night shift kar sakte ho?", "Rotational shift mein kaam kar sakte ho?" and "On call rehna

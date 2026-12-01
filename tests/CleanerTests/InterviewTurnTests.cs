@@ -782,6 +782,17 @@ internal static class InterviewTurnTests
             }
             finally { PromptBuilder.DetailedAnswers = before; PromptBuilder.ClearHistory(); }
         }
+        // Round 120, live model: the Hinglish own-practice questions were general and named JUnit, CloudWatch, Helm, Elasticsearch,
+        // Kibana and Prometheus, none of them in the facts.
+        foreach (var (hi, en) in new[] { ("Aap apni services kaise deploy karte ho?", "How do you deploy your services?"),
+                                         ("Apna code kaise test karte ho?", "How do you test your code?"),
+                                         ("Production mein services kaise monitor karte ho?", "How do you monitor your services in production?") })
+        {
+            Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
+            Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", hi, true)).Contains("never by a product or library name"),
+                  $"'{hi}' gets the own-practice format");
+        }
+        Check(PromptBuilder.HinglishForType("Tight deadlines ko kaise handle karte ho?") == "How do you handle tight deadlines?", "the work habit shape still reads as before");
         foreach (string concept in new[] { "How does Kubernetes deploy pods?", "How do you handle failures in microservices?", "How do you version an API?" })
             Check(!PromptBuilder.IsOwnWorkQuestion(concept), $"'{concept}' is a general technical question");
         PromptBuilder.ClearHistory();
