@@ -1,3 +1,10 @@
+## OSI layers and REST principles named too (2026-12-01, Windows)
+
+Six more named-set questions measured live: joins, HTTP methods, access modifiers and types of polymorphism named every part
+every time; one "Explain the OSI model." answer named 3 of the 7 layers and one REST answer 4 of 5. Both join the named sets
+(the seven layers; client-server, stateless, cacheable, uniform interface, layered system, optional code on demand). Live:
+OSI 5 of 5 with all seven, REST 2 of 2. Mac: same if Mac builds its own technical prompts.
+
 ## SOLID, ACID, CAP and the OOP pillars are named, in order (2026-12-01, Windows)
 
 A rerun of the 45 question set found one SOLID answer that named no principle, put them in the wrong order and described

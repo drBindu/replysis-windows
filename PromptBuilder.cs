@@ -2463,6 +2463,10 @@ namespace InterviewCopilot
             (@"\bCAP\b", "Consistency, Availability, Partition tolerance"),
             (@"\b(?:pillars|principles|concepts|features) of (?:OOPs?|object[- ]oriented programming)\b|\bOOPs? (?:pillars|principles|concepts)\b",
              "Encapsulation, Abstraction, Inheritance, Polymorphism"),
+            // Round 78, live model: one "Explain the OSI model." answer named 3 of the 7 layers.
+            (@"\bOSI\b", "Physical, Data Link, Network, Transport, Session, Presentation, Application"),
+            (@"\b(?:principles|constraints|rules) of REST\b|\bREST(?:ful)? (?:principles|constraints)\b",
+             "Client-server, Stateless, Cacheable, Uniform interface, Layered system, and the optional Code on demand"),
         };
 
         /// <summary>For a question about one of KnownSets: the rule that every part is said by name, in order; else "".</summary>
