@@ -1,3 +1,14 @@
+## A skill asked by another name counts as in the facts (2026-12-01, Windows)
+
+Round 90's answer for a skill the facts do not name was reached by skills they do name in another way. Live, with Java 17,
+Spring Boot, PostgreSQL and AWS (EKS) in the facts: "Have you worked with Springboot?" said "the typical environment where
+Spring Boot would be used", "Do you know Kubernetes?" "which can be managed by that kind of orchestration", and Postgres,
+K8s and Amazon Web Services the same: a Spring Boot developer sounding as if they never used it. FactsNameSkill() now
+finds the skill written any way ("Springboot", "NodeJS", "Spring-Boot") and through names that include it (EKS shows
+Kubernetes and AWS, PostgreSQL shows SQL, Redis shows caching, Kafka shows messaging; one way only, and "Java" is never
+found in "JavaScript"). Live after: all six a plain yes from the real work; MongoDB still explained and linked. Mac: same
+if Mac has round 90's rule.
+
 ## Hinglish tool and skill questions reach the same formats (2026-12-01, Windows)
 
 The Hinglish questions missed the two rules below. Live: "CI/CD ke liye kaunsa tool use karte ho?" said "AWS CodePipeline

@@ -588,6 +588,14 @@ internal static class InterviewTurnTests
             foreach (string hiSkill in new[] { "Kya aapne Docker use kiya hai?", "Aapko MongoDB aata hai?", "Python mein experience hai?" })
                 Check(Fmt(hiSkill).Contains("never claim to have used it and never flatly say no"), $"'{hiSkill}' neither claims nor denies a skill the facts do not name");
             Check(!Fmt("Kafka use kiya hai?").Contains("never claim to have used it and never flatly say no"), "a Hinglish question about a skill in the facts is answered from them");
+            // Round 92, live model: the facts' own skills asked by another name got round 90's bridge. "Have you worked with
+            // Springboot?" said "the typical environment where Spring Boot would be used", "Do you know Kubernetes?" with EKS in
+            // the facts "which can be managed by that kind of orchestration".
+            foreach (string other in new[] { "Have you used Postgres?", "Do you know Kubernetes?", "Have you worked with Springboot?", "Do you know K8s?",
+                                             "Have you used Amazon Web Services?", "Do you know SQL?", "Have you worked with the cloud?", "Do you know NoSQL?" })
+                Check(!Fmt(other).Contains("never claim to have used it and never flatly say no"), $"'{other}' names a skill the facts give under another name");
+            Check(!PromptBuilder.FactsNameSkill("Java", "Frontend developer. JavaScript, React.") && PromptBuilder.FactsNameSkill("Node.js", "Backend in NodeJS and Express.") &&
+                  !PromptBuilder.FactsNameSkill("Docker", facts) && !PromptBuilder.FactsNameSkill("EKS", "Kubernetes on premises."), "a name only counts when it is that skill");
         }
         PromptBuilder.ClearHistory();
         string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));

@@ -1618,6 +1618,47 @@ namespace InterviewCopilot
             return x;
         }
 
+        /// <summary>
+        /// Whether the facts give a skill, under its own name written any way ("Springboot" for "Spring Boot", "NodeJS" for
+        /// "Node.js") or under a name that includes it (EKS is Kubernetes on AWS; PostgreSQL is SQL). Round 92, live model: round
+        /// 90's answer for a skill not in the facts went to "Have you worked with Springboot?" ("the typical environment where
+        /// Spring Boot would be used") and "Do you know Kubernetes?" with EKS in the facts.
+        /// </summary>
+        internal static bool FactsNameSkill(string skill, string facts)
+        {
+            string f = facts ?? "";
+            string letters = Regex.Replace((skill ?? "").ToLowerInvariant(), @"[\s.\-_]", "");
+            if (letters.Length == 0) return false;
+            // Each letter may be followed by a space, dot or hyphen in the facts; nothing may run on after the last one, so
+            // "Java" is not found in "JavaScript".
+            string spaced = string.Join(@"[\s.\-_]?", letters.Select(c => Regex.Escape(c.ToString())));
+            if (Regex.IsMatch(f, @"(?<![\w])" + spaced + @"(?![\w])", RegexOptions.IgnoreCase)) return true;
+            foreach (var (asked, evidence) in SkillEvidence)
+                if (Regex.IsMatch(skill.Trim(), "^(?:" + asked + ")$", RegexOptions.IgnoreCase) &&
+                    Regex.IsMatch(f, @"(?<![\w])(?:" + evidence + @")(?![\w])", RegexOptions.IgnoreCase))
+                    return true;
+            return false;
+        }
+
+        // A skill asked about, and the names in the facts that show it. One way only: EKS shows Kubernetes, Kubernetes does not show EKS.
+        private static readonly (string Asked, string Evidence)[] SkillEvidence =
+        {
+            (@"postgres|postgresql|psql", @"postgres(?:ql)?|psql"),
+            (@"kubernetes|k8s|kube", @"kubernetes|k8s|eks|aks|gke|openshift"),
+            (@"aws|amazon web services|amazon cloud", @"aws|amazon web services|eks|ec2|s3|lambda|rds|dynamodb|sqs|sns|cloudwatch|ecs|fargate"),
+            (@"sql|rdbms|relational databases?", @"sql|postgres(?:ql)?|mysql|mariadb|oracle|sqlite|sql server|mssql|t-sql|pl/sql|rdbms"),
+            (@"nosql|no sql", @"nosql|mongo(?:db)?|cassandra|dynamodb|redis|couchbase|cosmos ?db|elasticsearch"),
+            (@"javascript|js", @"javascript|js|typescript|node(?:\.?js)?|react(?:\.?js)?|angular|vue(?:\.?js)?"),
+            (@"mongo|mongodb", @"mongo(?:db)?"),
+            (@"gcp|google cloud(?: platform)?", @"gcp|google cloud|gke|bigquery"),
+            (@"azure|microsoft azure", @"azure|aks"),
+            (@"(?:the )?cloud|cloud computing|public cloud", @"aws|azure|gcp|google cloud|eks|aks|gke|ec2|s3|cloud"),
+            (@"containers?|containeri[sz]ation", @"docker|kubernetes|k8s|eks|aks|gke|ecs|openshift|containers?"),
+            (@"messaging|message (?:queues?|brokers?)|event streaming|pub ?sub", @"kafka|rabbitmq|sqs|sns|pub ?sub|activemq|kinesis"),
+            (@"caching", @"redis|memcached|caching|cache"),
+            (@"spring", @"spring(?: boot| mvc| cloud)?"),
+        };
+
         /// <summary>A working condition asked as yes or no: shifts, nights, weekends, on call, travel, office days (round 89).</summary>
         private static readonly Regex WorkCondition = new(
             @"\b(?:shifts?|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|" +
@@ -2859,7 +2900,7 @@ namespace InterviewCopilot
                     // Docker images to package our Java microservices" 2 of 2, and MongoDB, Python, GraphQL and Terraform a flat "No,
                     // I'm not familiar with GraphQL" 8 of 8: either way a fact nobody gave, and the flat no ends the answer at 7 words.
                     if ((AskedSkill(question) is { Length: > 0 } asked ? asked : AskedSkill(HinglishForType(question))) is { Length: > 0 } skill &&
-                        !Regex.IsMatch(resumeFacts ?? "", @"(?<![\w])" + Regex.Escape(skill) + @"(?![\w])", RegexOptions.IgnoreCase))
+                        !FactsNameSkill(skill, resumeFacts))
                         return $"2 short sentences, about 25 to 45 words. {skill} is not named in the verified facts, so never claim to have used it " +
                                "and never flatly say no either: the candidate may know it. Say in one plain line what it is or what it is for, " +
                                "showing you understand it, then connect it to the closest work the facts do name, said as that work: never say " +
