@@ -1,3 +1,12 @@
+## "Aapne Kafka kahan use kiya hai?" asks where, not whether (2026-12-01, Windows)
+
+A checkpoint of the 45 standard questions after rounds 83 to 98 found one regression, from the Hinglish shapes added
+below: "Aapne Kafka kahan use kiya hai?" (where have you used Kafka) was read as "Have you used kafka kahan?", and "kafka
+kahan" is not in the facts, so Kafka itself got the answer for an unknown skill. The where shape is now "Where have you
+used X?", and a Hinglish question word is never read as part of a skill. Live after: the Hinglish and English questions
+get the same format and answer ("I used Kafka as the event backbone for the payments and orders microservices"). Mac: same
+if it has the Hinglish shapes.
+
 ## Spoken languages the facts do not give are a gap (2026-12-01, Windows)
 
 With a support executive whose facts give English only, the live model made up languages both ways: "Do you know Hindi?"

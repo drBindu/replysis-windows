@@ -644,6 +644,13 @@ internal static class InterviewTurnTests
             foreach (string hiSkill in new[] { "Kya aapne Docker use kiya hai?", "Aapko MongoDB aata hai?", "Python mein experience hai?" })
                 Check(Fmt(hiSkill).Contains("never claim to have used it and never flatly say no"), $"'{hiSkill}' neither claims nor denies a skill the facts do not name");
             Check(!Fmt("Kafka use kiya hai?").Contains("never claim to have used it and never flatly say no"), "a Hinglish question about a skill in the facts is answered from them");
+            // Round 99: "Aapne Kafka kahan use kiya hai?" (where have you used Kafka) became "Have you used kafka kahan?", and
+            // "kafka kahan" is not in the facts, so round 90's answer for an unknown skill went to Kafka itself.
+            Check(PromptBuilder.HinglishForType("Aapne Kafka kahan use kiya hai?") == "Where have you used kafka?" &&
+                  !Fmt("Aapne Kafka kahan use kiya hai?").Contains("never claim to have used it and never flatly say no"),
+                  "'Aapne Kafka kahan use kiya hai?' asks where Kafka was used, not whether");
+            Check(PromptBuilder.HinglishForType("Docker kab use kiya?") == "Docker kab use kiya?" || !PromptBuilder.HinglishForType("Docker kab use kiya?").Contains("kab"),
+                  "a question word is never read as part of the skill");
             // Round 92, live model: the facts' own skills asked by another name got round 90's bridge. "Have you worked with
             // Springboot?" said "the typical environment where Spring Boot would be used", "Do you know Kubernetes?" with EKS in
             // the facts "which can be managed by that kind of orchestration".

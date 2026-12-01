@@ -1413,9 +1413,14 @@ namespace InterviewCopilot
                     ? $"Which {ownTool.Groups["what"].Value} do you use{forWhat}?"
                     : $"What do you use{forWhat}?";
             }
+            // Round 99: "Aapne Kafka kahan use kiya hai?" asks where, and was read as "Have you used kafka kahan?".
+            var whereUsed = Regex.Match(s, @"^(?:kya\s+)?(?:aapne|apne|tumne|aap ne)?\s*(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:kahan|kaha|kidhar|kis jagah|kis project mein)\s+" +
+                                           @"(?:use|kaam)\s+(?:kiya|kia)(?:\s+(?:hai|he|h|hain))?$");
+            if (whereUsed.Success) return $"Where have you used {whereUsed.Groups["x"].Value}?";
             var usedSkill = Regex.Match(s, @"^(?:kya\s+)?(?:aapne|apne|tumne|aap ne)?\s*(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)(?:\s+(?:pe|par|mein|me|ke saath|ke sath|ke upar))?\s+" +
                                            @"(?:use|kaam)\s+(?:kiya|kia)(?:\s+(?:hai|he|h|hain))?$");
-            if (usedSkill.Success && !Regex.IsMatch(usedSkill.Groups["x"].Value, @"^(?:kya|aap|aapne|kabhi|koi|kuch|ye|yeh|is|isko|isse|usko)$"))
+            if (usedSkill.Success && !Regex.IsMatch(usedSkill.Groups["x"].Value, @"^(?:kya|aap|aapne|kabhi|koi|kuch|ye|yeh|is|isko|isse|usko)$") &&
+                !Regex.IsMatch(usedSkill.Groups["x"].Value, @"\b(?:kahan|kaha|kidhar|kab|kaise|kyun|kyon|kyu|kitna|kitne|kitni|kaun|kaunsa|kis|kya)\b"))
                 return $"Have you used {usedSkill.Groups["x"].Value}?";
             var knowsSkill = Regex.Match(s, @"^(?:kya\s+)?(?:aapko|apko|tumhe|tumko)\s+(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:aata|aati|ata|ati|aate)(?:\s+(?:hai|he|h|hain))?$");
             if (knowsSkill.Success) return $"Do you know {knowsSkill.Groups["x"].Value}?";
