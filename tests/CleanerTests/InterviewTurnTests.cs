@@ -399,8 +399,10 @@ internal static class InterviewTurnTests
                 Check(!P(fresh).Contains(drill), $"'{fresh}' asked after an earlier answer is a new question, not a drill-down");
             foreach (string back in new[] { "Which version of Java?", "What version of Spring Boot?", "How much traffic per day?", "How long did it take?",
                                             "Who led the project?", "When did you join?", "How many engineers were on the team?", "What outcome did you get?",
-                                            "Where was it deployed?", "How many years of experience do you have with Kafka?" })
+                                            "Where was it deployed?" })
                 Check(P(back).Contains(drill), $"'{back}' after an earlier answer still cites it");
+            // Round 124: the earlier answer gives total years ("five years ... with Kafka"), not Kafka's own, so that is a gap.
+            Check(P("How many years of experience do you have with Kafka?").Contains("[your number] years"), "years with one skill are a gap even after an earlier answer");
             // Round 107, live model, after a failure story: the Hinglish follow-ups were general questions and guessed. "Team mein kitne
             // log the?" got "a handful of engineers and a product owner", "Usme kitna time laga?" "about a day", "Kitne orders affect
             // hue?" was read as daily order volume; "How many orders were affected?" was no drill-down either.
@@ -696,6 +698,17 @@ internal static class InterviewTurnTests
                 string rec = string.Join("\n", PromptBuilder.BuildMessages("HR Recruiter. Sourcing on Naukri and LinkedIn. Uses Zoho Recruit.", "Have you used LinkedIn Recruiter?", true));
                 Check(rec.Contains("never claim to have used it") && rec.Contains("The facts do mention LinkedIn"), "a skill whose name the facts partly give points at that work");
             }
+            // Round 124, live model, facts "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, ...": "How many years of experience
+            // do you have in Kafka?" got "about five years" (the total, not given per skill), AWS added "S3 and RDS", and Python "I
+            // have zero years of experience in Python".
+            foreach (string dur in new[] { "How many years of experience do you have in Kafka?", "How many years have you worked with Spring Boot?",
+                                           "How much experience do you have with AWS?" })
+                Check(Fmt(dur).Contains("[your number] years"), $"'{dur}' leaves the years with that skill as a gap");
+            Check(Fmt("How many years of experience do you have in Python?").Contains("never claim to have used it and never flatly say no"),
+                  "years with a skill the facts do not name get the careful answer, never zero");
+            Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Kafka (3 years), Java.", "How many years of experience do you have in Kafka?", true)).Contains("[your number] years"),
+                  "years the facts give for that skill are used");
+            Check(!Fmt("How many years of experience do you have?").Contains("[your number] years"), "the total years are answered from the facts");
             Check(PromptBuilder.AskedSkill("Have you used a CRM?") == "CRM" &&
                   PromptBuilder.FactsNameSkill(PromptBuilder.AskedSkill("Have you used a CRM?"), "Support executive. Skills: CRM (Salesforce Service Cloud), ticketing."),
                   "\"a CRM\" is looked for as CRM (round 97)");

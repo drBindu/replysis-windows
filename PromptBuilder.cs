@@ -1753,6 +1753,36 @@ namespace InterviewCopilot
                    "brackets and says the rest; never add a level, a yes, a no or anything about calls.";
         }
 
+        private static bool SkillIsUnnamed(string skill, string facts) =>
+            !FactsNameSkill(skill, facts) && !(DeveloperBasics.IsMatch(skill) && FactsShowSoftwareWork(facts));
+
+        /// <summary>Round 90's answer for a skill the facts do not name: what it is, then the closest real work, claiming nothing.</summary>
+        private static string UnnamedSkillFormat(string skill, string facts) =>
+            $"2 short sentences, about 25 to 45 words. {skill} is not named in the verified facts, so never claim to have used it " +
+            "and never flatly say no either: the candidate may know it. Say in one plain line what it is or what it is for, " +
+            "showing you understand it. Then one sentence that starts \"In my own work I have\" and names the one piece of work " +
+            "or tool in the facts closest to it, exactly as they give it, never the whole list: never say that you, your team or your project used " +
+            $"{skill} " +
+            "or anything like it, not even for small scripts or setup. Never invent a project, version or length of time." +
+            PartlyNamedHint(skill, facts);
+
+        /// <summary>
+        /// The skill a "how many years / how long / how much experience ... with X" question asks about, or "" (round 124).
+        /// </summary>
+        internal static string DurationSkill(string english)
+        {
+            var m = Regex.Match(english ?? "", @"^how (?:many years(?: of (?:experience|exp))?(?: (?:do|have) (?:you|u)(?: have| got)?)?|long (?:have|did) (?:you|u) (?:worked|been working|used|been using)|" +
+                                                @"much (?:experience|exp|hands-on experience) (?:do|have) (?:you|u)(?: have| got)?|many years have (?:you|u) (?:worked|been working|used))\s+" +
+                                                @"(?:in|with|on|using|of)\s+(?<x>[\w.#+/-]+(?:\s+[\w.#+/-]+){0,2}?)\s*[?.!]*\s*$", RegexOptions.IgnoreCase);
+            if (!m.Success) return "";
+            string x = Regex.Replace(m.Groups["x"].Value.Trim(), @"^(?:a|an|the)\s+", "", RegexOptions.IgnoreCase);
+            return Regex.IsMatch(x, @"^(?:total|it|this|that|them|your career|the industry|industry|software|the field|this field|your field|your role|this role)$", RegexOptions.IgnoreCase) ? "" : x;
+        }
+
+        private static bool SkillDurationGiven(string skill, string text) =>
+            Regex.IsMatch(text ?? "", Regex.Escape(skill) + @"[^.\n]{0,25}?\b\d+\+?\s*(?:years?|yrs)\b|\b\d+\+?\s*(?:years?|yrs)\b[^.\n]{0,15}?" + Regex.Escape(skill),
+                          RegexOptions.IgnoreCase);
+
         /// <summary>
         /// When the facts give part of an unnamed skill's name, that work is the closest. Round 122, live model, a recruiter who
         /// sources on LinkedIn: "Have you used LinkedIn Recruiter?" linked to Zoho Recruit 2 of 2.
@@ -3036,6 +3066,18 @@ namespace InterviewCopilot
                        "charges, refunds, complaints, support tickets, revenue, reconciliation or anyone's feelings yourself.";
             }
 
+            // Round 124, live model, facts "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, ...": "How many years of experience
+            // do you have in Kafka?" got "about five years", the total given as Kafka's; AWS added "S3 and RDS"; Python "I have zero
+            // years of experience in Python".
+            if (DurationSkill(HinglishForType(question)) is { Length: > 0 } durationSkill)
+            {
+                if (SkillIsUnnamed(durationSkill, resumeFacts)) return UnnamedSkillFormat(durationSkill, resumeFacts);
+                if (!SkillDurationGiven(durationSkill, (resumeFacts ?? "") + "\n" + (History.Count > 0 ? History[^1].A : "")))
+                    return $"1-2 short sentences. How long the candidate has worked with {durationSkill} is not in the verified facts, and their total " +
+                           $"years of experience are not the same thing: start with \"I've worked with {durationSkill} for [your number] years\" written " +
+                           "so, brackets included, then one plain line on what you do with it, from the facts only, naming nothing else.";
+            }
+
             // Drill-down always short — cite exact prior specifics
             if (isDrillDown)
                 return "1-2 short sentences. CITE the exact specifics from your earlier answer " +
@@ -3108,14 +3150,8 @@ namespace InterviewCopilot
                     // Docker images to package our Java microservices" 2 of 2, and MongoDB, Python, GraphQL and Terraform a flat "No,
                     // I'm not familiar with GraphQL" 8 of 8: either way a fact nobody gave, and the flat no ends the answer at 7 words.
                     if ((AskedSkill(question) is { Length: > 0 } asked ? asked : AskedSkill(HinglishForType(question))) is { Length: > 0 } skill &&
-                        !FactsNameSkill(skill, resumeFacts) && !(DeveloperBasics.IsMatch(skill) && FactsShowSoftwareWork(resumeFacts)))
-                        return $"2 short sentences, about 25 to 45 words. {skill} is not named in the verified facts, so never claim to have used it " +
-                               "and never flatly say no either: the candidate may know it. Say in one plain line what it is or what it is for, " +
-                               "showing you understand it. Then one sentence that starts \"In my own work I have\" and names the one piece of work " +
-                               "or tool in the facts closest to it, exactly as they give it, never the whole list: never say that you, your team or your project used " +
-                               $"{skill} " +
-                               "or anything like it, not even for small scripts or setup. Never invent a project, version or length of time." +
-                               PartlyNamedHint(skill, resumeFacts);
+                        SkillIsUnnamed(skill, resumeFacts))
+                        return UnnamedSkillFormat(skill, resumeFacts);
                     // Round 100, live model, a fresher: with the closing line left free, "Have you used Docker?" still said "In the
                     // Node.js API internship we ran the service inside such a container", and MySQL "we wrote SQL queries for the
                     // Node.js REST APIs". A fixed opening held for round 98's languages; "My own work has been" read the whole stack

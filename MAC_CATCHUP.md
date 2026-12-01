@@ -1,3 +1,13 @@
+## Years with one skill are a gap unless the facts give them (2026-12-01, Windows)
+
+With facts "Backend engineer, 5 years. Java 17, Spring Boot, Kafka, ...", "How many years of experience do you have in
+Kafka?" got "about five years", the total years given as Kafka's; "How much experience do you have with AWS?" added "S3 and
+RDS"; and "... in Python?" said "I have zero years of experience in Python". A how many years / how long / how much
+experience question about one skill now starts "I've worked with X for [your number] years" unless the facts or the earlier
+answer give that skill's years, and a skill the facts do not name gets round 90's careful answer instead of a flat zero.
+The total years ("How many years of experience do you have?") are answered from the facts as before. Live after: 6 of 6
+gaps, no S3 or RDS, Python careful, the total "five years". Mac: same if it has round 90's rule.
+
 ## A vendor's name in front of a skill no longer hides it (2026-12-01, Windows)
 
 "Have you used Apache Kafka?", "Do you know Amazon EKS?", "Have you used Spring Framework?" and "Do you know Oracle Java?"
