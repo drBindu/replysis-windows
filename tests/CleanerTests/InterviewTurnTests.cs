@@ -207,6 +207,17 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 69, live model: personal questions were technical definitions and came back as tool lists ("using PostgreSQL ...
+        // and Redis" for a dream job; latency and error rates for "How do you measure success?").
+        foreach (string p in new[] { "What are you passionate about?", "What is your dream job?", "How do you measure success?", "What are your expectations from this role?" })
+        {
+            Check(T(p) == PromptBuilder.QuestionType.General, $"'{p}' is about the person, not a term");
+            Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka.", p, true)).Contains("Name no tools, languages, databases"),
+                  $"'{p}' names no tools");
+        }
+        Check(T("What is your greatest strength?") == PromptBuilder.QuestionType.WhyRole && T("What is the strength of Kafka?") != PromptBuilder.QuestionType.WhyRole,
+              "the candidate's greatest strength is a strengths question, Kafka's is not");
+        Check(T("What is the most difficult decision you have made?") == PromptBuilder.QuestionType.Behavioral, "the most difficult decision asks for a story");
         // Round 68, live model: "How do you work under pressure?" was Technical ("I rely on our existing Spring Boot services and
         // Kafka streams"); in Hinglish, pressure, the biggest achievement and what they know about the company were misrouted, the
         // last making up facts about the interviewer's company.

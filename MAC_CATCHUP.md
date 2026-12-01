@@ -1,3 +1,12 @@
+## Dream job, passions, success, expectations are about the person (2026-12-01, Windows)
+
+A sweep of 38 common English HR questions found 9 misrouted; 6 were technical definitions. Live: "What is your dream job?"
+listed PostgreSQL, Redis and AWS; "What are you passionate about?" Java, Spring Boot, Kafka and EKS; "How do you measure
+success?" answered with system latency and error rates. Passions, dream or ideal job, measuring or defining success and
+expectations from the role are now general questions with a format about the person that names no tools; "What is your
+greatest strength?" (one) joins the strengths questions; "the most difficult decision you have made" is a story. Live: 51
+to 62 words, no tools. Mac: same routing if Mac classifies questions itself.
+
 ## Under pressure, in a team, biggest achievement, what you know about us (2026-12-01, Windows)
 
 A sweep of 30 common Hinglish questions found 6 misrouted, and comparing with English found one more. Live model:

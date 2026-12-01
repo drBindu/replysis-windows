@@ -1226,6 +1226,8 @@ namespace InterviewCopilot
             @"\b(?:tell me about|describe|talk about|share) the (?:most |biggest |hardest |toughest )(?:\w+ )?(?:bug|problem|project|challenge|decision|mistake|issue)\b|" +
             @"\bgive (?:me |us )?an example (?:of|when|where)\b|" +
             @"\b(?:greatest|biggest|proudest|best) (?:achievement|accomplishment)\b|\bwhat are (?:you|u) (?:most )?proud of\b|" +
+            // Round 69: "What is the most difficult decision you have made?" was a technical definition.
+            @"\b(?:most difficult|hardest|toughest|biggest|most important) (?:decision|call|choice) (?:you|u) (?:have |'ve |ever )*(?:made|had to make|took|taken)\b|" +
             @"\b(?:project|work|thing|achievement|accomplishment|feature|system)s? (?:that )?(?:you are|you're|you were|u are) (?:most |really |particularly |very )?proud of\b",
             RegexOptions.Compiled);
 
@@ -1506,6 +1508,17 @@ namespace InterviewCopilot
             @"quota(?: attainment)?|conversion(?: rate)?|appraisal(?: rating)?|ratings?|utili[sz]ation)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        /// <summary>
+        /// The person's own outlook: "What are you passionate about?", "What is your dream job?", "How do you measure success?",
+        /// "What are your expectations from this role?" (round 69). The definition rule took them as terms, and the live answers
+        /// were tool lists ("using PostgreSQL for strong consistency and Redis for fast caching" for a dream job).
+        /// </summary>
+        internal static readonly Regex PersonalOutlook = new(
+            @"\bwhat (?:are|r) (?:you|u) (?:most |really |truly )?passionate about\b|\bwhat (?:is|was) (?:your|ur) (?:dream (?:job|role|company)|ideal (?:job|role))\b|" +
+            @"\bhow do (?:you|u) (?:measure|define|see) success\b|\bwhat does success (?:mean|look like) (?:to|for) (?:you|u)\b|" +
+            @"\bwhat (?:are|is) (?:your|ur) expectations?\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
             (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase);
@@ -1765,6 +1778,8 @@ namespace InterviewCopilot
                 t.Contains("what interest you") || t.Contains("what attracted") ||
                 t.Contains("what excites you") || t.Contains("what motivates") ||
                 t.Contains("why should we hire") || t.Contains("strengths") ||
+                // Round 69: "What is your greatest strength?" (one) was a technical definition; "the strength of Kafka" still is.
+                Regex.IsMatch(t, @"\b(?:your|ur) (?:\w+ ){0,2}strength\b") ||
                 t.Contains("what makes you"))
                 return QuestionType.WhyRole;
 
@@ -1823,6 +1838,8 @@ namespace InterviewCopilot
             // Round 61, live model, a support executive: "What is your CSAT score?" was technical and claimed "consistently
             // above the target"; "What is your AHT / KPI / typing speed / quality score?" were technical too.
             if (PersonalMetric.IsMatch(t))
+                return QuestionType.General;
+            if (PersonalOutlook.IsMatch(t))   // round 69
                 return QuestionType.General;
             if (PersonalQuestion.IsMatch(t))
                 return Regex.IsMatch(t, @"^how\b") ? QuestionType.Situational : QuestionType.General;
@@ -2872,6 +2889,12 @@ namespace InterviewCopilot
                     // its format must be chosen the same way: "Current company kyun chhodna chahte ho?" never got the leaving
                     // format (round 55). Text with no Hinglish shape comes back as it was.
                     q = HinglishForType(question).ToLower();
+                    // Round 69, live model: "What is your dream job?" listed PostgreSQL, Redis and AWS; "What are you passionate
+                    // about?" Java, Spring Boot, Kafka and EKS; "How do you measure success?" answered with latency and error rates.
+                    if (PersonalOutlook.IsMatch(q))
+                        return "One short spoken paragraph, 40 to 70 words, about the person: what they care about and why, drawn from the " +
+                               "kind of work in the facts and said in their own words. Name no tools, languages, databases or services, and " +
+                               "answer about the person, never about a system's metrics.";
                     // Round 61, live model: "What is your CSAT score?" said "My CSAT has consistently been above the target ...
                     // around [your number]", a claim the facts never make. The candidate's own figure is theirs to give.
                     if (PersonalMetric.IsMatch(q))
