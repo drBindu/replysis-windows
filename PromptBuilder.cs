@@ -1572,6 +1572,11 @@ namespace InterviewCopilot
                    FeedbackReceivedQuestion.IsMatch(e) || DescribeYouQuestion.IsMatch(e) || CareerGoalsQuestion.IsMatch(e);
         }
 
+        /// <summary>A short question that points back at what was just said: "How did you fix it?", "What was the team size?".</summary>
+        private static readonly Regex PointsBackAtAnswer = new(
+            @"\b(?:it|its|that|this|those|these|they|them|there|then)\b|\b(?:did|were|was|had) (?:you|u|your|the|it|they|that|this)\b|" +
+            @"\b(?:your|the) team\b|\bteam size\b|\byour (?:role|part|project|stack|setup)\b", RegexOptions.Compiled);
+
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
             (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase);
@@ -1987,7 +1992,7 @@ namespace InterviewCopilot
             if (StandsOnItsOwn(q)) return false;
             string t = q.ToLower().Trim().TrimEnd('.', '?', '!');
 
-            if (Regex.IsMatch(t, @"^how (many|long|much|often|far|soon|old)")) return true;
+            if (Regex.IsMatch(t, @"^how (many|long|much|often|far|soon|old|big|large)")) return true;
             if (Regex.IsMatch(t, @"^which (version|one|tool|language|framework|company|team|project|platform|stack|cloud|database|year|month|role|position)")) return true;
             if (Regex.IsMatch(t, @"^what (version|year|company|team|tool|language|framework|platform|stack|size|number|percentage|percent|metric|result|outcome|role|position|project)")) return true;
             if (Regex.IsMatch(t, @"^who (said|was|were|is|told|mentioned|managed|led)")) return true;
@@ -2004,9 +2009,13 @@ namespace InterviewCopilot
 
             if (Regex.IsMatch(t, @"(years? of|year experience|how many years|years? experience)")) return true;
 
-            // Short question (<=6 words) with a reference word = drill-down
+            // Short question (<=6 words) with a reference word that points back at the earlier answer = drill-down.
+            // Round 84, live model, after one introduction: "How would you design Twitter?" came back as a 35 word list of the
+            // intro's stack, "How do you handle conflicts?" brought in "Kafka metrics or database logs", and "Which is better,
+            // SQL or NoSQL?" opened on "PostgreSQL, the relational SQL database we use". Any short question with "how" or
+            // "what" in it was a drill-down; a new question has nothing in the earlier answer to cite.
             string[] words = t.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (words.Length <= 6)
+            if (words.Length <= 6 && PointsBackAtAnswer.IsMatch(t))
             {
                 bool hasRef = t.Contains("how") || t.Contains("which") ||
                               t.Contains("what") || t.Contains("who") ||

@@ -379,8 +379,15 @@ internal static class InterviewTurnTests
                                            "What is your current CTC?", "How long is your notice period?", "What are your career goals?", "Why are you leaving?" })
                 Check(!P(own).Contains(drill), $"'{own}' asked after an earlier answer is not a drill-down");
             foreach (string back in new[] { "Which version?", "How many people?", "What was the team size?", "How did you fix it?",
-                                            "Which database did you use?", "What makes you say that?", "You said Kafka, which version?" })
+                                            "Which database did you use?", "What makes you say that?", "You said Kafka, which version?",
+                                            "How big was the team?", "What was the result?", "What tools?", "How did you scale it?" })
                 Check(P(back).Contains(drill), $"'{back}' after an earlier answer still cites it");
+            // Round 84, live model, after the same introduction: "How would you design Twitter?" was a 35 word list of its stack,
+            // "How do you handle conflicts?" brought in "Kafka metrics or database logs".
+            foreach (string fresh in new[] { "How does Kafka work?", "How does a HashMap work?", "How would you design Twitter?", "Which is better, SQL or NoSQL?",
+                                             "When would you use Redis?", "How do you handle conflicts?", "What is your approach to testing?",
+                                             "How do microservices communicate?", "Why use Kafka over RabbitMQ?", "How would you scale a database?" })
+                Check(!P(fresh).Contains(drill), $"'{fresh}' asked after an earlier answer is a new question, not a drill-down");
             PromptBuilder.ClearHistory();
         }
         // Round 56: with one job in the facts, 4 of 4 live introductions added an earlier one ("Earlier I started as a backend

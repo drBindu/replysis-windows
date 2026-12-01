@@ -1,3 +1,14 @@
+## New short questions after an earlier answer are no longer drill-downs (2026-12-01, Windows)
+
+The same drill-down rule as below also caught technical and situational questions: once anything had been answered, any
+question of six words or fewer with "how", "what" or "which" in it got "1-2 short sentences, cite the earlier answer".
+Live, after one introduction: "How would you design Twitter?" was a 35 word list of the intro's stack, "How do you handle
+conflicts?" brought in "Kafka metrics or database logs", "Which is better, SQL or NoSQL?" opened on the candidate's
+PostgreSQL. A short question is now a drill-down only when it points back ("it", "that", "did you", "was the", "your
+team", "team size") or asks a size or count ("how many", "how big"). Live after the fix: Twitter got a real design, the
+conflict answer 68 words with no tools, SQL or NoSQL a real comparison; "How did you scale it?" and "What was the team
+size?" still cite the earlier answer. Mac: same if Mac has a drill-down rule.
+
 ## Short personal questions after an earlier answer keep their own formats (2026-12-01, Windows)
 
 Once anything had been answered, every question of six words or fewer with "what" or "how" in it was a drill-down, and
