@@ -207,6 +207,16 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 59, live model: "Is your notice period negotiable?" answered "Yes, my notice period is negotiable" 2 of 2, "Are you
+        // serving notice?" "Yes, I am currently serving notice", "What is your fixed and variable?" was Technical and invented
+        // what the bonus depends on, "What is your last working day?" was Technical.
+        foreach (string n in new[] { "Is your notice period negotiable?", "Are you serving notice?", "What is your last working day?", "Can you buy out your notice?" })
+            Check(T(n) == PromptBuilder.QuestionType.Availability, $"'{n}' is answered from the notice the profile gives");
+        Check(T("Did you notice any issue in the logs?") != PromptBuilder.QuestionType.Availability, "noticing something in the logs is not the notice period");
+        foreach (string p in new[] { "What is your fixed and variable?", "What is your take home salary?", "Is your salary negotiable?" })
+            Check(T(p) == PromptBuilder.QuestionType.Salary, $"'{p}' is a pay question");
+        Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is your fixed and variable?", true)).Contains("1 short sentence giving current pay"),
+              "the parts of today's pay get the current pay format, with its gap");
         // Round 58, live model, after a failure story: "How did your manager react?" invented the reaction 3 of 3 ("My manager
         // was surprised ..."), "How did the client take it?" 2 of 2, "What did your manager say?" quoted a remark.
         {

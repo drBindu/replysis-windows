@@ -1,3 +1,14 @@
+## Notice period and pay parts asked as yes or no (2026-12-01, Windows)
+
+A sweep of 52 common phrasings found 9 misrouted. The harmful ones, live: "Is your notice period negotiable?" answered "Yes,
+my notice period is negotiable" 2 of 2 and "Are you serving notice?" "Yes, I am currently serving notice", facts nobody
+gave, because anything starting "Is your" or "Are you" became yes or no before the notice rules; "What is your last
+working day?" and "What is your fixed and variable?" were technical (one run tied the bonus to "key delivery targets").
+Notice questions (period, serving, buy out, last working day, relieving date) now get the start date format, and pay
+parts (fixed and variable, take home, in hand, breakup, negotiable) the pay format; the parts of today's pay count as
+current pay. Live: gaps every time, and "Serving notice" from the profile is used. "Did you notice ..." is untouched.
+Mac: same routing if Mac classifies questions itself.
+
 ## Follow-ups never invent how a manager or client reacted (2026-12-01, Windows)
 
 After a story answer, "How did your manager react?" invented the reaction 3 of 3 on the live model ("My manager was

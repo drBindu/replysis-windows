@@ -1605,6 +1605,18 @@ namespace InterviewCopilot
                                  @"\b(?:in|within|by|from|next|immediately|asap|right away|early|earlier|sooner|before|after|tomorrow|today)\b"))
                 return QuestionType.Availability;
 
+            // Round 59, live model: "Is your notice period negotiable?" answered "Yes, my notice period is negotiable" 2 of 2 and
+            // "Are you serving notice?" "Yes, I am currently serving notice", facts nobody gave, as yes or no questions; "What is
+            // your last working day?" was Technical. The notice is answered from the profile only, by the start date format.
+            if (Regex.IsMatch(t, @"\b(?:notice period|serving (?:your |the |my )?notice|on notice|buy ?out (?:your |the )?notice|notice buy ?out|" +
+                                 @"last working (?:day|date)|relieving date)\b"))
+                return QuestionType.Availability;
+            // "What is your fixed and variable?" was Technical: one run explained the words, the other tied the bonus to
+            // "key delivery targets", nobody's fact. Pay parts are pay.
+            if (Regex.IsMatch(t, @"\b(?:fixed (?:and|&|\+) variable|variable (?:pay|component|part|portion)|(?:ctc|salary|pay) break ?-?up|" +
+                                 @"in[- ]hand (?:salary|pay|amount)|take[- ]home)\b|\b(?:salary|ctc|pay|package) (?:is |be )?negotiable\b"))
+                return QuestionType.Salary;
+
             if (Regex.IsMatch(t, @"^(are you|do you|can you|will you|have you|is your|would you|did you|are u|r u)"))
                 return QuestionType.YesNo;
 
@@ -2528,7 +2540,9 @@ namespace InterviewCopilot
                 case QuestionType.Salary:
                     // "Current CTC?" got the expected-pay answer ("I'm flexible and would like to consider the role's
                     // scope"), which dodges a plain question about today's pay (round 13).
-                    if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous)\b") && !Regex.IsMatch(q, @"\bexpect"))
+                    // Round 59: the parts of today's pay ("fixed and variable", "take home", "in hand") are current pay too.
+                    if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous|fixed|variable|break ?-?up|in[- ]hand|take[- ]home)\b") &&
+                        !Regex.IsMatch(q, @"\bexpect"))
                         return "1 short sentence giving current pay. Use a figure only if the facts or live hints give it as the " +
                                "current pay, and never give the expected pay as current pay; otherwise write [your number]. " +
                                "Do not talk about flexibility or the new role's package.";
