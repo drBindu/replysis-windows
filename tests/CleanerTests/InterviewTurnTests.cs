@@ -562,6 +562,18 @@ internal static class InterviewTurnTests
             string nights = string.Join("\n", PromptBuilder.BuildMessages("Customer support executive. US telecom calls on a night shift since 2022.", "Are you okay with night shifts?", true));
             Check(nights.Contains("exactly as they give it") && !nights.Contains("Never say or suggest that you have done it before"),
                   "night shifts in the facts can be told");
+            // Round 95, live model with Detailed on: the 60 to 90 word stretch undid this. "Are you okay with weekend support?" said
+            // "In my current role we run an on-call rotation ... Alerts go through CloudWatch"; night shifts "I've already adjusted
+            // my schedule ... coordinating handoffs with teammates across time zones".
+            bool detailedBefore = PromptBuilder.DetailedAnswers;
+            try
+            {
+                PromptBuilder.DetailedAnswers = true;
+                foreach (string cond in new[] { "Are you okay with weekend support?", "Are you okay with night shifts?", "Have you used MongoDB?" })
+                    Check(!Fmt(cond).Contains("the candidate chose Detailed answers"), $"'{cond}' keeps its short format with Detailed answers on");
+                Check(Fmt("Have you used PostgreSQL?").Contains("the candidate chose Detailed answers"), "a yes about a skill in the facts still gets the Detailed length");
+            }
+            finally { PromptBuilder.DetailedAnswers = detailedBefore; }
         }
         // Round 90, live model: with Docker, MongoDB, Python and GraphQL absent from the facts, "Have you worked with Docker?" got
         // "Yes, we use Docker images ... on EKS" and the others a flat "No, I'm not familiar with GraphQL": both facts nobody gave.

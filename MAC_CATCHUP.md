@@ -1,3 +1,13 @@
+## Detailed answers keep the work condition and unnamed skill formats short (2026-12-01, Windows)
+
+With Detailed answers on, yes or no answers are stretched to 60 to 90 words, and that undid two of tonight's fixes. Live:
+"Are you okay with weekend support?" said "In my current role we run an on-call rotation ... Alerts go through
+CloudWatch", and "Are you okay with night shifts?" "I've already adjusted my schedule ... coordinating handoffs with
+teammates across time zones". Work condition questions and the answer for a skill the facts do not name now keep their
+own length when Detailed is on, like relocation and work authorization already did. Live after, Detailed on: a plain yes,
+6 or 7 words, nothing invented; MongoDB still explained and linked; "Have you used Kafka?" still 62 words. Mac: same if it
+has a Detailed setting.
+
 ## Own-practice answers describe tools by what they do (2026-12-01, Windows)
 
 Follow-up to the note below. "How do you deploy / test / monitor / version your ...?" still named tools the facts never give

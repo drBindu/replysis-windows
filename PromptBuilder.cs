@@ -2803,7 +2803,12 @@ namespace InterviewCopilot
                     return rule;
                 case QuestionType.YesNo when IsWorkAuthorizationQuestion(q) || q.Contains("relocat") || IsOffersQuestion(q) ||
                                              IsOffersQuestion(HinglishForType(question ?? "")) ||   // round 57
-                                             q.Contains("background") || q.Contains("drug"):
+                                             q.Contains("background") || q.Contains("drug") ||
+                                             // Round 95, live model with Detailed on: the stretch below brought back what round 89
+                                             // removed ("In my current role we run an on-call rotation ... Alerts go through
+                                             // CloudWatch", "I've already adjusted my schedule" for night shifts), and padded round
+                                             // 90's answer for a skill the facts do not name.
+                                             WorkCondition.IsMatch(q) || rule.Contains("never claim to have used it and never flatly say no"):
                     return rule;
             }
 
