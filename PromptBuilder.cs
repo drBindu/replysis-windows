@@ -1310,7 +1310,9 @@ namespace InterviewCopilot
         /// <summary>Words that mark a Hinglish question (round 36).</summary>
         private static readonly Regex HinglishMarker = new(
             @"\b(?:kya|kia|hai|hain|mein|batao|bataiye|bataye|bolo|boliye|karo|kariye|kijiye|karein|likho|likhiye|aap|aapka|aapki|aapke|" +
-            @"aapne|aapko|apne|apna|apni|apka|apki|apke|kyun|kyon|kyu|humare|hamare|sakte|kaise|kab|koi|kuch|samjhao|samjhaiye)\b",
+            @"aapne|aapko|apne|apna|apni|apka|apki|apke|kyun|kyon|kyu|humare|hamare|sakte|kaise|kab|koi|kuch|samjhao|samjhaiye|" +
+            // Round 91: "CI/CD ke liye kaunsa tool use karte ho?" carried none of the words above.
+            @"kaunsa|konsa|kaunse|konse|liye|karte|kiya|aata|aati)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private const string HinglishTell = @"(?:kuch\s+)?(?:batao|bataiye|bataye|batayein|batayiye|bolo|boliye|samjhao|samjhaiye|explain karo|share karo|share kijiye)";
@@ -1399,6 +1401,27 @@ namespace InterviewCopilot
                 return "Why are you looking for a change?";
             if (Regex.IsMatch(s, @"\b(?:kyun|kyon|kyu)\b") && Regex.IsMatch(s, @"\b(?:role|company|job|position|team|naukri|organi[sz]ation|profile)\b"))
                 return "Why do you want this role?";
+            // Round 91, live model: "CI/CD ke liye kaunsa tool use karte ho?" said "AWS CodePipeline ... CodeBuild", "Monitoring ke
+            // liye kya use karte ho?" "AWS CloudWatch", and "Kya aapne Docker use kiya hai?" a flat "Nahi": the English questions'
+            // formats (rounds 88 and 90) never saw them.
+            var ownTool = Regex.Match(s, @"^(?:(?<for>.+?)\s+ke\s+(?:liye|lie|liya)\s+)?(?:aap\s+|tum\s+)?(?:kaunsa|kaun sa|konsa|kon sa|kaunse|konse|kaun se|kon se|kya)\s+" +
+                                         @"(?:(?<what>[\w/.+#-]+(?:\s+[\w/.+#-]+)?)\s+)?use\s+(?:karte|karti|kar rahe|kar rahi)\s+(?:ho|hain|hai|the)$");
+            if (ownTool.Success && (ownTool.Groups["for"].Success || ownTool.Groups["what"].Success))
+            {
+                string forWhat = ownTool.Groups["for"].Success ? " for " + Your(ownTool.Groups["for"].Value) : "";
+                return ownTool.Groups["what"].Success
+                    ? $"Which {ownTool.Groups["what"].Value} do you use{forWhat}?"
+                    : $"What do you use{forWhat}?";
+            }
+            var usedSkill = Regex.Match(s, @"^(?:kya\s+)?(?:aapne|apne|tumne|aap ne)?\s*(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)(?:\s+(?:pe|par|mein|me|ke saath|ke sath|ke upar))?\s+" +
+                                           @"(?:use|kaam)\s+(?:kiya|kia)(?:\s+(?:hai|he|h|hain))?$");
+            if (usedSkill.Success && !Regex.IsMatch(usedSkill.Groups["x"].Value, @"^(?:kya|aap|aapne|kabhi|koi|kuch|ye|yeh|is|isko|isse|usko)$"))
+                return $"Have you used {usedSkill.Groups["x"].Value}?";
+            var knowsSkill = Regex.Match(s, @"^(?:kya\s+)?(?:aapko|apko|tumhe|tumko)\s+(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:aata|aati|ata|ati|aate)(?:\s+(?:hai|he|h|hain))?$");
+            if (knowsSkill.Success) return $"Do you know {knowsSkill.Groups["x"].Value}?";
+            var expSkill = Regex.Match(s, @"^(?:kya\s+)?(?:aapko\s+|aapke paas\s+|apke paas\s+)?(?<x>[\w/.+#-]+(?:\s+[\w/.+#-]+){0,2}?)\s+(?:mein|me|main|ka|ki)\s+(?:koi\s+)?" +
+                                         @"(?:experience|exp|anubhav)(?:\s+(?:hai|he|h))?$");
+            if (expSkill.Success) return $"Do you have experience with {expSkill.Groups["x"].Value}?";
             // "Kya aapke paas koi aur offer hai?" was General and once answered "Nahi, mere paas abhi koi aur offer nahi hai", a
             // fact nobody gave (round 57).
             if (Regex.IsMatch(s, @"\b(?:koi|aur|dusra|doosra|dusre|doosre|other|any)\s+(?:(?:aur|dusra|doosra|other|job)\s+)?offers?\b|" +
@@ -2835,7 +2858,7 @@ namespace InterviewCopilot
                     // Round 90, live model: with these tools absent from the facts, "Have you worked with Docker?" got "Yes, we use
                     // Docker images to package our Java microservices" 2 of 2, and MongoDB, Python, GraphQL and Terraform a flat "No,
                     // I'm not familiar with GraphQL" 8 of 8: either way a fact nobody gave, and the flat no ends the answer at 7 words.
-                    if (AskedSkill(question) is { Length: > 0 } skill &&
+                    if ((AskedSkill(question) is { Length: > 0 } asked ? asked : AskedSkill(HinglishForType(question))) is { Length: > 0 } skill &&
                         !Regex.IsMatch(resumeFacts ?? "", @"(?<![\w])" + Regex.Escape(skill) + @"(?![\w])", RegexOptions.IgnoreCase))
                         return $"2 short sentences, about 25 to 45 words. {skill} is not named in the verified facts, so never claim to have used it " +
                                "and never flatly say no either: the candidate may know it. Say in one plain line what it is or what it is for, " +

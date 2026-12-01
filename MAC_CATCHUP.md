@@ -1,3 +1,13 @@
+## Hinglish tool and skill questions reach the same formats (2026-12-01, Windows)
+
+The Hinglish questions missed the two rules below. Live: "CI/CD ke liye kaunsa tool use karte ho?" said "AWS CodePipeline
+... CodeBuild", "Monitoring ke liye kya use karte ho?" "AWS CloudWatch", "Kya aapne Docker use kiya hai?" a flat "Nahi". The
+Hinglish typing step now reads "X ke liye kaunsa/kya ... use karte ho" as "Which ... do you use for X?", "X use kiya hai"
+as "Have you used X?", "Aapko X aata hai" as "Do you know X?", "X mein experience hai" as "Do you have experience with X?",
+and "kaunsa", "liye", "karte", "kiya", "aata" now mark a question as Hinglish. Live after: [your tool] for CI/CD and
+monitoring; Docker, MongoDB, Python explained and linked to the real work; "Kafka use kiya hai?" still a yes from the
+facts. Mac: same if it has a Hinglish step.
+
 ## "Have you used X?" for a skill the facts do not name: show understanding, claim nothing (2026-12-01, Windows)
 
 With Docker, MongoDB, Python, GraphQL and Terraform absent from the facts, the live model either claimed them ("Yes, we use

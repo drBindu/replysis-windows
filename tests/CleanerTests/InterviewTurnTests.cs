@@ -576,6 +576,18 @@ internal static class InterviewTurnTests
                 Check(Fmt(unnamed).Contains("never claim to have used it and never flatly say no"), $"'{unnamed}' neither claims nor denies a skill the facts do not name");
             foreach (string named in new[] { "Have you used Kafka?", "Do you know Spring Boot?", "Have you worked with Redis?" })
                 Check(!Fmt(named).Contains("never claim to have used it and never flatly say no"), $"'{named}' is in the facts and is answered from them");
+            // Round 91, live model: the Hinglish questions missed rounds 88 and 90. "CI/CD ke liye kaunsa tool use karte ho?" said "AWS
+            // CodePipeline ... CodeBuild", "Monitoring ke liye kya use karte ho?" "AWS CloudWatch", "Kya aapne Docker use kiya hai?" "Nahi".
+            foreach (var (hi, en) in new[] { ("CI/CD ke liye kaunsa tool use karte ho?", "Which tool do you use for ci/cd?"),
+                                             ("Monitoring ke liye kya use karte ho?", "What do you use for monitoring?"),
+                                             ("Kya aapne Docker use kiya hai?", "Have you used docker?"), ("Kafka use kiya hai?", "Have you used kafka?"),
+                                             ("Aapko MongoDB aata hai?", "Do you know mongodb?"), ("Python mein experience hai?", "Do you have experience with python?") })
+                Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
+            foreach (string hiTool in new[] { "CI/CD ke liye kaunsa tool use karte ho?", "Monitoring ke liye kya use karte ho?" })
+                Check(Fmt(hiTool).Contains("[your tool]"), $"'{hiTool}' leaves an unnamed tool as a gap");
+            foreach (string hiSkill in new[] { "Kya aapne Docker use kiya hai?", "Aapko MongoDB aata hai?", "Python mein experience hai?" })
+                Check(Fmt(hiSkill).Contains("never claim to have used it and never flatly say no"), $"'{hiSkill}' neither claims nor denies a skill the facts do not name");
+            Check(!Fmt("Kafka use kiya hai?").Contains("never claim to have used it and never flatly say no"), "a Hinglish question about a skill in the facts is answered from them");
         }
         PromptBuilder.ClearHistory();
         string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
