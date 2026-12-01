@@ -2865,11 +2865,19 @@ namespace InterviewCopilot
                     return rule;
             }
 
+            // Round 104, live model, after a failure story: "How long did it take?" in Detailed said "It took roughly four hours" and
+            // added "an event-ID check against Redis"; in Short it left "[your number] hours" 3 of 3. The 60 to 90 words below
+            // left a follow-up nothing true to fill them with.
+            if (isDrillDown)
+                return rule + " LENGTH: the candidate chose Detailed answers: 30 to 60 words, the exact fact first, then how it came " +
+                              "about, all from your earlier answer and the facts. A figure, duration, size or tool that neither gives is " +
+                              "written [your number] or left out, never guessed.";
+
             // A firm word count, and said to override. "Go further than that
             // length" was measured against the live model on 2026-09-28 and was
             // not reliably longer: "Tell me about yourself" came back at 77 words
             // in Detailed against 121 in Short.
-            if (isDrillDown || qType is QuestionType.YesNo or QuestionType.Preference or QuestionType.MemoryRecall)
+            if (qType is QuestionType.YesNo or QuestionType.Preference or QuestionType.MemoryRecall)
                 return rule + " LENGTH: the candidate chose Detailed answers, and this overrides any length above. " +
                               "Answer in 60 to 90 words: the direct answer first, then the specifics behind it. " +
                               "Never invent facts to fill the space.";

@@ -1,3 +1,11 @@
+## Detailed follow-ups keep their gaps (2026-12-01, Windows)
+
+After a failure story with Detailed on, follow-ups were stretched to 60 to 90 words and guessed what the story never said:
+"How long did it take?" got "It took roughly four hours" and "an event-ID check against Redis". Without Detailed the same
+question left "[your number] hours" 3 of 3. A follow-up (drill-down) in Detailed now gets 30 to 60 words: the exact fact,
+then how it came about, from the earlier answer and the facts only, with [your number] for any figure they do not give.
+Live after: 6 of 6 kept the gap, 30 to 42 words. Mac: same if it has a Detailed setting.
+
 ## Detailed answers stretch the proud and own-practice answers less (2026-12-01, Windows)
 
 With Detailed on, the 160 to 230 word stretch and its "one concrete example" brought back what the proud project and

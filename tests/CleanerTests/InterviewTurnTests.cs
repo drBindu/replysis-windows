@@ -683,6 +683,21 @@ internal static class InterviewTurnTests
                   $"'{own}' is about the candidate's own work, with unnamed tools described by what they do");
         Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", "What are your roles and responsibilities?", true)).Contains("never by a product or library name"),
               "roles and responsibilities keep the own-work format");
+        // Round 104, live model with Detailed on, after a failure story: "How long did it take?" said "It took roughly four hours" and
+        // "an event-ID check against Redis"; without Detailed the same question left "[your number] hours" 3 of 3.
+        {
+            bool before = PromptBuilder.DetailedAnswers;
+            try
+            {
+                PromptBuilder.DetailedAnswers = true;
+                PromptBuilder.ClearHistory();
+                PromptBuilder.AddToHistory("Tell me about a time you failed.", "I missed that duplicate Kafka events could arrive, so some orders were written twice. I owned it, added an event ID check, and we redeployed the same day.");
+                string p = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Kafka.", "How long did it take?", true));
+                Check(p.Contains("CITE the exact specifics") && p.Contains("30 to 60 words") && !p.Contains("60 to 90 words"),
+                      "a follow-up in Detailed gets 30 to 60 words, with a gap for any figure the earlier answer does not give");
+            }
+            finally { PromptBuilder.DetailedAnswers = before; PromptBuilder.ClearHistory(); }
+        }
         // Round 103, live model with Detailed on: the 160 to 230 word stretch and its "one concrete example" brought inventions back:
         // "a Helm chart", "a blue-green rollout", an incident ("a rise in database timeout errors ... connection-pool exhaustion"),
         // and "fraud checks" in the proud project.
