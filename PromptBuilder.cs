@@ -1761,6 +1761,13 @@ namespace InterviewCopilot
 
             if (WorkHabitQuestion.IsMatch(t))
                 return QuestionType.Situational;
+            // Round 65, live model: "How do you explain technical concepts to non technical people?" and "How do you communicate
+            // with non-technical stakeholders?" were technical, and 2 of 4 answers ended "I use it in my current work", the
+            // definition format's tie to the job, about nothing.
+            if (Regex.IsMatch(t, @"\bhow do (?:you|u) (?:explain|communicate|present|convey|talk|simplify|translate|break down)\b[^?.]{0,60}" +
+                                 @"\b(?:non[- ]?technical|non[- ]?tech|business (?:people|users|teams?|side|stakeholders)|stakeholders?|clients?|customers?|" +
+                                 @"management|leadership|executives?|layman|laymen|lay people|someone without)\b"))
+                return QuestionType.Situational;
 
             if (t.Contains("what would you do") || t.Contains("how would you handle") ||
                 t.Contains("if you were") || t.Contains("hypothetically") ||

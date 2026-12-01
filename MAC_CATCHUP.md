@@ -1,3 +1,12 @@
+## Explaining to non-technical people is about how you work (2026-12-01, Windows)
+
+"How do you explain technical concepts to non technical people?" and "How do you communicate with non-technical
+stakeholders?" were technical definitions, and 2 of 4 live answers ended "I use it in my current work", the definition
+format's tie to the job, about nothing. Explaining, communicating or presenting to non-technical people, business users,
+stakeholders, clients, management or leadership is now a question about how the person works. "How do you explain the
+CAP theorem?" stays technical. Live: 5 of 5 natural, 77 to 91 words. A data analyst persona (SQL, Excel, Power BI, DAX)
+was otherwise accurate. Mac: same routing if Mac classifies questions itself.
+
 ## Between jobs: no notice period, last pay instead of current (2026-12-01, Windows)
 
 A career switcher (mechanical engineer 2017 to 2021, career break, full stack course 2023 to 2024) was told "My notice

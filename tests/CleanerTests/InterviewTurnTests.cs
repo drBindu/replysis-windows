@@ -207,6 +207,12 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 65, live model: communicating with non-technical people was Technical, and 2 of 4 answers ended "I use it in my
+        // current work", about nothing.
+        foreach (string c in new[] { "How do you explain technical concepts to non technical people?", "How do you communicate with non-technical stakeholders?",
+                                     "How do you explain data to non technical stakeholders?", "How do you present your findings to management?" })
+            Check(T(c) == PromptBuilder.QuestionType.Situational, $"'{c}' is about how the candidate works");
+        Check(T("How do you explain the CAP theorem?") == PromptBuilder.QuestionType.Technical, "explaining a concept is still technical");
         // Round 61, live model, a customer support executive: "What is your CSAT score?" was Technical and claimed "consistently
         // above the target"; the other own-figure questions and "How do you handle an angry customer?" were Technical too.
         foreach (string m in new[] { "What is your CSAT score?", "What is your quality score?", "What is your AHT?", "What is your target achievement?",
