@@ -74,8 +74,10 @@ internal static class PlanFactsTests
               && PlanFacts.PlanLabel("free", true) == "Starter plan" && PlanFacts.PlanLabel("max", true) == "Max plan"
               && PlanFacts.PlanLabel("practice", true) == "Practice plan" && PlanFacts.PlanLabel("pro", false) == "Free trial",
             "plan names read like the website: the trial is never Pro and nothing is lower case");
-        Check(PlanFacts.AllowanceText("pro", true) == "500 answers each month" && PlanFacts.AllowanceText("max", true) == "1,500 answers each month",
-            "the answers window says each month for paid plans");
+        // Owner decision 2026-12-01: paid plans show no answer count (the no-numbers rule); the window said "500 answers each month".
+        Check(PlanFacts.AllowanceText("pro", true) == "Answers refill each month" && PlanFacts.AllowanceText("max", true) == "Answers refill each month" &&
+              !System.Text.RegularExpressions.Regex.IsMatch(PlanFacts.AllowanceText("pro", true) + PlanFacts.AllowanceText("max", true), @"\d"),
+            "the answers window says paid plans refill each month, with no count");
         Check(PlanFacts.BadgeText(15) == "3 answers" && PlanFacts.BadgeText(5) == "1 answer" && PlanFacts.BadgeText(0) == "0 answers" &&
               PlanFacts.BadgeText(7_500) == "1.5k answers" && PlanFacts.BadgeText(12) == "2 answers",
             "the badge says answers, rounded down so it never overstates (12 credits is 2 answers)");

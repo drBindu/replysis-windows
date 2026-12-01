@@ -1,3 +1,10 @@
+## Owner decision: no answer count for paid plans in the credits window (2026-12-01, Windows)
+
+The credits window said "500 answers each month" (Pro) and "1,500 answers each month" (Max), against the no-numbers rule
+for paid plans. PlanFacts.AllowanceText now says "Answers refill each month" for both; the free, trial and practice lines
+are unchanged, and the person's own balance still shows. The test that asserted the counts now asserts no digits. The
+website's check-sync.mjs still reports all in sync. Mac: please make the same change.
+
 ## Owner decision: labels in normal case, not capitals (2026-12-01, Windows)
 
 The owner chose to drop the all-caps labels (the copy rule: no caps labels). 30 labels changed, text only, no colour, size

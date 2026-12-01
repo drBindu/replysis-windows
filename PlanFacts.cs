@@ -152,7 +152,8 @@ namespace InterviewCopilot
             if (Normal(plan) == "trial") return $"{Answers(TrialCredits)} answers to try everything";
             if (IsFreeTrial(plan, signedIn)) return "Free answers do not refresh";
             if ((plan ?? "").Trim().ToLowerInvariant() == "practice") return "Practice plan, answers refill each month";
-            return $"{Answers(MonthlyCredits(plan)):N0} answers each month";
+            // Owner decision 2026-12-01: paid plans show no answer count, as the no-numbers rule says ("500 answers each month" before).
+            return "Answers refill each month";
         }
     }
 }
