@@ -1,3 +1,13 @@
+## Own-practice answers describe tools by what they do (2026-12-01, Windows)
+
+Follow-up to the note below. "How do you deploy / test / monitor / version your ...?" still named tools the facts never give
+in about 5 of 8 (kubectl, AWS Parameter Store, JUnit, Testcontainers, CloudWatch, OpenTelemetry). These questions now get
+their own format: one paragraph, 50 to 80 words, the approach and why, the way you would tell a colleague, naming only
+tools the facts name and describing anything else by what it does, never adding a step to fill the answer. A step by step
+version with [your tool] gaps was tried first and was worse (four gaps in one answer, invented steps such as "store the
+version in Redis"). Live after: 68 to 80 words; "the standard test framework", "the cloud monitoring service"; only Docker
+(2) and OpenAPI (1) named. Mac: same if it has the own-work format.
+
 ## "How do you deploy your services?" is about the candidate's own work (2026-12-01, Windows)
 
 "How do you deploy / test / monitor / version your services, code, APIs?" went to the technical format. Live, 6 of 10

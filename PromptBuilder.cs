@@ -3257,6 +3257,16 @@ namespace InterviewCopilot
                                "or technology, and only if it is the point (a goal answer that lists Java, Spring Boot, AWS and a database " +
                                "sounds read out). No buzzwords such as high-throughput or at scale. Never say \"our\" or \"we\" about your " +
                                "current employer: this is about where you go next. " + PersonalMoreToSay;
+                    // Round 94, live model: with the own-work format below, "How do you deploy your services?" still said kubectl and
+                    // AWS Parameter Store, "How do you test your code?" JUnit and Testcontainers, "How do you monitor ...?"
+                    // CloudWatch and OpenTelemetry, 5 of 8 naming a tool the facts never give. A step by step format with round 88's
+                    // [your tool] gap was worse: four gaps in one answer, and steps made up to fill it ("store the version in Redis").
+                    // Said as the approach, with tools described by what they do, 8 of 8 read like an engineer talking.
+                    if (OwnPracticeQuestion.IsMatch(HinglishForType(question)))
+                        return "One short spoken paragraph, 50 to 80 words: the approach you take in your own work and why, in plain words, " +
+                               "the way you would tell a colleague. Name only tools the verified facts name, and describe anything else by " +
+                               "what it does, never by a product or library name. Never add a step, store or setting to fill the answer, and " +
+                               "never tell an incident, a change or a result as having happened.";
                     if (IsOwnWorkQuestion(question))
                         return "1-2 short spoken paragraphs, 60 to 100 words, about the candidate's own project or role, told from " +
                                "the verified facts only. Name only the tools, services and kinds of work the facts name: no other " +

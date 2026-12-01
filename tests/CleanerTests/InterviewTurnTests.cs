@@ -603,8 +603,10 @@ internal static class InterviewTurnTests
         foreach (string own in new[] { "How do you deploy your services?", "How do you test your code?", "How do you monitor your services in production?",
                                        "How do you version your APIs?", "How does your team release your features?" })
             Check(T(own) == PromptBuilder.QuestionType.General && PromptBuilder.IsOwnWorkQuestion(own) &&
-                  string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", own, true)).Contains("about the candidate's own project or role"),
-                  $"'{own}' is about the candidate's own work and gets the own-work format");
+                  string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", own, true)).Contains("never by a product or library name"),
+                  $"'{own}' is about the candidate's own work, with unnamed tools described by what they do");
+        Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", "What are your roles and responsibilities?", true)).Contains("never by a product or library name"),
+              "roles and responsibilities keep the own-work format");
         foreach (string concept in new[] { "How does Kubernetes deploy pods?", "How do you handle failures in microservices?", "How do you version an API?" })
             Check(!PromptBuilder.IsOwnWorkQuestion(concept), $"'{concept}' is a general technical question");
         PromptBuilder.ClearHistory();
