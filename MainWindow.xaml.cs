@@ -10849,6 +10849,8 @@ namespace InterviewCopilot
         }
         private void ArmAutoTestHarness()
         {
+            ArmWindowTour();   // REPLYSIS_TEST_WINDOW_TOUR: every window and menu, one at a time (MainWindow.WindowTour.cs)
+
             // Developer builds only: REPLYSIS_AUTOTEST_WAKE=<seconds> runs what the app does when the computer wakes, that long after
             // launch, so the reconnect can be tested without putting the computer to sleep. The operating system's own wake
             // notification is the one part this cannot cover.

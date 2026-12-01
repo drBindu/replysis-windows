@@ -1,3 +1,16 @@
+## Windows 10: every window and menu checked, right-click menu fixed (2026-12-01, Windows)
+
+A window check opened every window and menu in the Windows 10 drawing and photographed each as a screen share sees it,
+with Windows 10's rule simulated on Windows 11 (a see-through window cannot be hidden). Main window, compact bar, both
+menus, saved resumes, credits, Settings and its drop-down, story bank, message box, update window and the screen area
+picker were all hidden. One leak: the right-click menu WPF gives every text box (Cut, Copy, Paste) is always a see-through
+window, so on Windows 10 it would have shown. Now, like tooltips, it does not open on Windows 10 while stealth is on
+(copy and paste still work from the keyboard). The message box now prepares itself for Windows 10 when it is made, so no
+caller can skip it. Developer builds only: REPLYSIS_TEST_REFUSE_HIDING=layered simulates Windows 10, and
+REPLYSIS_TEST_WINDOW_TOUR=<folder> walks every window and menu for a capture script. Mac: check whether a right-click
+menu over a hidden Replysis window shows in a screen share (macOS draws menus in their own windows); if it does, the
+same rule applies: no right-click menu while hidden.
+
 ## Maya: new face, fills the window, stays on the call (2026-10-27, website + phone embed)
 
 Live Maya is now "blazer Maya" (Simli legacy face 5894f072-8143-49f1-9cc4-e514dcaa9345, SIMLI_FACE_FIT=cover). All of it is

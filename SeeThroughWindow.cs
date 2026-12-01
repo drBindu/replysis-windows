@@ -55,6 +55,12 @@ namespace InterviewCopilot
 
         private static Func<bool>? _tooltipStealth;
 
+        /// <summary>
+        /// Tooltips, and the right-click menu WPF gives every text box (Cut, Copy, Paste): both are windows WPF makes itself,
+        /// always layered, so Windows 10 cannot hide them. The window check on 2026-12-01 right-clicked the main window's text
+        /// box in the Windows 10 drawing and the menu came up layered and unhidden, so it would have shown in the share. On
+        /// Windows 10 with stealth on neither opens (copy and paste still work from the keyboard). Windows 11 keeps both, hidden.
+        /// </summary>
         internal static void BlockTooltipsWhileHidden(Func<bool> stealthOn)
         {
             if (!Compositor || _tooltipStealth != null) return;
@@ -64,6 +70,16 @@ namespace InterviewCopilot
                 {
                     try { if (ShouldBlockTooltip(Compositor, _tooltipStealth?.Invoke() == true)) e.Handled = true; } catch { }
                 }));
+            var noMenu = new System.Windows.Controls.ContextMenuEventHandler(BlockMenu);
+            // On the text box types themselves as well: their own handler opens the menu, and the more specific class runs first.
+            foreach (var type in new[] { typeof(System.Windows.Controls.TextBox), typeof(System.Windows.Controls.RichTextBox),
+                                         typeof(System.Windows.Controls.PasswordBox), typeof(FrameworkElement) })
+                EventManager.RegisterClassHandler(type, FrameworkElement.ContextMenuOpeningEvent, noMenu);
+        }
+
+        internal static void BlockMenu(object sender, System.Windows.Controls.ContextMenuEventArgs e)
+        {
+            try { if (ShouldBlockTooltip(Compositor, _tooltipStealth?.Invoke() == true)) e.Handled = true; } catch { }
         }
 
         /// <summary>Call after InitializeComponent and before the window is shown. Does nothing on Windows 11.</summary>

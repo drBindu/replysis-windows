@@ -28,7 +28,6 @@ namespace InterviewCopilot
             buttons.Children.Add(MakeButton(confirm, true, (_, _) => { accepted = true; dialog.Close(); }, destructive));
             dialog.Loaded += (_, _) => cancelButton.Focus();
             PanelOf(dialog).Children.Add(buttons);
-            SeeThroughWindow.Prepare(dialog);   // Windows 10 hides only non-layered windows from a screen share
             WindowStealth.SetStealthMode(dialog, SettingsWindow.GetStealthMode());
             dialog.ShowDialog();
             return accepted;
@@ -48,7 +47,6 @@ namespace InterviewCopilot
             okButton.IsCancel = true;
             buttons.Children.Add(okButton);
             PanelOf(dialog).Children.Add(buttons);
-            SeeThroughWindow.Prepare(dialog);   // Windows 10 hides only non-layered windows from a screen share
             WindowStealth.SetStealthMode(dialog, SettingsWindow.GetStealthMode());
             dialog.ShowDialog();
         }
@@ -106,7 +104,7 @@ namespace InterviewCopilot
                 Foreground = new SolidColorBrush(Color.FromRgb(170, 182, 200))
             });
 
-            return new Window
+            var dialog = new Window
             {
                 Owner = owner?.IsVisible == true ? owner : null,
                 Title = title,
@@ -133,6 +131,10 @@ namespace InterviewCopilot
                     Child = panel
                 }
             };
+            // Here rather than in Show and Confirm, so no way of showing one can skip it: Windows 10 hides only non-layered
+            // windows from a screen share (the window check on 2026-12-01 caught a dialog shown without it).
+            SeeThroughWindow.Prepare(dialog);
+            return dialog;
         }
 
         internal static Button MakeButton(string text, bool primary, RoutedEventHandler click, bool destructive = false)

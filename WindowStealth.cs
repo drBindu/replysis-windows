@@ -85,12 +85,15 @@ namespace InterviewCopilot
         {
 #if DEBUG
             // Test builds only: REPLYSIS_TEST_REFUSE_HIDING=minor acts as if Windows refused the dropdowns and tooltips (what
-            // three customers' laptops did on 2026-10-23), =main as if it refused the answer windows. Never in a release build.
+            // three customers' laptops did on 2026-10-23), =main as if it refused the answer windows, =layered as the Windows 10
+            // computers did: any see-through (layered) window is refused, so a test on Windows 11 shows what their screen share
+            // would show. Never in a release build.
             string simulate = Environment.GetEnvironmentVariable("REPLYSIS_TEST_REFUSE_HIDING") ?? "";
             if (simulate.Length > 0)
             {
                 var (_, answersWindow) = Describe(hwnd);
-                if ((simulate == "minor" && !answersWindow) || (simulate == "main" && answersWindow))
+                bool layered = (GetWindowLong(hwnd, GWL_EXSTYLE) & WS_EX_LAYERED) != 0;
+                if ((simulate == "minor" && !answersWindow) || (simulate == "main" && answersWindow) || (simulate == "layered" && layered))
                 {
                     SetWindowDisplayAffinity(hwnd, WDA_NONE);
                     return Refused(hwnd, 8, false);

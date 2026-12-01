@@ -35,6 +35,27 @@ internal static class GlassModeTests
         Check(!SeeThroughWindow.ShouldBlockTooltip(compositor: true, stealthOn: false), "with stealth off they do");
         Check(!SeeThroughWindow.ShouldBlockTooltip(compositor: false, stealthOn: true), "and Windows 11 keeps them, hidden");
 
+        // The text box right-click menu (Cut, Copy, Paste) is another layered window WPF makes itself; the window check on
+        // 2026-12-01 right-clicked the main window's text box in the Windows 10 drawing and it came up unhidden. Same rule.
+        bool wasCompositor = SeeThroughWindow.Compositor;
+        try
+        {
+            bool stealth = true;
+            SeeThroughWindow.Compositor = true;
+            SeeThroughWindow.BlockTooltipsWhileHidden(() => stealth);
+            static ContextMenuEventArgs Menu() => (ContextMenuEventArgs)Activator.CreateInstance(typeof(ContextMenuEventArgs),
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance, null, new object[] { new object(), true }, null)!;
+            var blocked = Menu(); SeeThroughWindow.BlockMenu(new object(), blocked);
+            Check(blocked.Handled, "on Windows 10 with stealth on, the text box right-click menu does not open");
+            stealth = false;
+            var open = Menu(); SeeThroughWindow.BlockMenu(new object(), open);
+            Check(!open.Handled, "with stealth off it opens");
+            SeeThroughWindow.Compositor = false; stealth = true;
+            var win11 = Menu(); SeeThroughWindow.BlockMenu(new object(), win11);
+            Check(!win11.Handled, "and Windows 11 keeps it, hidden");
+        }
+        finally { SeeThroughWindow.Compositor = wasCompositor; }
+
         string? folder = Environment.GetEnvironmentVariable("REPLYSIS_TEST_GLASS_SCREEN");
         if (!string.IsNullOrWhiteSpace(folder)) failed += ScreenCheck(folder, Check);
 
