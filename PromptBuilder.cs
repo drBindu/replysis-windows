@@ -1577,6 +1577,12 @@ namespace InterviewCopilot
             if (History.Count > 0 && History[^1].A.Contains("```") && CodeChangeRequest.IsMatch(t) && PointsAtTheCode.IsMatch(t) &&
                 Regex.Matches(t, @"[\p{L}\p{N}']+").Count <= 16)
                 return QuestionType.Coding;
+            // Round 80, live model: "What is the time complexity?" right after a code answer was a technical definition and
+            // ended "In the services I build with Java and Spring Boot we often need that kind of single-pass logic". It asks
+            // about the code just given.
+            if (History.Count > 0 && History[^1].A.Contains("```") && Regex.Matches(t, @"[\p{L}\p{N}']+").Count <= 12 &&
+                Regex.IsMatch(t, @"\b(?:time|space|runtime|memory) complexity\b|\bbig ?o\b|\bhow would (?:you|u) test (?:it|this|that|the code|the function)\b"))
+                return QuestionType.FollowUp;
 
             bool startsWithInterviewerInfo =
                 t.StartsWith("my name is") || t.StartsWith("i am ") || t.StartsWith("i'm ") ||
@@ -2835,6 +2841,15 @@ namespace InterviewCopilot
                            "other tools can come up as options, not as things you use. Name at most two tools unless they ask for tooling.";
 
                 case QuestionType.Coding:
+                    // Round 80, live model: "Can you optimize it?" after an O(n) time, O(1) space answer printed the same code
+                    // again as the "optimized" version. Interviewers ask it of optimal code to see if the candidate knows.
+                    if (History.Count > 0 && History[^1].A.Contains("```") &&
+                        Regex.IsMatch(q, @"\b(?:optimi[sz]e|improve|faster|quicker|speed (?:it |this |that )?up|more efficient|better (?:time|space|complexity)|reduce (?:the )?(?:time|space|complexity))\b"))
+                        return "First judge honestly whether the code you just gave can be made faster or use less memory. If it is already " +
+                               "the best possible (for example one pass with constant extra space, when every element has to be looked at), " +
+                               "say so in 2-3 spoken sentences and why, with no code block, and never present the same code again as an " +
+                               "improvement. If it can be improved, show only the improved code, then 2-3 spoken sentences on what changed and " +
+                               "the new time and space complexity. Start with the answer itself, never \"Sure\" or \"Certainly\".";
                     return "CODING TASK. Output complete runnable code, not an explanation-only response. " +
                            "Use the language the interviewer requested or the most recently discussed language. " +
                            // "Can you write a query to get duplicate emails from a users table?" came back in Java once in

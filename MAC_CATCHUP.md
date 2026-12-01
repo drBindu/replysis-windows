@@ -1,3 +1,12 @@
+## Code follow-ups: an honest "already optimal", and complexity about the code (2026-12-01, Windows)
+
+Seven follow-ups after an O(n) time, O(1) space Python answer, live. "Can you optimize it?" printed the same code again as
+the optimized version; it now first judges whether the code can be improved: if not, it says so in 2-3 sentences and why
+(one pass, every value must be seen), with no code block; if so (a nested-loop two sum), it shows only the improved code and
+what changed. "What is the time complexity?" right after code was a technical definition ending "In the services I build
+with Java and Spring Boot ..."; it and "How would you test this?" are now follow-ups on the code just given. Java version,
+sorting version, duplicates and the sentinel question were already fine. Mac: same if Mac handles code follow-ups.
+
 ## OSI layers and REST principles named too (2026-12-01, Windows)
 
 Six more named-set questions measured live: joins, HTTP methods, access modifiers and types of polymorphism named every part

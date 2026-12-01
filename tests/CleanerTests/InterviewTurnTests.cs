@@ -207,6 +207,20 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 80, live model, after a one-pass O(n) code answer: "Can you optimize it?" printed the same code again as the
+        // optimized version, and "What is the time complexity?" ended on the candidate's Java and Spring Boot services.
+        {
+            PromptBuilder.ClearHistory();
+            PromptBuilder.AddToHistory("Find the second largest number in an array.", "```python\ndef second_largest(nums):\n    return nums\n```\nOne pass, O(n) time, O(1) space.");
+            string opt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer.", "Can you optimize it?", true));
+            Check(PromptBuilder.DetectType("Can you optimize it?") == PromptBuilder.QuestionType.Coding && opt.Contains("never present the same code again"),
+                  "asked to optimize code, the answer first judges whether it can be improved");
+            Check(PromptBuilder.DetectType("What is the time complexity?") == PromptBuilder.QuestionType.FollowUp &&
+                  PromptBuilder.DetectType("How would you test this?") == PromptBuilder.QuestionType.FollowUp,
+                  "the complexity of the code just given is a follow-up on it");
+            PromptBuilder.ClearHistory();
+            Check(T("What is the time complexity of quicksort?") == PromptBuilder.QuestionType.Technical, "with no code before it, complexity is a technical question");
+        }
         // Round 76, live model: personal answers ended with technical MORE TO SAY lines ("approach to handling high-volume Kafka
         // streams" after "Why are you looking for a change?").
         foreach (string pq in new[] { "Why are you looking for a change?", "Where do you see yourself in five years?", "What are your expectations from this role?" })
