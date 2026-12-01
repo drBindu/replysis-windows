@@ -629,7 +629,8 @@ internal static class InterviewTurnTests
                   PromptBuilder.FactsNameSkill(PromptBuilder.AskedSkill("Have you used a CRM?"), "Support executive. Skills: CRM (Salesforce Service Cloud), ticketing."),
                   "\"a CRM\" is looked for as CRM (round 97)");
             foreach (string unnamed in new[] { "Have you worked with Docker?", "Have you used MongoDB?", "Do you have experience with Python?", "Are you familiar with GraphQL?" })
-                Check(Fmt(unnamed).Contains("never claim to have used it and never flatly say no"), $"'{unnamed}' neither claims nor denies a skill the facts do not name");
+                Check(Fmt(unnamed).Contains("never claim to have used it and never flatly say no") && Fmt(unnamed).Contains("starts \"In my own work I have\""),
+                      $"'{unnamed}' neither claims nor denies a skill the facts do not name, and ends on the closest real work (round 100)");
             foreach (string named in new[] { "Have you used Kafka?", "Do you know Spring Boot?", "Have you worked with Redis?" })
                 Check(!Fmt(named).Contains("never claim to have used it and never flatly say no"), $"'{named}' is in the facts and is answered from them");
             // Round 91, live model: the Hinglish questions missed rounds 88 and 90. "CI/CD ke liye kaunsa tool use karte ho?" said "AWS

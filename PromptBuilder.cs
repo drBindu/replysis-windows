@@ -2962,9 +2962,14 @@ namespace InterviewCopilot
                         !FactsNameSkill(skill, resumeFacts))
                         return $"2 short sentences, about 25 to 45 words. {skill} is not named in the verified facts, so never claim to have used it " +
                                "and never flatly say no either: the candidate may know it. Say in one plain line what it is or what it is for, " +
-                               "showing you understand it, then connect it to the closest work the facts do name, said as that work: never say " +
-                               $"that you, your team or your project used {skill}, not even for small scripts or setup (the first live run did, " +
-                               "3 of 10). Never invent a project, version or length of time.";
+                               "showing you understand it. Then one sentence that starts \"In my own work I have\" and names the one piece of work " +
+                               "or tool in the facts closest to it, exactly as they give it, never the whole list: never say that you, your team or your project used " +
+                               $"{skill} " +
+                               "or anything like it, not even for small scripts or setup. Never invent a project, version or length of time.";
+                    // Round 100, live model, a fresher: with the closing line left free, "Have you used Docker?" still said "In the
+                    // Node.js API internship we ran the service inside such a container", and MySQL "we wrote SQL queries for the
+                    // Node.js REST APIs". A fixed opening held for round 98's languages; "My own work has been" read the whole stack
+                    // out or came out as "My own work has been PostgreSQL", so it is "In my own work I have", with one closest piece.
                     if (WorkCondition.IsMatch(q))
                         return WorkCondition.IsMatch((resumeFacts ?? "").ToLower())
                             ? "1-2 short sentences: a plain yes or no from the verified facts, and if they say the candidate has worked this way, " +

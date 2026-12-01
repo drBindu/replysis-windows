@@ -1,3 +1,12 @@
+## The unnamed skill answer ends on one real piece of work (2026-12-01, Windows)
+
+Round 90's answer for a skill the facts do not name still stretched. Live, a fresher (Python, Flask, a Node.js internship)
+asked "Have you used Docker?" got "In the Node.js API internship we ran the service inside such a container", and MySQL
+"we wrote SQL queries for the Node.js REST APIs". The second sentence now starts "In my own work I have" and names the one
+closest piece of work or tool the facts give. "My own work has been" was tried first and read the whole stack out ("My own
+work has been PostgreSQL"). Live after, fresher and engineer: 0 of 8 claimed the skill, 24 to 33 words, for example "In
+my own work I have used PostgreSQL for relational data storage." Mac: same if it has round 90's rule.
+
 ## "Aapne Kafka kahan use kiya hai?" asks where, not whether (2026-12-01, Windows)
 
 A checkpoint of the 45 standard questions after rounds 83 to 98 found one regression, from the Hinglish shapes added
