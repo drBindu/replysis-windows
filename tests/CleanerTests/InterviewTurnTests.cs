@@ -207,6 +207,16 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 72, live model, a recruiter: "offer to joining ratio" claimed "a solid conversion"; negotiating a candidate's salary
+        // was the candidate's own pay question; "a difficult hire you closed" was general and invented the role's requirements.
+        Check(T("What is your offer to joining ratio?") == PromptBuilder.QuestionType.General && T("What is your closure rate?") == PromptBuilder.QuestionType.General,
+              "a recruiter's own ratios are their own figures");
+        Check(T("How do you negotiate salary with a candidate?") == PromptBuilder.QuestionType.Situational &&
+              T("How do you handle a candidate who declines an offer at the last minute?") == PromptBuilder.QuestionType.Situational,
+              "handling a candidate's offer is about how the candidate works");
+        Check(T("Is your salary negotiable?") == PromptBuilder.QuestionType.Salary, "the candidate's own salary is still pay");
+        Check(T("Tell me about a difficult hire you closed.") == PromptBuilder.QuestionType.Behavioral &&
+              T("Tell me about a difficult client you handled.") == PromptBuilder.QuestionType.Behavioral, "a difficult hire or client asks for a story");
         // Round 70: tonight's own rules over-reached. "the variable part of a URL path" and "the take-home message of the CAP theorem"
         // were pay questions; "How do you handle failures in microservices?" and "... conflicts in Git?" got the work habit format,
         // whose "Name no tools" left out circuit breakers and git merge (live).

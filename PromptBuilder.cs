@@ -1221,7 +1221,9 @@ namespace InterviewCopilot
         /// <summary>A question about the candidate's own project, role or responsibilities (round 12).</summary>
         private static readonly Regex StoryRequest = new(
             @"\b(?:describe|tell me about|talk about|share|walk me through) (?:a|an|one|the) (?:time|situation|occasion|instance|moment|" +
-            @"(?:challenging|difficult|tough|hard|stressful|complex|failed) (?:project|situation|task|problem|bug|decision|time|period)|" +
+            // Round 72: "Tell me about a difficult hire you closed" (a recruiter) was general and invented the role's requirements.
+            @"(?:challenging|difficult|tough|hard|stressful|complex|failed) (?:project|situation|task|problem|bug|decision|time|period|" +
+            @"hire|hiring|candidate|client|customer|deal|sale|account|case|negotiation|escalation|stakeholder|student|patient)|" +
             @"conflict|disagreement|failure|mistake|setback)\b|\bdescribe a time\b|" +
             @"\b(?:tell me about|describe|talk about|share) the (?:most |biggest |hardest |toughest )(?:\w+ )?(?:bug|problem|project|challenge|decision|mistake|issue)\b|" +
             @"\bgive (?:me |us )?an example (?:of|when|where)\b|" +
@@ -1505,7 +1507,9 @@ namespace InterviewCopilot
             @"\bwhat (?:is|was|are|were) (?:your|ur) (?:current |last |latest |average |monthly |quarterly |yearly |overall |personal |typical )?" +
             @"(?:csat|nps|aht|fcr|kpis?|(?:quality|qa|csat|nps|performance|appraisal|customer satisfaction) (?:score|rating)|scores?|targets?|" +
             @"target achievement|achievements? (?:against|vs) target|productivity|typing speed|wpm|sales(?: numbers?| figures?| targets?)?|revenue|" +
-            @"quota(?: attainment)?|conversion(?: rate)?|appraisal(?: rating)?|ratings?|utili[sz]ation)\b",
+            @"quota(?: attainment)?|conversion(?: rate)?|appraisal(?: rating)?|ratings?|utili[sz]ation|" +
+            // Round 72, a recruiter: "What is your offer to joining ratio?" claimed "a solid conversion" nobody gave.
+            @"(?:offer[- ]to[- ]join(?:ing)?|offer acceptance|joining|closure|selection|conversion|attrition|retention|hit|success|win) (?:ratio|rate))\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         /// <summary>
@@ -1678,6 +1682,11 @@ namespace InterviewCopilot
                                  @"\b(?:in|within|by|from|next|immediately|asap|right away|early|earlier|sooner|before|after|tomorrow|today)\b"))
                 return QuestionType.Availability;
 
+            // Round 72, a recruiter: "How do you negotiate salary with a candidate?" was the candidate's own pay question. Someone
+            // else's pay, handled as part of the job, is about how the candidate works.
+            if (Regex.IsMatch(t, @"\bhow do (?:you|u) (?:negotiate|discuss|handle|close|manage) (?:the )?(?:salary|salaries|ctc|offers?|compensation|pay)\b[^?.]{0,20}" +
+                                 @"\b(?:with|for) (?:a |an |the )?(?:candidates?|employees?|new hires?|people|clients?|vendors?)\b"))
+                return QuestionType.Situational;
             // Round 59, live model: "Is your notice period negotiable?" answered "Yes, my notice period is negotiable" 2 of 2 and
             // "Are you serving notice?" "Yes, I am currently serving notice", facts nobody gave, as yes or no questions; "What is
             // your last working day?" was Technical. The notice is answered from the profile only, by the start date format.
@@ -1796,8 +1805,9 @@ namespace InterviewCopilot
                                               @"kafka|databases?|db|sql|git|merges?|apis?|rest|java|python|javascript|code|codebase|schemas?|servers?|services?|threads?|" +
                                               @"production systems?|systems?|networks?|pipelines?|clusters?|queues?|transactions?|deployments?|builds?|containers?|pods?)\b") &&
                              !Regex.IsMatch(t, @"\b(?:team|teammate|manager|boss|colleague|stakeholder|customer|client|yourself|you personally)\b");
+            // Round 72, a recruiter: "How do you handle a candidate who declines an offer at the last minute?" was technical.
             if (!inASystem &&
-                Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams|angry|irate|upset|rude|frustrat|unhappy|abusive|shout|complain|escalat)"))
+                Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams|angry|irate|upset|rude|frustrat|unhappy|abusive|shout|complain|escalat|candidate)"))
                 return QuestionType.Situational;
 
             if (WorkHabitQuestion.IsMatch(t))

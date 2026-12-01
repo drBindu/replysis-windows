@@ -1,3 +1,13 @@
+## A recruiter's ratios, negotiations and difficult hires (2026-12-01, Windows)
+
+An HR recruiter's resume, 12 questions on the live model; the answers fit the job (Naukri, LinkedIn, changing
+requirements). Fixed: "What is your offer to joining ratio?" claimed "a solid conversion" nobody gave, so hiring ratios and
+rates (offer to joining, closure, selection, attrition, retention) are now the person's own figures with a gap; "How do you
+negotiate salary with a candidate?" was the candidate's own pay question and is now about how they work (the person's own
+salary is still pay); "Tell me about a difficult hire you closed" was general and invented the role's requirements, and a
+difficult hire, candidate, client, customer, deal, case or student now asks for a story; handling a candidate who declines
+an offer is a work habit question. Live: all clean. Mac: same routing if Mac classifies questions itself.
+
 ## A routing test of 157 common phrasings (2026-12-01, Windows, tests only)
 
 Tonight's sweeps are now one test (tests/CleanerTests/RoutingSweepTests.cs): 157 common interview phrasings, English and
