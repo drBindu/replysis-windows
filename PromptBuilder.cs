@@ -1576,6 +1576,11 @@ namespace InterviewCopilot
                    FeedbackReceivedQuestion.IsMatch(e) || DescribeYouQuestion.IsMatch(e) || CareerGoalsQuestion.IsMatch(e);
         }
 
+        /// <summary>A working condition asked as yes or no: shifts, nights, weekends, on call, travel, office days (round 89).</summary>
+        private static readonly Regex WorkCondition = new(
+            @"\b(?:shifts?|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|" +
+            @"late hours|public holidays|24/7|24x7|production support|rotational|rotation)\b", RegexOptions.Compiled);
+
         /// <summary>Which tool the candidate or their team uses: "What tool do you use for CI/CD?", "Which IDE do you use?".</summary>
         private static readonly Regex OwnToolQuestion = new(
             // "Which data structure do you use for an LRU cache?" is a technical question, not the candidate's tooling.
@@ -2804,7 +2809,18 @@ namespace InterviewCopilot
                         return OffersReminder(OffersInHand);
                     if (q.Contains("background") || q.Contains("drug"))
                         return "1 short sentence. Confident yes, no fluff.";
-                    return "1-2 short sentences. Direct answer + one detail.";
+                    // Round 89, live model: 8 of 18 answers to "Are you okay with weekend support?", "... being on call?" and
+                    // "... night shifts?" added a past the facts never give: "In my current role we rotate through on-call", "have
+                    // handled production incidents for our payments and orders microservices". "One detail" asked for it, and with
+                    // "only one the facts state" 4 of 10 still did ("have handled on-call duties before"), so these get their own.
+                    if (WorkCondition.IsMatch(q))
+                        return WorkCondition.IsMatch((resumeFacts ?? "").ToLower())
+                            ? "1-2 short sentences: a plain yes or no from the verified facts, and if they say the candidate has worked this way, " +
+                              "one line on that exactly as they give it. Add no other duty, rota or incident."
+                            : "1 short sentence: a plain answer that you are fine with it, and nothing more. Never say or suggest that you have " +
+                              "done it before, that you do it now, or how your team handles it: none of that is in the facts.";
+                    return"1-2 short sentences. Direct answer, then at most one detail, and only one the verified facts state: never add " +
+                           "past experience, a current duty or a team habit they do not give. With no such detail, stop after the answer.";
 
                 case QuestionType.Availability:
                     // Round 60, live model, a fresher's resume: "What is your notice period?" and "When can you join?" both said

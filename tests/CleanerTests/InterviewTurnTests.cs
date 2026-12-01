@@ -548,6 +548,21 @@ internal static class InterviewTurnTests
                                              "Which data structure do you use for an LRU cache?" })
                 Check(!Fmt(other).Contains("[your tool]"), $"'{other}' is not asking which tool the candidate uses");
         }
+        // Round 89, live model: 8 of 18 answers to "Are you okay with weekend support?", "... being on call?", "... night shifts?"
+        // added a past the facts never give ("In my current role we rotate through on-call"), from "Direct answer + one detail".
+        {
+            string Fmt(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, PostgreSQL, AWS.", q, true)); }
+            foreach (string cond in new[] { "Are you okay with weekend support?", "Are you comfortable being on call?", "Are you okay with night shifts?",
+                                            "Can you work from office five days a week?" })
+                Check(PromptBuilder.DetectType(cond) == PromptBuilder.QuestionType.YesNo && Fmt(cond).Contains("Never say or suggest that you have done it before"),
+                      $"'{cond}' adds no detail the facts do not give");
+            Check(Fmt("Are you ready to relocate?").Contains("[your relocation answer]") && Fmt("Have you used Kafka?").Contains("only one the verified facts state"),
+                  "relocation keeps its gap and other yes or no questions take details from the facts only");
+            PromptBuilder.ClearHistory();
+            string nights = string.Join("\n", PromptBuilder.BuildMessages("Customer support executive. US telecom calls on a night shift since 2022.", "Are you okay with night shifts?", true));
+            Check(nights.Contains("exactly as they give it") && !nights.Contains("Never say or suggest that you have done it before"),
+                  "night shifts in the facts can be told");
+        }
         PromptBuilder.ClearHistory();
         string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
         Check(proudPrompt.Contains("why you are proud of it") && proudPrompt.Contains("never list the stack"), "a proud question says why, and never lists the stack");

@@ -1,3 +1,13 @@
+## Yes or no answers add no invented past; work conditions get a plain answer (2026-12-01, Windows)
+
+The generic yes or no format said "Direct answer + one detail". Live, 8 of 18 answers to "Are you okay with weekend
+support?", "Are you comfortable being on call?", "Are you okay with night shifts?" added a past the facts never give: "In
+my current role we rotate through on-call", "have handled production incidents for our payments and orders
+microservices". The detail must now come from the facts. Work conditions (shifts, nights, weekends, on call, travel,
+overtime, office days, production support) get one plain sentence that you are fine with it and nothing about having done
+it, unless the facts mention that kind of work, when one line from them is allowed. Live after: 0 of 10 invented; a
+support executive whose facts say night shift calls since 2022 still says so. Mac: same if it has a yes or no format.
+
 ## Which tool the candidate uses is a gap when the facts do not name it (2026-12-01, Windows)
 
 With facts that name no such tool, the live model guessed: "What tool do you use for CI/CD?" said "AWS CodePipeline", "What
