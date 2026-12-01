@@ -192,6 +192,21 @@ internal static class InterviewTurnTests
         }
         Check(T("Aap ye role kyun chahte ho?") == PromptBuilder.QuestionType.WhyRole, "'Aap ye role kyun chahte ho' is still why this role");
         Check(T("Ek challenging project ke baare mein batao.") == PromptBuilder.QuestionType.Behavioral, "'Ek challenging project ke baare mein batao' asks for a story");
+        // Round 57, live model: "Kya aapke paas koi aur offer hai?" was General and once said "Nahi, mere paas abhi koi aur offer
+        // nahi hai", a fact nobody gave (the English question leaves "[your other offers]"); "Tight deadlines ko kaise handle karte
+        // ho?" was General and put Kafka and AWS into how they handle deadlines.
+        foreach (var (hi, en) in new[] { ("Kya aapke paas koi aur offer hai?", "Do you have any other offers?"),
+                                         ("Koi dusra offer haath mein hai?", "Any offers in hand?"),
+                                         ("Tight deadlines ko kaise handle karte ho?", "How do you handle tight deadlines?"),
+                                         ("Production incidents kaise handle karte ho?", "How do you handle production incidents?") })
+            Check(T(hi) == T(en), $"'{hi}' is the same kind of question as '{en}' ({T(en)})");
+        Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Kya aapke paas koi aur offer hai?", true)).Contains("[your other offers]"),
+              "the Hinglish offers question leaves the gap, never a made up answer");
+        // Round 57, live model: 6 of 6 deadline answers named the resume's tools ("rely on PostgreSQL and Redis for fast data access").
+        string Habit(string q) => string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka, Redis.", q, true));
+        Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
+              Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
+        Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
         // Round 56: with one job in the facts, 4 of 4 live introductions added an earlier one ("Earlier I started as a backend
         // developer", "Before that I spent my career building Java services"). The second paragraph now says something true.
         const string oneJob = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka. Payments and orders microservices at an e-commerce company.";

@@ -1,3 +1,13 @@
+## Hinglish offers and "kaise handle karte ho"; no tools in work habit answers (2026-12-01, Windows)
+
+"Kya aapke paas koi aur offer hai?" was a general question and once answered "Nahi, mere paas abhi koi aur offer nahi
+hai", a fact nobody gave; it is now the other offers question and leaves "[your other offers]" (2 of 2 live). "Tight
+deadlines ko kaise handle karte ho?" and similar now read as "How do you handle tight deadlines?". And 6 of 6 deadline
+answers, English and Hinglish, named the resume's tools in ways that make no sense ("rely on PostgreSQL and Redis for fast
+data access"); a question about the person's own way of working (pressure, deadlines, priorities, feedback, a manager or
+teammate, mistakes) now says to name no tools. Live: 7 of 7 with none, 68 to 80 words; production incident answers keep
+theirs. Mac: same rule if Mac builds its own prompts.
+
 ## Introductions no longer invent an earlier job (2026-12-01, Windows)
 
 With one job in the resume facts, 4 of 4 live introductions still added an earlier one ("Earlier I started as a backend

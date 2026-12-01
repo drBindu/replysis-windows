@@ -1343,6 +1343,10 @@ namespace InterviewCopilot
                 return "Do you have any questions for us?";
             var diff = Regex.Match(s, @"^(.+?)\s+(?:aur|and|or)\s+(.+?)\s+(?:mein|me|main|ka|ke|ki)\s+(?:kya\s+)?(?:difference|antar|fark|farak)\b");
             if (diff.Success) return $"What is the difference between {diff.Groups[1].Value} and {diff.Groups[2].Value}?";
+            // "Tight deadlines ko kaise handle karte ho?" was General and put Kafka into how they meet deadlines (round 57).
+            var handle = Regex.Match(s, @"^(.+?)(?:\s+(?:ko|se))?\s+kaise\s+(handle|manage|deal|approach|tackle|resolve|prioriti[sz]e)\s+(?:karte|karti|karoge|karogi|karenge|kar lete|kar leti)\b");
+            if (handle.Success)
+                return $"How do you {(handle.Groups[2].Value == "deal" ? "deal with" : handle.Groups[2].Value)} {Topic(handle.Groups[1].Value)}?";
             var works = Regex.Match(s, @"^(.+?)\s+kaise\s+(?:kaam\s+|work\s+)?(?:karta|karti|karte)\b");
             if (works.Success) return $"How does {Topic(works.Groups[1].Value)} work?";
             if (Regex.IsMatch(s, @"^(?:apne|aapke|apke|aap|khud)\s+(?:baare|bare)\s+(?:mein|me|main)\s+" + HinglishTell + "$"))
@@ -1372,6 +1376,11 @@ namespace InterviewCopilot
                 return "Why are you looking for a change?";
             if (Regex.IsMatch(s, @"\b(?:kyun|kyon|kyu)\b") && Regex.IsMatch(s, @"\b(?:role|company|job|position|team|naukri|organi[sz]ation|profile)\b"))
                 return "Why do you want this role?";
+            // "Kya aapke paas koi aur offer hai?" was General and once answered "Nahi, mere paas abhi koi aur offer nahi hai", a
+            // fact nobody gave (round 57).
+            if (Regex.IsMatch(s, @"\b(?:koi|aur|dusra|doosra|dusre|doosre|other|any)\s+(?:(?:aur|dusra|doosra|other|job)\s+)?offers?\b|" +
+                                 @"\boffers?\s+(?:in hand|haath mein|hath mein|hand mein)\b"))
+                return "Do you have any other offers?";
             // "Kya aap night shift kar sakte ho?" is yes or no, unless it asks to be told or shown something.
             if (Regex.IsMatch(s, @"^(?:kya|kia)\s+(?:aap|ap|aapne|apne|tum|tumne|aapko|apko)\b") &&
                 !Regex.IsMatch(s, @"\b(?:bata|samjha|explain|describe|likh|dikha)\w*"))
@@ -2402,6 +2411,7 @@ namespace InterviewCopilot
                 case QuestionType.ContextStatement:
                     return rule;
                 case QuestionType.YesNo when IsWorkAuthorizationQuestion(q) || q.Contains("relocat") || IsOffersQuestion(q) ||
+                                             IsOffersQuestion(HinglishForType(question ?? "")) ||   // round 57
                                              q.Contains("background") || q.Contains("drug"):
                     return rule;
             }
@@ -2460,6 +2470,10 @@ namespace InterviewCopilot
                     // two years", a fact about the candidate that nobody had given, and
                     // the model repeated it. Asked "what is cap extension?", an answer
                     // explained the rules and invented a 60-day grace period.
+                    // A Hinglish question is matched by its English too ("Kya aapke paas koi aur offer hai?", round 57); the
+                    // Hinglish words themselves stay in, since "relocate" survives in "Kya aap relocate kar sakte ho?".
+                    if (HinglishForType(question).ToLower() is string yesNoEnglish && yesNoEnglish != q && IsOffersQuestion(yesNoEnglish))
+                        return OffersReminder(OffersInHand);
                     if (IsWorkAuthorizationQuestion(q))
                         return WorkAuthorizationReminder(WorkAuth, resumeFacts);
                     if (q.Contains("relocat"))
@@ -2634,9 +2648,18 @@ namespace InterviewCopilot
                     // Round 17 (2026-11-30), live model: "How do you handle pressure?" was answered about traffic spikes,
                     // Kafka buffering and CloudWatch alerts (CloudWatch not in the resume): pressure on the system, not
                     // on the person.
+                    // Round 57, live model: 6 of 6 "How do you handle tight deadlines?" answers, English and Hinglish, still
+                    // named the resume's tools in ways that make no sense ("rely on PostgreSQL and Redis for fast data access",
+                    // "use our Kafka streams ... to see early if anything is falling behind"). The leaving format's "Name no
+                    // tools" held (round 52), so the same is said for questions about the person's own way of working.
+                    string habit = HinglishForType(question).ToLower();
+                    bool aboutThePerson = Regex.IsMatch(habit, @"\b(?:pressure|stress\w*|deadlines?|criticism|critici[sz]ed|feedback|teammates?|colleagues?|" +
+                                                               @"co-?workers?|manager|boss|priorit\w*|multiple (?:tasks|projects|deadlines)|workload|conflicts?|" +
+                                                               @"disagree\w*|mistakes?|failures?|changing requirements|requirements? changes?|scope creep|motivat\w*)\b");
                     return "One short spoken paragraph, 60 to 90 words, about 25-35 seconds. Say concretely what you actually do, in a few plain steps, and why it works, " +
                            "the way an experienced person in this candidate's own field would. When the question is about pressure, stress, deadlines, criticism, " +
                            "a teammate or a manager, answer about how you work and behave, not about the software or its load. " +
+                           (aboutThePerson ? "Name no tools, languages, databases or services: this question is about how you work, not what you work with. " : "") +
                            "Give a past example only if one is in the verified facts; " +
                            "otherwise stay with your approach and never invent an incident, teammate, project or outcome.";
 
