@@ -5251,3 +5251,10 @@ to start sooner than the notice allows, never refuse flatly: give it, then say y
 employer whether it can be shortened. Also "Can you start by telling me about yourself?" was YesNo: "can you start by
 / begin with <verb>ing ..." is now judged as the request that follows (Intro here). Live, 2 runs: 8 of 8 give the
 notice and offer to check, none flat. Sweeps unchanged. 9 tests. Mac: same.
+
+## 2026-11-30: developer-only switch REPLYSIS_TEST_STEALTH=1 (nothing to port)
+
+Developer builds only: REPLYSIS_TEST_STEALTH=1 turns stealth on for one run without touching the saved setting, used to
+check the Windows 10 window mode with hiding on. Result on the dev laptop (Windows 11 forced into the Windows 10 mode):
+the main window is not layered, has display affinity 0x11 (excluded from capture), the self-test says Hidden, and a full
+screen capture shows only what is behind it. Not yet run on a real Windows 10 machine. Mac: nothing to change.

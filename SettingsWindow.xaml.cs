@@ -894,7 +894,9 @@ namespace InterviewCopilot
         public static string GetSarvamApiKey() => (LoadConfig().SarvamApiKey ?? "").Trim();
 #if DEBUG
         // Test builds only: the hiding simulation (REPLYSIS_TEST_REFUSE_HIDING) needs stealth on whatever the saved setting is.
-        public static bool   GetStealthMode()       => Environment.GetEnvironmentVariable("REPLYSIS_TEST_REFUSE_HIDING") is { Length: > 0 } || LoadConfig().StealthMode;
+        // REPLYSIS_TEST_STEALTH=1 turns stealth on for one test run without touching the saved setting (Windows 10 mode check).
+        public static bool   GetStealthMode()       => Environment.GetEnvironmentVariable("REPLYSIS_TEST_REFUSE_HIDING") is { Length: > 0 } ||
+                                                       Environment.GetEnvironmentVariable("REPLYSIS_TEST_STEALTH") == "1" || LoadConfig().StealthMode;
 #else
         public static bool   GetStealthMode()       => LoadConfig().StealthMode;
 #endif
