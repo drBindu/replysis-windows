@@ -627,6 +627,12 @@ internal static class InterviewTurnTests
                 Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
                 Check(Fmt(hi).Contains("Never say or suggest that you have done it before"), $"'{hi}' gets the plain work condition answer");
             }
+            // Round 126: "shift" alone means moving. "Kya aap Bangalore shift kar sakte ho?" got round 119's plain yes for a working
+            // condition, and "Can you shift to Bangalore?" matched "shift" too; both are relocation, which leaves its gap.
+            foreach (string move in new[] { "Kya aap Bangalore shift kar sakte ho?", "Can you shift to Bangalore?", "Are you willing to move to Pune?" })
+                Check(Fmt(move).Contains("[your relocation answer]"), $"'{move}' is a relocation question");
+            foreach (string cond in new[] { "Are you comfortable working in shifts?", "Can you do the night shift?", "Night shift kar sakte ho?" })
+                Check(Fmt(cond).Contains("Never say or suggest that you have done it before"), $"'{cond}' is still a working condition");
             Check(Fmt("Are you ready to relocate?").Contains("[your relocation answer]") && Fmt("Have you used PostgreSQL?").Contains("only one the verified facts state"),
                   "relocation keeps its gap and other yes or no questions take details from the facts only");
             PromptBuilder.ClearHistory();

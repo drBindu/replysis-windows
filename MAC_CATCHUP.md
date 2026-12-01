@@ -1,3 +1,13 @@
+## "Shift to Bangalore" is relocation, not a working shift (2026-12-01, Windows)
+
+A sweep of 35 Hinglish questions found a regression from the work condition rule below: "Kya aap Bangalore shift kar sakte
+ho?" (can you move to Bangalore) got the plain "fine with it" answer for a working shift, and "Can you shift to Bangalore?"
+and "Are you willing to move to Pune?" missed the relocation gap too. "shift" alone no longer counts as a working condition
+("shifts", "night shift", "rotational" still do); "shift to", "move to" and the Hinglish "X shift kar sakte ho" are
+relocation, which leaves "[your relocation answer]" unless the setup panel gives a location. Live after: 3 of 3 relocation
+gaps; "Are you comfortable working in shifts?" and "Night shift kar sakte ho?" still a plain yes. Mac: same if it has these
+rules.
+
 ## Hinglish years-of-experience questions (2026-12-01, Windows)
 
 "Total kitne saal ka experience hai?" was read as a skill called "total kitne saal" (live: "Total kitne saal is a way to say

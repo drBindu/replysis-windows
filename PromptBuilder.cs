@@ -1443,7 +1443,12 @@ namespace InterviewCopilot
             // formats (rounds 88 and 90) never saw them.
             // Round 119, live model: Hinglish work conditions were general questions; "Weekend support kar loge?" once said "we're on
             // call for weekend incidents and we handle any alerts that come up". They are round 89's work condition questions.
-            var condition = Regex.Match(s, @"^(?:kya\s+)?(?:aap\s+|tum\s+)?(?<x>[\w/-]+(?:\s+[\w/-]+){0,2}?)(?:\s+(?:mein|me|main)\s+kaam)?\s+" +
+            // Round 126: "Kya aap Bangalore shift kar sakte ho?" is moving there, not a working shift.
+            var moveTo = Regex.Match(s, @"^(?:kya\s+)?(?:aap\s+|tum\s+)?(?<place>[a-z]+(?:\s+[a-z]+)?)\s+(?:shift|relocate|move)\s+(?:kar sakte|kar sakoge|kar loge|karoge|ho sakte|ho jaoge|ho sakoge)" +
+                                        @"(?:\s+(?:ho|hain|hai))?$");
+            if (moveTo.Success && !WorkCondition.IsMatch(moveTo.Groups["place"].Value + " shift") && !Regex.IsMatch(moveTo.Groups["place"].Value, @"^(?:night|day|rotational|general)$"))
+                return $"Are you open to relocating to {moveTo.Groups["place"].Value}?";
+            var condition = Regex.Match(s,@"^(?:kya\s+)?(?:aap\s+|tum\s+)?(?<x>[\w/-]+(?:\s+[\w/-]+){0,2}?)(?:\s+(?:mein|me|main)\s+kaam)?\s+" +
                                            @"(?:kar sakte|kar sakoge|kar sakogi|kar loge|kar logi|karoge|karogi|kar paoge|kar lenge)(?:\s+(?:ho|hain|hai))?$");
             if (condition.Success && WorkCondition.IsMatch(condition.Groups["x"].Value)) return $"Are you okay with {condition.Groups["x"].Value}?";
             var mustDo = Regex.Match(s, @"^(?<x>[\w/-]+(?:\s+[\w/-]+){0,2}?)\s+(?:rehna|karna|jaana|aana)\s+(?:padega|padta hai|hoga)[,\s]+(?:chalega|theek hai|thik hai|okay|ok)$");
@@ -1847,8 +1852,13 @@ namespace InterviewCopilot
 
         /// <summary>A working condition asked as yes or no: shifts, nights, weekends, on call, travel, office days (round 89).</summary>
         private static readonly Regex WorkCondition = new(
-            @"\b(?:shifts?|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|" +
-            @"late hours|public holidays|24/7|24x7|production support|rotational|rotation)\b", RegexOptions.Compiled);
+            // Round 126: "shift" alone is moving ("Can you shift to Bangalore?"), not a working shift.
+            @"\b(?:shifts|(?:day|morning|evening|general|late|early|us|uk|split|graveyard|weekend)\s+shift|night|nights|weekends?|on[- ]?call|travel(?:ling|ing)?|" +
+            @"overtime|work from (?:the )?office|wfo|onsite|on-site|odd hours|late hours|public holidays|24/7|24x7|production support|rotational|rotation)\b",
+            RegexOptions.Compiled);
+
+        /// <summary>Moving for the job: "relocate", "shift to Bangalore", "move to Pune" (round 126).</summary>
+        private static readonly Regex RelocationQuestion = new(@"relocat|\b(?:shift|shifting|move|moving)\s+to\b", RegexOptions.Compiled);
 
         /// <summary>Which tool the candidate or their team uses: "What tool do you use for CI/CD?", "Which IDE do you use?".</summary>
         private static readonly Regex OwnToolQuestion = new(
@@ -3002,7 +3012,7 @@ namespace InterviewCopilot
                 case QuestionType.CandidateQuestions:
                 case QuestionType.ContextStatement:
                     return rule;
-                case QuestionType.YesNo when IsWorkAuthorizationQuestion(q) || q.Contains("relocat") || IsOffersQuestion(q) ||
+                case QuestionType.YesNo when IsWorkAuthorizationQuestion(q) || RelocationQuestion.IsMatch(q) || IsOffersQuestion(q) ||
                                              IsOffersQuestion(HinglishForType(question ?? "")) ||   // round 57
                                              q.Contains("background") || q.Contains("drug") ||
                                              // Round 95, live model with Detailed on: the stretch below brought back what round 89
@@ -3148,7 +3158,7 @@ namespace InterviewCopilot
                         return OffersReminder(OffersInHand);
                     if (IsWorkAuthorizationQuestion(q))
                         return WorkAuthorizationReminder(WorkAuth, resumeFacts);
-                    if (q.Contains("relocat"))
+                    if (RelocationQuestion.IsMatch(HinglishForType(question ?? "").ToLower()))   // round 126: "shift to", "move to", Hinglish
                         return RelocationReminder(WorkLocation);
                     if (IsOffersQuestion(q))
                         return OffersReminder(OffersInHand);
