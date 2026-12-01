@@ -207,6 +207,21 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 60, live model, a fresher's resume: "What is your notice period?" / "When can you join?" said "My notice period is
+        // [your notice period]" and "What is your current CTC?" came back "[your number]": someone with no job has neither.
+        {
+            const string fresherFacts = "Fresher. B.Tech in Computer Science, graduated 2025. Internship: 2 months at a startup. Skills: Java, Python.";
+            const string workingFacts = "Software Engineer, ShopFast, 2021 - Present. Java, Kafka.";
+            Check(PromptBuilder.FactsSayFresher(fresherFacts) && !PromptBuilder.FactsSayFresher(workingFacts) &&
+                  !PromptBuilder.FactsSayFresher("Backend engineer, 5 years. Java."), "a fresher is found only when the facts say so");
+            string Ask(string facts, string q) => string.Join("\n", PromptBuilder.BuildMessages(facts, q, true));
+            Check(Ask(fresherFacts, "What is your notice period?").Contains("there is no notice period") &&
+                  Ask(fresherFacts, "When can you join?").Contains("[your joining date]") &&
+                  !Ask(workingFacts, "What is your notice period?").Contains("there is no notice period"),
+                  "a fresher has no notice period to give; someone in a job keeps the notice gap");
+            Check(Ask(fresherFacts, "What is your current CTC?").Contains("no current CTC yet") &&
+                  Ask(workingFacts, "What is your current CTC?").Contains("[your number]"), "a fresher has no current pay; someone in a job keeps the pay gap");
+        }
         // Round 59, live model: "Is your notice period negotiable?" answered "Yes, my notice period is negotiable" 2 of 2, "Are you
         // serving notice?" "Yes, I am currently serving notice", "What is your fixed and variable?" was Technical and invented
         // what the bonus depends on, "What is your last working day?" was Technical.

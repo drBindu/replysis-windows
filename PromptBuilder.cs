@@ -1397,6 +1397,19 @@ namespace InterviewCopilot
             return original;
         }
 
+        /// <summary>
+        /// Whether the facts describe a fresher: no current job, so no notice period and no current pay (round 60). A date range
+        /// that runs to the present is a job, whatever else the facts say.
+        /// </summary>
+        internal static bool FactsSayFresher(string facts)
+        {
+            string f = facts ?? "";
+            if (Regex.IsMatch(f, @"\b(?:19|20)\d{2}\s*(?:-|–|—|to)\s*(?:present|now|current|till date|today)\b|\bcurrently (?:working|employed)\b", RegexOptions.IgnoreCase))
+                return false;
+            return Regex.IsMatch(f, @"\bfreshers?\b|\brecent(?:ly)? (?:graduated|graduate|grad)\b|\bfresh graduate\b|\bentry[- ]level\b|" +
+                                    @"\bno (?:prior |previous )?(?:work|professional|industry|full[- ]time) experience\b", RegexOptions.IgnoreCase);
+        }
+
         /// <summary>"How did your manager react?", "How did the client take it?", "What did your manager say?" (round 58).</summary>
         private static readonly Regex OtherPersonsReaction = new(
             @"\bhow did (?:your |the |ur |my )?(?<who>manager|boss|lead|team ?lead|supervisor|client|customer|stakeholders?|product owner|director|cto|ceo|leadership|management)" +
@@ -2531,6 +2544,11 @@ namespace InterviewCopilot
                     return "1-2 short sentences. Direct answer + one detail.";
 
                 case QuestionType.Availability:
+                    // Round 60, live model, a fresher's resume: "What is your notice period?" and "When can you join?" both said
+                    // "My notice period is [your notice period]"; someone with no job has none to give.
+                    if (string.IsNullOrWhiteSpace(NoticePeriod) && string.IsNullOrWhiteSpace(Availability) && FactsSayFresher(resumeFacts))
+                        return "1 short, natural sentence. The candidate is a fresher with no current job, so there is no notice period: " +
+                               "say so, and that you can start on [your joining date], written exactly so. Never state a notice length or a date yourself.";
                     return AvailabilityReminder(NoticePeriod, Availability);
 
                 case QuestionType.Logistics:
@@ -2540,17 +2558,25 @@ namespace InterviewCopilot
                 case QuestionType.Salary:
                     // "Current CTC?" got the expected-pay answer ("I'm flexible and would like to consider the role's
                     // scope"), which dodges a plain question about today's pay (round 13).
+                    // Round 60, live model, a fresher's resume: "What is your current CTC?" came back "[your number]", a gap for
+                    // pay that someone with no job does not have.
+                    bool fresher = FactsSayFresher(resumeFacts);
+                    string currentPay = fresher
+                        ? "the candidate is a fresher with no current job, so say plainly there is no current CTC yet; mention an " +
+                          "internship stipend only if the facts give its figure, never invent one"
+                        : "a figure only if the facts or live hints give it as the current pay, otherwise [your number]";
                     // Round 59: the parts of today's pay ("fixed and variable", "take home", "in hand") are current pay too.
                     if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous|fixed|variable|break ?-?up|in[- ]hand|take[- ]home)\b") &&
                         !Regex.IsMatch(q, @"\bexpect"))
-                        return "1 short sentence giving current pay. Use a figure only if the facts or live hints give it as the " +
-                               "current pay, and never give the expected pay as current pay; otherwise write [your number]. " +
-                               "Do not talk about flexibility or the new role's package.";
+                        return fresher
+                            ? "1 short sentence about current pay: " + currentPay + ". Do not talk about flexibility or the new role's package."
+                            : "1 short sentence giving current pay. Use a figure only if the facts or live hints give it as the " +
+                              "current pay, and never give the expected pay as current pay; otherwise write [your number]. " +
+                              "Do not talk about flexibility or the new role's package.";
                     // Round 55, live model: "What is your current CTC and expected?" said the expected pay was "in a similar
                     // range" to today's, which undersells someone who is moving for more.
                     if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous)\b"))
-                        return "2 short sentences. First the current pay: a figure only if the facts or live hints give it as the " +
-                               "current pay, otherwise [your number]. Then the expected pay: a figure or range only if the facts or live " +
+                        return "2 short sentences. First the current pay: " + currentPay + ". Then the expected pay: a figure or range only if the facts or live " +
                                "hints give it as the expected pay, otherwise [your expected number]. Never invent a salary number, and " +
                                "never say the expected pay is the same as or similar to the current pay.";
                     return "2-3 sentences. State a range only when it appears in the resume or live hints. " +

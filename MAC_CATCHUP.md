@@ -1,3 +1,12 @@
+## Freshers: no notice period and no current pay (2026-12-01, Windows)
+
+With a fresher's resume facts (graduated 2025, a two month internship), the live model said "My notice period is [your
+notice period]" for "What is your notice period?" and "When can you join?", and "[your number]" for "What is your current
+CTC?": gaps for things someone with no job does not have. When the facts say fresher, recent graduate, entry level or no
+work experience, and no job runs to the present, and nothing is set in the profile: there is no notice period (start
+date left as "[your joining date]") and no current CTC (an internship stipend only if the facts give its figure). Live:
+8 of 8 right; people in a job keep the old gaps. Mac: same rule if Mac builds its own prompts.
+
 ## Notice period and pay parts asked as yes or no (2026-12-01, Windows)
 
 A sweep of 52 common phrasings found 9 misrouted. The harmful ones, live: "Is your notice period negotiable?" answered "Yes,
