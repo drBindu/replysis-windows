@@ -78,6 +78,9 @@ internal static class PlanFactsTests
         Check(PlanFacts.AllowanceText("pro", true) == "Answers refill each month" && PlanFacts.AllowanceText("max", true) == "Answers refill each month" &&
               !System.Text.RegularExpressions.Regex.IsMatch(PlanFacts.AllowanceText("pro", true) + PlanFacts.AllowanceText("max", true), @"\d"),
             "the answers window says paid plans refill each month, with no count");
+        // Owner decision 2026-12-01: 1,950 answers showed "2.0k", rounding up past what the person has.
+        Check(PlanFacts.BadgeText(9_750) == "1.9k answers" && PlanFacts.BadgeText(9_995) == "1.9k answers" && PlanFacts.BadgeText(5_000) == "1.0k answers",
+            "the thousands badge rounds down, never up past the real balance");
         Check(PlanFacts.BadgeText(15) == "3 answers" && PlanFacts.BadgeText(5) == "1 answer" && PlanFacts.BadgeText(0) == "0 answers" &&
               PlanFacts.BadgeText(7_500) == "1.5k answers" && PlanFacts.BadgeText(12) == "2 answers",
             "the badge says answers, rounded down so it never overstates (12 credits is 2 answers)");

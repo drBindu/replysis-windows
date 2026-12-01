@@ -126,7 +126,8 @@ namespace InterviewCopilot
         internal static string AnswersShort(int credits)
         {
             int a = Answers(credits);
-            return a >= 1000 ? $"{a / 1000.0:F1}k" : a.ToString("N0");
+            // Owner decision 2026-12-01: rounded down to a tenth, so 1,950 answers is "1.9k", never "2.0k" past the real balance.
+            return a >= 1000 ? $"{Math.Floor(a / 100.0) / 10.0:F1}k" : a.ToString("N0");
         }
 
         /// <summary>"1 answer" or "12 answers".</summary>

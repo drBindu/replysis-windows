@@ -1,3 +1,9 @@
+## Owner decision: the top bar badge rounds down (2026-12-01, Windows)
+
+The answers badge showed thousands with one decimal rounded to nearest, so 1,950 answers read "2.0k", more than the person
+has. PlanFacts.AnswersShort now rounds down to a tenth: 1,950 and 1,999 show "1.9k", 1,000 shows "1.0k". Only the text
+changes; the top bar's layout is untouched. Mac: please do the same.
+
 ## Owner decision: no answer count for paid plans in the credits window (2026-12-01, Windows)
 
 The credits window said "500 answers each month" (Pro) and "1,500 answers each month" (Max), against the no-numbers rule
