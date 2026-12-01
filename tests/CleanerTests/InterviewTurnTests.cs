@@ -207,6 +207,15 @@ internal static class InterviewTurnTests
         Check(Habit("How do you handle tight deadlines?").Contains("Name no tools") && Habit("Tight deadlines ko kaise handle karte ho?").Contains("Name no tools") &&
               Habit("How do you handle pressure?").Contains("Name no tools"), "questions about how the person works name no tools");
         Check(!Habit("How do you handle production incidents?").Contains("Name no tools"), "a production incident answer keeps its tools");
+        // Round 70: tonight's own rules over-reached. "the variable part of a URL path" and "the take-home message of the CAP theorem"
+        // were pay questions; "How do you handle failures in microservices?" and "... conflicts in Git?" got the work habit format,
+        // whose "Name no tools" left out circuit breakers and git merge (live).
+        foreach (string tq in new[] { "What is the variable part of a URL path?", "What is the take-home message of the CAP theorem?",
+                                      "How do you handle failures in microservices?", "How do you deal with conflicts in Git?", "How do you handle schema changes in a database?" })
+            Check(T(tq) == PromptBuilder.QuestionType.Technical, $"'{tq}' is a technical question");
+        Check(T("What is your take home salary?") == PromptBuilder.QuestionType.Salary && T("What is the variable part of your CTC?") == PromptBuilder.QuestionType.Salary &&
+              T("How do you handle conflict with a teammate?") == PromptBuilder.QuestionType.Situational && T("How do you handle failure?") == PromptBuilder.QuestionType.Situational,
+              "pay and the person's own conflicts and failures keep their kinds");
         // Round 69, live model: personal questions were technical definitions and came back as tool lists ("using PostgreSQL ...
         // and Redis" for a dream job; latency and error rates for "How do you measure success?").
         foreach (string p in new[] { "What are you passionate about?", "What is your dream job?", "How do you measure success?", "What are your expectations from this role?" })

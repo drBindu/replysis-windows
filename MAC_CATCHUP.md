@@ -1,3 +1,13 @@
+## Tonight's rules narrowed: system failures, Git conflicts, take-home message (2026-12-01, Windows)
+
+A sweep of 25 technical questions sharing words with tonight's rules found over-reach. "the variable part of a URL path"
+and "the take-home message of the CAP theorem" were pay questions (round 59's words); "How do you handle failures in
+microservices?" and "How do you deal with conflicts in Git?" got the work habit format, whose "name no tools" (round 57)
+left out circuit breakers and git merge on the live model. Pay words now need pay around them ("variable part of your
+CTC", "your take home"), and a failure, conflict or change in a system (microservices, Git, a database, a service, a
+deployment) is a technical question unless a person is named. Live: circuit breakers, back-off, merge and rebase are back;
+"conflict with a teammate" is still about the person. Mac: same if Mac took tonight's routing.
+
 ## Dream job, passions, success, expectations are about the person (2026-12-01, Windows)
 
 A sweep of 38 common English HR questions found 9 misrouted; 6 were technical definitions. Live: "What is your dream job?"

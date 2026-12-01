@@ -1686,8 +1686,11 @@ namespace InterviewCopilot
                 return QuestionType.Availability;
             // "What is your fixed and variable?" was Technical: one run explained the words, the other tied the bonus to
             // "key delivery targets", nobody's fact. Pay parts are pay.
-            if (Regex.IsMatch(t, @"\b(?:fixed (?:and|&|\+) variable|variable (?:pay|component|part|portion)|(?:ctc|salary|pay) break ?-?up|" +
-                                 @"in[- ]hand (?:salary|pay|amount)|take[- ]home)\b|\b(?:salary|ctc|pay|package) (?:is |be )?negotiable\b"))
+            // Round 70: "the variable part of a URL path" and "the take-home message of the CAP theorem" were pay questions;
+            // the pay words now need pay around them.
+            if (Regex.IsMatch(t, @"\b(?:fixed (?:and|&|\+) variable|variable pay|variable (?:part|portion|component) of (?:your |ur |the )?(?:ctc|salary|pay|package|compensation)|" +
+                                 @"(?:ctc|salary|pay) break ?-?up|in[- ]hand (?:salary|pay|amount)|(?:your|ur) take[- ]home|take[- ]home (?:salary|pay|amount|ctc))\b|" +
+                                 @"\b(?:salary|ctc|pay|package) (?:is |be )?negotiable\b"))
                 return QuestionType.Salary;
 
             if (Regex.IsMatch(t, @"^(are you|do you|can you|will you|have you|is your|would you|did you|are u|r u)"))
@@ -1786,7 +1789,15 @@ namespace InterviewCopilot
             // "How do you handle a disagreement with a teammate?" matched "how do you"
             // in the technical rule below and was answered as a technical explanation.
             // Round 61: "How do you handle an angry customer?" and "... an irate customer?" were technical (a support executive).
-            if (Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams|angry|irate|upset|rude|frustrat|unhappy|abusive|shout|complain|escalat)"))
+            // Round 70: "How do you handle failures in microservices?" and "... conflicts in Git?" matched "failure" and "conflict"
+            // here, and the work habit format's "Name no tools" (round 57) left out circuit breakers, retries and git merge:
+            // a failure or conflict in a system is a technical question.
+            bool inASystem = Regex.IsMatch(t, @"\b(?:in|of|across|between|within|from|during) (?:a |an |the |our |your |my )?(?:\w+ )?(?:microservices?|distributed systems?|" +
+                                              @"kafka|databases?|db|sql|git|merges?|apis?|rest|java|python|javascript|code|codebase|schemas?|servers?|services?|threads?|" +
+                                              @"production systems?|systems?|networks?|pipelines?|clusters?|queues?|transactions?|deployments?|builds?|containers?|pods?)\b") &&
+                             !Regex.IsMatch(t, @"\b(?:team|teammate|manager|boss|colleague|stakeholder|customer|client|yourself|you personally)\b");
+            if (!inASystem &&
+                Regex.IsMatch(t, @"\bhow do (you|u) (handle|deal with|manage|approach|respond to|react to|work through|resolve)\b.*\b(disagree|conflict|pressure|stress|criticism|feedback|deadline|difficult|failure|mistake|setback|ambiguity|priorit|change|stakeholder|teammate|coworker|co-worker|manager|boss|colleague|collaborat|researcher|research team|cross-functional|other teams|angry|irate|upset|rude|frustrat|unhappy|abusive|shout|complain|escalat)"))
                 return QuestionType.Situational;
 
             if (WorkHabitQuestion.IsMatch(t))
