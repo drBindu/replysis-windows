@@ -1,3 +1,11 @@
+## Definitions open with their article (2026-12-01, Windows)
+
+16 of 16 live definitions opened without "A" or "The" ("Load balancer is a component", "Deadlock is a situation", "Primary
+key is a column"), which reads robotic: the format quotes the bare term as the opening. The article the interviewer used
+("What is a load balancer?", "Explain the CAP theorem") is now carried into that opening ("A load balancer is", "The CAP
+theorem is"); names like Kafka are unchanged. Live: 10 of 10. A question asked without one ("What is load balancer?")
+still opens without one. Mac: same if Mac builds its own definition prompt.
+
 ## Explaining to non-technical people is about how you work (2026-12-01, Windows)
 
 "How do you explain technical concepts to non technical people?" and "How do you communicate with non-technical

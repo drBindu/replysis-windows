@@ -73,6 +73,15 @@ internal static class DefinitionVoiceTests
         Case("no resume: no connection line to invent", !PromptBuilder.DefinitionReminder("Rust", "").Contains("connecting it to what the verified facts show"));
         Case("both ban a bare lets-you explanation", onResume.Contains("lets you sentence") && offResume.Contains("lets you sentence"));
 
+        // Round 66, live model: 16 of 16 definitions opened without their article ("Load balancer is a component", "Deadlock is
+        // a situation"). The question says which one the term takes.
+        Case("the question's article is kept", PromptBuilder.DefinitionArticle("What is a load balancer?", "load balancer") == "A" &&
+             PromptBuilder.DefinitionArticle("What is an API gateway?", "API gateway") == "An" &&
+             PromptBuilder.DefinitionArticle("Explain the CAP theorem.", "CAP theorem") == "The" &&
+             PromptBuilder.DefinitionArticle("What is Kafka?", "Kafka") == "");
+        Case("the opening carries it", PromptBuilder.DefinitionReminder("load balancer", facts, "A").Contains("\"A load balancer is\", exactly so") &&
+             PromptBuilder.DefinitionReminder("Java", facts).Contains("\"Java is\""));
+
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "definition voice: all passed" : $"definition voice: {failed} FAILED");
         return failed;

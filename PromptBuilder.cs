@@ -2372,9 +2372,22 @@ namespace InterviewCopilot
         /// in the candidate's facts, because only then may the answer say they use it.
         /// Wording measured against the live model; change it by testing, not by feel.
         /// </summary>
-        internal static string DefinitionReminder(string term, string resumeFacts)
+        /// <summary>
+        /// "A", "An" or "The" when the question put one before the term ("What is a load balancer?"), else "". Round 66, live
+        /// model: 16 of 16 definitions opened without one ("Load balancer is a component", "Deadlock is a situation"), the
+        /// quoted opening being the bare term; the question already says which article the term takes.
+        /// </summary>
+        internal static string DefinitionArticle(string question, string term)
+        {
+            if (string.IsNullOrWhiteSpace(question) || string.IsNullOrWhiteSpace(term)) return "";
+            var m = Regex.Match(question, @"\b(a|an|the)\s+" + Regex.Escape(term.Trim()) + @"\b", RegexOptions.IgnoreCase);
+            return m.Success ? char.ToUpperInvariant(m.Groups[1].Value[0]) + m.Groups[1].Value[1..].ToLowerInvariant() : "";
+        }
+
+        internal static string DefinitionReminder(string term, string resumeFacts, string article = "")
         {
             string t = string.IsNullOrWhiteSpace(term) ? "it" : term;
+            string opener = article.Length > 0 && t != "it" ? article + " " + t : t;
 
             // The owner, shown a two-sentence answer with nothing in it: "very small,
             // this is not the actual real answer". The target they approved says what
@@ -2386,7 +2399,9 @@ namespace InterviewCopilot
             // properly and then connects honestly to what the resume does have ("Most of
             // my own work is in Python..."), rather than ending as a textbook paragraph.
             string opening =
-                $"Begin the answer with the words \"{t} is\" written out in full, starting with a capital letter and with A, An or The in front when English needs it, as in A hash map is. Never write \"{t}'s\". " +
+                (opener != t
+                    ? $"Begin the answer with the words \"{opener} is\", exactly so, article included. Never write \"{t}'s\". "
+                    : $"Begin the answer with the words \"{t} is\" written out in full, starting with a capital letter and with A, An or The in front when English needs it, as in A hash map is. Never write \"{t}'s\". ") +
                 "3 or 4 short spoken sentences, about 20-30 seconds, the way an experienced engineer answers a colleague: simple and sure. " +
                 "Cover what it is in plain words, how it works in simple terms (name the key piece once, then explain it plainly), and why it matters in real work. " +
                 "Sound like a person talking, not an encyclopedia: no filler such as basically, pretty smooth or super, no phrases such as general-purpose, " +
@@ -2692,7 +2707,7 @@ namespace InterviewCopilot
                         // instruction claimed use in 3 of 3. The examples use terms
                         // other than the ones most asked, because a Java example was
                         // copied word for word into a Spring Boot answer.
-                        return DefinitionReminder(DefinitionTerm(question), resumeFacts);
+                        return DefinitionReminder(DefinitionTerm(question), resumeFacts, DefinitionArticle(question, DefinitionTerm(question)));
 
                     // 2026-11-30, live model, 3 runs of "How do you reverse a linked list?": 2 came back 183 and 201 words with a
                     // Java code block and a made-up audit story. "Where it sits in your own work" grew into specifics
