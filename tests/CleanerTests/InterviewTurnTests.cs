@@ -597,6 +597,16 @@ internal static class InterviewTurnTests
             Check(!PromptBuilder.FactsNameSkill("Java", "Frontend developer. JavaScript, React.") && PromptBuilder.FactsNameSkill("Node.js", "Backend in NodeJS and Express.") &&
                   !PromptBuilder.FactsNameSkill("Docker", facts) && !PromptBuilder.FactsNameSkill("EKS", "Kubernetes on premises."), "a name only counts when it is that skill");
         }
+        // Round 93, live model: "How do you deploy your services?" said "runs a Helm chart", "How do you monitor your services in
+        // production?" "Prometheus ... Grafana ... I use these tools in my current work" and told an alarm that never happened:
+        // how the candidate does their own work went to the technical format.
+        foreach (string own in new[] { "How do you deploy your services?", "How do you test your code?", "How do you monitor your services in production?",
+                                       "How do you version your APIs?", "How does your team release your features?" })
+            Check(T(own) == PromptBuilder.QuestionType.General && PromptBuilder.IsOwnWorkQuestion(own) &&
+                  string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Java, Spring Boot, AWS (EKS).", own, true)).Contains("about the candidate's own project or role"),
+                  $"'{own}' is about the candidate's own work and gets the own-work format");
+        foreach (string concept in new[] { "How does Kubernetes deploy pods?", "How do you handle failures in microservices?", "How do you version an API?" })
+            Check(!PromptBuilder.IsOwnWorkQuestion(concept), $"'{concept}' is a general technical question");
         PromptBuilder.ClearHistory();
         string proudPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka. Payments.", "What project are you most proud of?", true));
         Check(proudPrompt.Contains("why you are proud of it") && proudPrompt.Contains("never list the stack"), "a proud question says why, and never lists the stack");

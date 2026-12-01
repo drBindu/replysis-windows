@@ -1678,7 +1678,19 @@ namespace InterviewCopilot
 
         internal static bool IsOwnWorkQuestion(string question) =>
             Regex.IsMatch(question ?? "", @"\b(?:your|ur) (?:current |last |recent |previous |present |latest |main |own )?(?:project|projects|role|roles|responsibilit\w*|day to day|day-to-day)\b", RegexOptions.IgnoreCase) ||
-            (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase);
+            (question ?? "").Contains("roles and responsibilities", StringComparison.OrdinalIgnoreCase) ||
+            OwnPracticeQuestion.IsMatch(question ?? "");
+
+        /// <summary>
+        /// How the candidate does their own work: "How do you deploy your services?", "How do you test your code?". Round 93, live
+        /// model: in the technical format these said "runs a Helm chart", "Prometheus ... Grafana ... I use these tools in my
+        /// current work" and told an alarm that never happened, 6 of 10 with something the facts never give.
+        /// </summary>
+        private static readonly Regex OwnPracticeQuestion = new(
+            @"\bhow (?:do|does|did) (?:you|u|your team|you guys|your company) (?:usually |normally |typically |generally )?(?:\w+ ){1,2}?(?:your|ur|our) " +
+            @"(?:\w+ ){0,2}?(?:services?|microservices?|code|codebase|apis?|endpoints?|applications?|apps?|systems?|deployments?|releases?|databases?|" +
+            @"schemas?|tests?|pipelines?|infrastructure|clusters?|logs?|builds?|features?|data|software|product)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         internal static QuestionType DetectType(string q)
         {

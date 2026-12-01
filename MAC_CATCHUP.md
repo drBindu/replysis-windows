@@ -1,3 +1,14 @@
+## "How do you deploy your services?" is about the candidate's own work (2026-12-01, Windows)
+
+"How do you deploy / test / monitor / version your services, code, APIs?" went to the technical format. Live, 6 of 10
+answers gave something the facts never give: "runs a Helm chart", "Prometheus ... Grafana ... I use these tools in my
+current work", and events that never happened ("an alarm on high latency let us spot a Kafka consumer slowdown", "we
+added a new v2 endpoint when we introduced a required field"). "How do you <verb> your <services/code/APIs/...>" now counts
+as the candidate's own work and gets that format (facts only, stay general where they are silent). Live after: no invented
+events; tool names are still guessed in about 5 of 8 (kubectl, Testcontainers, CloudWatch), not yet solved. "How does
+Kubernetes deploy pods?" and "How do you handle failures in microservices?" stay technical. Mac: same if it has the
+own-work format.
+
 ## A skill asked by another name counts as in the facts (2026-12-01, Windows)
 
 Round 90's answer for a skill the facts do not name was reached by skills they do name in another way. Live, with Java 17,
