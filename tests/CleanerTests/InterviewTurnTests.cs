@@ -616,6 +616,15 @@ internal static class InterviewTurnTests
                                             "Can you work from office five days a week?" })
                 Check(PromptBuilder.DetectType(cond) == PromptBuilder.QuestionType.YesNo && Fmt(cond).Contains("Never say or suggest that you have done it before"),
                       $"'{cond}' adds no detail the facts do not give");
+            // Round 119, live model: Hinglish work conditions were general questions; "Weekend support kar loge?" once said "we're on
+            // call for weekend incidents and we handle any alerts that come up".
+            foreach (var (hi, en) in new[] { ("Weekend support kar loge?", "Are you okay with weekend support?"), ("Night shift kar sakte ho?", "Are you okay with night shift?"),
+                                             ("Rotational shift mein kaam kar sakte ho?", "Are you okay with rotational shift?"),
+                                             ("On call rehna padega, chalega?", "Are you okay with on call?") })
+            {
+                Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
+                Check(Fmt(hi).Contains("Never say or suggest that you have done it before"), $"'{hi}' gets the plain work condition answer");
+            }
             Check(Fmt("Are you ready to relocate?").Contains("[your relocation answer]") && Fmt("Have you used PostgreSQL?").Contains("only one the verified facts state"),
                   "relocation keeps its gap and other yes or no questions take details from the facts only");
             PromptBuilder.ClearHistory();

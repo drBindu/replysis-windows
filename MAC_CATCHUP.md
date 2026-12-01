@@ -1,3 +1,12 @@
+## Hinglish work conditions get the plain answer (2026-12-01, Windows)
+
+"Weekend support kar loge?", "Night shift kar sakte ho?", "Rotational shift mein kaam kar sakte ho?" and "On call rehna
+padega, chalega?" were general questions and missed the work condition format; live, "Weekend support kar loge?" once
+said "we're on call for weekend incidents and we handle any alerts that come up". The Hinglish typing step now reads "X
+kar sakte ho / kar loge" and "X rehna padega, chalega" as "Are you okay with X?" when X is a working condition (shifts,
+nights, weekends, on call, travel, office days). Live after: 9 of 9 a plain yes, nothing about having done it. Mac: same if
+it has the Hinglish step.
+
 ## Hinglish tool choices get the choice format (2026-12-01, Windows)
 
 "Quick script ke liye kaunsi language use karoge?", "Caching ke liye kya use karoge?" and "Chat app ke liye kaunsa database

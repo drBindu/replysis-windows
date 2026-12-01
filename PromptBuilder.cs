@@ -1316,7 +1316,9 @@ namespace InterviewCopilot
             // Round 107: "Usme kitna time laga?" and "Kitne orders affect hue?" neither.
             @"kitna|kitne|kitni|laga|lage|lagi|usme|isme|hue|hua|" +
             // Round 118: "Caching ke liye kya use karoge?" only had "liye".
-            @"kaunsi|konsi|karoge|karenge)\b",
+            @"kaunsi|konsi|karoge|karenge|" +
+            // Round 119: "On call rehna padega, chalega?" and "Weekend support kar loge?".
+            @"chalega|padega|loge|sakoge)\b",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private const string HinglishTell = @"(?:kuch\s+)?(?:batao|bataiye|bataye|batayein|batayiye|bolo|boliye|samjhao|samjhaiye|explain karo|share karo|share kijiye)";
@@ -1432,6 +1434,13 @@ namespace InterviewCopilot
             // Round 91, live model: "CI/CD ke liye kaunsa tool use karte ho?" said "AWS CodePipeline ... CodeBuild", "Monitoring ke
             // liye kya use karte ho?" "AWS CloudWatch", and "Kya aapne Docker use kiya hai?" a flat "Nahi": the English questions'
             // formats (rounds 88 and 90) never saw them.
+            // Round 119, live model: Hinglish work conditions were general questions; "Weekend support kar loge?" once said "we're on
+            // call for weekend incidents and we handle any alerts that come up". They are round 89's work condition questions.
+            var condition = Regex.Match(s, @"^(?:kya\s+)?(?:aap\s+|tum\s+)?(?<x>[\w/-]+(?:\s+[\w/-]+){0,2}?)(?:\s+(?:mein|me|main)\s+kaam)?\s+" +
+                                           @"(?:kar sakte|kar sakoge|kar sakogi|kar loge|kar logi|karoge|karogi|kar paoge|kar lenge)(?:\s+(?:ho|hain|hai))?$");
+            if (condition.Success && WorkCondition.IsMatch(condition.Groups["x"].Value)) return $"Are you okay with {condition.Groups["x"].Value}?";
+            var mustDo = Regex.Match(s, @"^(?<x>[\w/-]+(?:\s+[\w/-]+){0,2}?)\s+(?:rehna|karna|jaana|aana)\s+(?:padega|padta hai|hoga)[,\s]+(?:chalega|theek hai|thik hai|okay|ok)$");
+            if (mustDo.Success && WorkCondition.IsMatch(mustDo.Groups["x"].Value)) return $"Are you okay with {mustDo.Groups["x"].Value}?";
             // Round 118, live model: the Hinglish tool choices were general questions; "Quick script ke liye kaunsi language use
             // karoge?" picked Java "since that's the language I work with daily".
             var choice = Regex.Match(s, @"^(?<for>.+?)\s+ke\s+(?:liye|lie|liya)\s+(?:aap\s+|tum\s+)?(?:kaunsa|kaunsi|konsa|konsi|kaun sa|kaun si|kaunse|konse|kya)\s+" +
