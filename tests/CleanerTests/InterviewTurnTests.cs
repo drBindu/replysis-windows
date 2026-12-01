@@ -232,6 +232,13 @@ internal static class InterviewTurnTests
                   "a fresher has no notice period to give; someone in a job keeps the notice gap");
             Check(Ask(fresherFacts, "What is your current CTC?").Contains("no current CTC yet") &&
                   Ask(workingFacts, "What is your current CTC?").Contains("[your number]"), "a fresher has no current pay; someone in a job keeps the pay gap");
+            // Round 63, live model: a career switcher whose last job ended in 2021 got the notice and current pay gaps.
+            const string switcherFacts = "Mechanical design engineer, 2017 - 2021. Career break 2021 - 2023. Full stack course 2023 - 2024. Looking for a junior developer role.";
+            Check(PromptBuilder.FactsSayNoCurrentJob(switcherFacts) && !PromptBuilder.FactsSayNoCurrentJob(workingFacts) &&
+                  !PromptBuilder.FactsSayNoCurrentJob("Backend engineer, 5 years. Java."), "no current job is found only from ended dates or a fresher");
+            Check(Ask(switcherFacts, "What is your notice period?").Contains("not working right now") &&
+                  Ask(switcherFacts, "What is your current CTC?").Contains("the last one was [your number]"),
+                  "someone between jobs has no notice period and gives the last pay");
         }
         // Round 59, live model: "Is your notice period negotiable?" answered "Yes, my notice period is negotiable" 2 of 2, "Are you
         // serving notice?" "Yes, I am currently serving notice", "What is your fixed and variable?" was Technical and invented

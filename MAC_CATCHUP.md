@@ -1,3 +1,11 @@
+## Between jobs: no notice period, last pay instead of current (2026-12-01, Windows)
+
+A career switcher (mechanical engineer 2017 to 2021, career break, full stack course 2023 to 2024) was told "My notice
+period is [your notice period]" and "My current CTC is [your number]". The fresher rule now also covers anyone whose facts
+show every job ended before this year with none running to the present: no notice period ("[your joining date]"), and no
+current CTC, the last one left as "[your number]". Facts with no dates are unchanged. Live: 6 of 6 right. Mac: same rule if
+Mac builds its own prompts.
+
 ## A candidate's own scores, and angry customers (2026-12-01, Windows)
 
 A customer support executive's resume, 12 questions on the live model. "What is your CSAT score?" was a technical

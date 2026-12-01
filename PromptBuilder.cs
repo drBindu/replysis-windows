@@ -1410,6 +1410,27 @@ namespace InterviewCopilot
                                     @"\bno (?:prior |previous )?(?:work|professional|industry|full[- ]time) experience\b", RegexOptions.IgnoreCase);
         }
 
+        /// <summary>
+        /// Whether the facts say the candidate has no job now: a fresher, or every date range in the facts has ended before this
+        /// year with none running to the present (round 63: a career switcher whose last job ended in 2021 was told "My notice
+        /// period is [your notice period]"). Facts with no dates say nothing either way.
+        /// </summary>
+        internal static bool FactsSayNoCurrentJob(string facts)
+        {
+            string f = facts ?? "";
+            if (FactsSayFresher(f)) return true;
+            if (Regex.IsMatch(f, @"\bcurrently (?:working|employed)\b", RegexOptions.IgnoreCase)) return false;
+            var ranges = Regex.Matches(f, @"\b(?:19|20)\d{2}\s*(?:-|–|—|to)\s*((?:19|20)\d{2}|present|now|current|till date|today)\b", RegexOptions.IgnoreCase);
+            if (ranges.Count == 0) return false;
+            int latest = 0;
+            foreach (Match r in ranges)
+            {
+                if (!int.TryParse(r.Groups[1].Value, out int end)) return false;   // runs to the present
+                latest = Math.Max(latest, end);
+            }
+            return latest < DateTime.Now.Year;
+        }
+
         /// <summary>"How did your manager react?", "How did the client take it?", "What did your manager say?" (round 58).</summary>
         private static readonly Regex OtherPersonsReaction = new(
             @"\bhow did (?:your |the |ur |my )?(?<who>manager|boss|lead|team ?lead|supervisor|client|customer|stakeholders?|product owner|director|cto|ceo|leadership|management)" +
@@ -2562,9 +2583,11 @@ namespace InterviewCopilot
                 case QuestionType.Availability:
                     // Round 60, live model, a fresher's resume: "What is your notice period?" and "When can you join?" both said
                     // "My notice period is [your notice period]"; someone with no job has none to give.
-                    if (string.IsNullOrWhiteSpace(NoticePeriod) && string.IsNullOrWhiteSpace(Availability) && FactsSayFresher(resumeFacts))
-                        return "1 short, natural sentence. The candidate is a fresher with no current job, so there is no notice period: " +
-                               "say so, and that you can start on [your joining date], written exactly so. Never state a notice length or a date yourself.";
+                    // Round 63: a career switcher whose last job ended in 2021 got the same notice gap.
+                    if (string.IsNullOrWhiteSpace(NoticePeriod) && string.IsNullOrWhiteSpace(Availability) && FactsSayNoCurrentJob(resumeFacts))
+                        return "1 short, natural sentence. The candidate is " + (FactsSayFresher(resumeFacts) ? "a fresher with no current job" : "not working right now") +
+                               ", so there is no notice period: say so, and that you can start on [your joining date], written exactly so. " +
+                               "Never state a notice length or a date yourself.";
                     return AvailabilityReminder(NoticePeriod, Availability);
 
                 case QuestionType.Logistics:
@@ -2576,10 +2599,13 @@ namespace InterviewCopilot
                     // scope"), which dodges a plain question about today's pay (round 13).
                     // Round 60, live model, a fresher's resume: "What is your current CTC?" came back "[your number]", a gap for
                     // pay that someone with no job does not have.
-                    bool fresher = FactsSayFresher(resumeFacts);
-                    string currentPay = fresher
+                    // Round 63: a career switcher not working since 2021 got "My current CTC is [your number]".
+                    bool fresher = FactsSayNoCurrentJob(resumeFacts);
+                    string currentPay = FactsSayFresher(resumeFacts)
                         ? "the candidate is a fresher with no current job, so say plainly there is no current CTC yet; mention an " +
                           "internship stipend only if the facts give its figure, never invent one"
+                        : fresher
+                        ? "the candidate is not working right now, so say there is no current CTC, and that the last one was [your number]"
                         : "a figure only if the facts or live hints give it as the current pay, otherwise [your number]";
                     // Round 59: the parts of today's pay ("fixed and variable", "take home", "in hand") are current pay too.
                     if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous|fixed|variable|break ?-?up|in[- ]hand|take[- ]home)\b") &&
