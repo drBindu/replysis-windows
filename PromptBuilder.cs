@@ -1388,6 +1388,20 @@ namespace InterviewCopilot
             return original;
         }
 
+        /// <summary>
+        /// Whether the facts name a job before the current one: words that say so, or two date ranges ("2018 - 2021",
+        /// "2021 - Present"). The introduction may mention earlier background only then (round 56).
+        /// </summary>
+        internal static bool FactsGiveEarlierRole(string facts)
+        {
+            string f = facts ?? "";
+            if (Regex.IsMatch(f, @"\b(?:previously|previous (?:role|job|company|employer|position)|earlier (?:role|job|company|position)|" +
+                                 @"before (?:that|this|joining)|prior (?:to|role|job)|former|formerly|internship|interned)\b", RegexOptions.IgnoreCase))
+                return true;
+            return Regex.Matches(f, @"\b(?:19|20)\d{2}\s*(?:-|–|—|to)\s*(?:(?:19|20)\d{2}|present|now|current|till date|today)\b",
+                                 RegexOptions.IgnoreCase).Count >= 2;
+        }
+
         /// <summary>"Why is there a gap in your resume?", "Can you explain the gap in your career?" (round 30).</summary>
         internal static readonly Regex CareerGapQuestion = new(
             @"\b(?:gap|career break|break in (?:your )?(?:career|employment|work)|time off)\b[^?.]{0,40}\b(?:resume|cv|career|employment|work|experience)\b|" +
@@ -2481,11 +2495,16 @@ namespace InterviewCopilot
                            "Otherwise express flexibility and ask to consider the role scope and total package. Never invent a salary number.";
 
                 case QuestionType.Intro:
+                    // "One brief line connecting the earlier background" invented an earlier job for a resume with one
+                    // ("Before that I focused on similar Java-based payment logic", round 12). "Only if the facts give one" was not
+                    // enough: with one job in the facts, 4 of 4 live introductions still added one ("Earlier I started as a backend
+                    // developer", round 55), so the second paragraph needs something true to say instead.
                     return "2 SHORT spoken paragraphs, about 30 seconds total. " +
-                           // "One brief line connecting the earlier background" invented an earlier job for a resume with one
-                           // ("Before that I focused on similar Java-based payment logic", round 12).
-                           "Start with who you are now, give one relevant resume-backed example, then one brief line on earlier background " +
-                           "only if the facts give one: never invent an earlier job, employer or role. " +
+                           "Start with who you are now and give one relevant resume-backed example, then " +
+                           (FactsGiveEarlierRole(resumeFacts)
+                               ? "one brief line on the earlier background the facts give: never invent an earlier job, employer or role. "
+                               : "one line on what you enjoy in this work or the kind of problem you want to take on next. The facts give " +
+                                 "no earlier job, so never mention an earlier job, role or phase, and never say \"before that\" or \"earlier\". ") +
                            "Only explain why this company if the interviewer asked. Do not list the whole resume or force filler words like 'yeah', 'so', or 'honestly'.";
 
                 case QuestionType.Technical:

@@ -1,3 +1,12 @@
+## Introductions no longer invent an earlier job (2026-12-01, Windows)
+
+With one job in the resume facts, 4 of 4 live introductions still added an earlier one ("Earlier I started as a backend
+developer", "Before that I spent my career building Java services"). The introduction format now checks whether the facts
+name an earlier job (words like "previously", or two date ranges such as "2018 - 2021" and "2021 - Present"). With none,
+the second part is what the person enjoys in the work or wants to take on next, and "before that" and "earlier" are
+ruled out; with one, the earlier job may be mentioned as given. Live: 8 of 8 clean with one job, the earlier employer named
+with two. Mac: same rule if Mac builds its own introduction prompt.
+
 ## Hinglish "why leaving" and story questions, and current plus expected pay (2026-12-01, Windows)
 
 45 real questions on the live model. Three fixes: "Current company kyun chhodna chahte ho?" and "Job kyun change karna

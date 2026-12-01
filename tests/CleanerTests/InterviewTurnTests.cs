@@ -192,6 +192,16 @@ internal static class InterviewTurnTests
         }
         Check(T("Aap ye role kyun chahte ho?") == PromptBuilder.QuestionType.WhyRole, "'Aap ye role kyun chahte ho' is still why this role");
         Check(T("Ek challenging project ke baare mein batao.") == PromptBuilder.QuestionType.Behavioral, "'Ek challenging project ke baare mein batao' asks for a story");
+        // Round 56: with one job in the facts, 4 of 4 live introductions added an earlier one ("Earlier I started as a backend
+        // developer", "Before that I spent my career building Java services"). The second paragraph now says something true.
+        const string oneJob = "Backend engineer, 5 years. Java 17, Spring Boot, Kafka. Payments and orders microservices at an e-commerce company.";
+        const string twoJobs = "Senior Software Engineer, ShopFast Payments, 2021 - Present. Software Engineer, CartWise, 2018 - 2021. Java, Kafka.";
+        Check(!PromptBuilder.FactsGiveEarlierRole(oneJob) && PromptBuilder.FactsGiveEarlierRole(twoJobs) &&
+              PromptBuilder.FactsGiveEarlierRole("Java developer. Previously a support engineer at an ISP."), "earlier jobs are found only when the facts give one");
+        string introOne = string.Join("\n", PromptBuilder.BuildMessages(oneJob, "Tell me about yourself.", true));
+        string introTwo = string.Join("\n", PromptBuilder.BuildMessages(twoJobs, "Tell me about yourself.", true));
+        Check(introOne.Contains("never say \"before that\"") && !introTwo.Contains("never say \"before that\"") && introTwo.Contains("earlier background the facts give"),
+              "an introduction mentions earlier work only when the facts give some");
         // Round 55, live model: "What is your current CTC and expected?" said the expected pay was "in a similar range" to today's.
         string bothPay = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is your current CTC and expected?", true));
         Check(bothPay.Contains("[your expected number]") && bothPay.Contains("never say the expected pay is the same as or similar to"),
