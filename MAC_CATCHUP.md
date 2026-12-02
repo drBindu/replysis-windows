@@ -1,3 +1,34 @@
+## Screen read: F8 answers from the view already sent ahead (2026-12-02, Windows)
+
+While watching the screen, the app sends the screen ahead whenever it changes and the server reads it then (stage one,
+1.0 to 1.6 s on a coding screen). F8 never used that: it always took and uploaded a new picture, so every F8 paid for the
+read again (server log: read=now on every F8). Now F8 first checks whether the screen still shows what was sent ahead,
+and if so sends only that id.
+
+1. ScreenAnalyzer keeps a second, finer fingerprint of every capture (LastCaptureFineSignature: 64 by 36 cells, 64
+   greys) beside the coarse one. SameScreenClosely allows at most 2 cells to differ (a blinking caret, a ticking timer);
+   a typed word or a new short line is a different screen (checked on rendered editor pixels in the tests).
+2. The fine fingerprint of the view behind the held id is kept when it uploads (_uploadedFineSignature, cleared with the
+   screen session).
+3. F8 on the whole screen (not F7 or F9): a signatures only capture (about 90 ms, no encode). If it matches, and the held
+   id is still usable and shows the newest capture, the request carries imageIds with that id (the words, on a slow
+   line) and the id is spent. Otherwise F8 reads fresh exactly as before. The picture sent ahead is kept for the one
+   retry. Log: "F8: the screen matches the view sent ahead Ns ago" or "the screen changed ... (N cells differ ...)".
+4. Measured on the eleven test screens through the real server, F8 pressed 9 s after each screen appeared: every press
+   reused the view, server read=ahead waited=0ms. First words: Merge Intervals in Java 1680 to 428 ms, Longest Substring
+   in Python 1857 to 463 ms. Non coding screens (aptitude, chat, inbox, system design) gain little (1.0 to 1.3 s): the
+   server answers those from the picture with the vision model, not from the read. Four screens still get the canned
+   "scroll down" answer until the server fix from 2026-12-01 is deployed.
+5. Limit found, not changed: the server reads ahead at most 6 views a minute per person (SCREEN_PREREAD_PER_MINUTE).
+   Past that a reused id is read when F8 arrives (read=now), which is still no slower than before (no upload).
+6. Developer builds only: REPLYSIS_PREPARE_SHOTS=1 runs the reader without the microphone or listening, turns watching
+   on for that run without saving it, and listens for a test F8 (named event Local\ReplysisTestF8) that leaves the focus
+   where it is. The on screen button brings the window forward, which redraws window shadows and title bars, and the
+   fine check then rightly calls it a different screen (81 cells, each by 1 to 3 greys).
+
+Mac: worth doing if the Mac app sends the screen ahead while watching: keep a fine fingerprint with each upload, compare
+on F8, send the id when it matches. No server change needed.
+
 ## Screen read: eight fixes (2026-12-01, Windows)
 
 Found by running F8 on eleven realistic interview screens (LeetCode, HackerRank Java, SQL, MCQ, aptitude, system design

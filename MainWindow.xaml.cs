@@ -583,6 +583,15 @@ namespace InterviewCopilot
                     // timer itself does not start until an interview has begun,
                     // so nothing is captured on Setup or Past Sessions.
                     _watchScreenMode = SettingsWindow.GetWatchScreenEnabled();
+#if DEBUG
+                    // Developer builds only: the screen speed test watches the screen whatever this computer's saved
+                    // setting is, without changing that setting.
+                    if (TestPreparesShots) _watchScreenMode = true;
+                    // And presses F8 the way the hotkey does, leaving the focus on the page: Windows' injected key presses
+                    // are ignored here on purpose, and the on-screen button brings this window forward, which redraws the
+                    // window shadows and title bars the screen check compares.
+                    if (TestPreparesShots) StartTestF8Listener();
+#endif
                     UpdateWatchScreenUi();
                     // Test the upload line now, while Setup is on screen, so the first question of the interview never
                     // finds a picture still going up. And again whenever the network changes.
@@ -5044,6 +5053,7 @@ namespace InterviewCopilot
             _preparedWords = "";
             _recentShotIds.Clear();
             _uploadedCaptureSerial = _captureSerial;
+            _uploadedFineSignature = "";
             _uploadedShotFingerprint = "";
             _lastKeptSignature = "";
             _rescanQuestion = "";
@@ -5143,10 +5153,16 @@ namespace InterviewCopilot
             // A saved preference is not consent to capture outside an active
             // interview. This also prevents startup, Setup and Past Sessions
             // from ever arming the timer.
-            if (!_watchScreenMode || !_interviewStarted || _inSetupStep ||
+            if (!_watchScreenMode || !(_interviewStarted || TestPreparesShots) || _inSetupStep ||
                 SessionsPanelHost?.Visibility == Visibility.Visible)
+            {
+                DebugWindow.Log("SCREEN", _watchScreenMode
+                    ? "Not watching the screen yet: no interview is running."
+                    : "Watching the screen is off in Settings; F8 reads the screen when pressed.");
                 return;
+            }
 
+            DebugWindow.Log("SCREEN", "Watching the screen during this interview, so screen questions and F8 start from a read already done.");
             if (_preparedShotTimer == null)
             {
                 _preparedShotTimer = new DispatcherTimer { Interval = PreparedShotInterval };
@@ -5154,6 +5170,43 @@ namespace InterviewCopilot
             }
             _preparedShotTimer.Start();
             _ = PrepareShotAsync();   // one straight away, so the first question benefits
+        }
+
+        // Why the screen is not being read ahead right now, logged only when it changes so a tick every two seconds
+        // costs no log lines. Without it a reader that never ran looked exactly like one that was never started.
+        private string _preparedSkipReason = "";
+
+        // Developer builds only (REPLYSIS_PREPARE_SHOTS=1): the screen speed test reads the screen ahead without the
+        // microphone and without listening, so nothing is heard, answered or played. Always false in a customer build.
+#if DEBUG
+        private static readonly bool TestPreparesShots = Environment.GetEnvironmentVariable("REPLYSIS_PREPARE_SHOTS") == "1";
+
+        private void StartTestF8Listener()
+        {
+            var signal = new System.Threading.EventWaitHandle(false, System.Threading.EventResetMode.AutoReset, @"Local\ReplysisTestF8");
+            new System.Threading.Thread(() =>
+            {
+                while (!_windowClosed)
+                {
+                    if (!signal.WaitOne(500)) continue;
+                    _ = Dispatcher.InvokeAsync(async () =>
+                    {
+                        DebugWindow.Log("SCREEN", "Test: F8 pressed by the screen speed test.");
+                        try { await HandleScreenAnalysisAsync(); }
+                        catch (Exception ex) { DebugWindow.Log("SCREEN_ERR", ex.Message); StopThinkingUi(); }
+                    });
+                }
+                signal.Dispose();
+            }) { IsBackground = true, Name = "TestF8" }.Start();
+        }
+#else
+        private const bool TestPreparesShots = false;
+#endif
+        private void NotePreparedSkip(string why)
+        {
+            if (why == _preparedSkipReason) return;
+            _preparedSkipReason = why;
+            DebugWindow.Log("SCREEN", why.Length == 0 ? "Reading the screen ahead." : "Not reading the screen ahead: " + why + ".");
         }
 
         private void StopPreparedShots()
@@ -5167,9 +5220,9 @@ namespace InterviewCopilot
             // Never while an answer is being produced: the capture would fight the
             // request for the network, and cloaking our own windows mid-answer is
             // visible to the user.
-            if (_windowClosed || !_watchScreenMode || !_interviewStarted || _inSetupStep ||
-                SessionsPanelHost?.Visibility == Visibility.Visible ||
-                _preparingShot || isProcessing || _isScreenAnalyzing) return;
+            if (_windowClosed || !_watchScreenMode || !(_interviewStarted || TestPreparesShots) || _inSetupStep ||
+                SessionsPanelHost?.Visibility == Visibility.Visible) { NotePreparedSkip("no interview on screen"); return; }
+            if (_preparingShot || isProcessing || _isScreenAnalyzing) return;   // busy for a moment; the next tick tries again
 
             // A picture goes ahead only on a line that has shown it can carry one in good time: a picture that takes ten
             // seconds to send is not "ahead" of anything and holds up everything behind it. A small test upload decides
@@ -5183,7 +5236,7 @@ namespace InterviewCopilot
             {
                 if (_uplink.MayUpload(DateTime.UtcNow) && !_uplink.Verified && _uplink.NeedsProbe(DateTime.UtcNow))
                     _ = ProbeUplinkAsync();
-                if (!ScreenOcr.IsAvailable) return;
+                if (!ScreenOcr.IsAvailable) { NotePreparedSkip("the line is not yet shown to carry pictures and there is no text reader"); return; }
             }
 
             // And never when no interview is happening.
@@ -5197,12 +5250,17 @@ namespace InterviewCopilot
             // The microphone having been used recently is what "an interview is
             // happening" means here. Open the app and leave it, and nothing is
             // captured at all.
-            if (DateTime.UtcNow - _lastMicUseUtc > PrepareShotsAfterMicWithin) return;
+            bool forcedForTest = TestPreparesShots;
+            if (!forcedForTest && DateTime.UtcNow - _lastMicUseUtc > PrepareShotsAfterMicWithin)
+            {
+                NotePreparedSkip("the microphone has not been on in the last few minutes");
+                return;
+            }
 
             // While muted, slow right down. Nobody can be asking a question, so
             // the only job left is keeping a shot fresh enough to be useful the
             // instant they unmute - and unmuting prepares one directly.
-            if (isMuted
+            if (!forcedForTest && isMuted
                 && _preparedShotUtc != DateTime.MinValue
                 && DateTime.UtcNow - _preparedShotUtc < PreparedShotIntervalWhileMuted) return;
 
@@ -5228,6 +5286,7 @@ namespace InterviewCopilot
                 return;
             }
 
+            NotePreparedSkip("");
             _preparingShot = true;
             long screenSession = _screenSessionGeneration;
             try
@@ -5263,7 +5322,7 @@ namespace InterviewCopilot
                     _preparedShot = shot;
                     _preparedShotUtc = DateTime.UtcNow;
                     long serial = ++_captureSerial;
-                    await UploadPreparedShotAsync(shot, screenSession, serial);
+                    await UploadPreparedShotAsync(shot, screenSession, serial, ScreenAnalyzer.LastCaptureFineSignature);
                 }
             }
             catch { /* a missed prepared shot just means capturing on demand */ }
@@ -5305,6 +5364,21 @@ namespace InterviewCopilot
         // ScreenShotRules.HeldIdsShowNewestCapture.
         private long _captureSerial;
         private long _uploadedCaptureSerial;
+
+        // The fine fingerprint of the screen behind the held id (see ScreenAnalyzer.LastCaptureFineSignature), so F8 can
+        // tell whether the view sent ahead still shows the screen exactly enough to answer from.
+        private string _uploadedFineSignature = "";
+
+        /// <summary>
+        /// Whether a view sent ahead can answer F8 in place of a new picture, before the screen itself is checked: watching
+        /// is on, an id is held, it shows the newest capture, and the server still has it.
+        /// </summary>
+        private bool PreparedViewUsableForF8() =>
+            _watchScreenMode
+            && !string.IsNullOrEmpty(_preparedShotId)
+            && !string.IsNullOrEmpty(_uploadedFineSignature)
+            && ScreenShotRules.HeldIdsShowNewestCapture(_captureSerial, _uploadedCaptureSerial)
+            && ScreenShotRules.IdStillUsable(DateTime.UtcNow - _preparedShotIdUtc);
 
         // How much picture one question may carry.
         //
@@ -5359,7 +5433,7 @@ namespace InterviewCopilot
             return differing;
         }
 
-        private async Task UploadPreparedShotAsync(byte[] shot, long screenSession, long serial)
+        private async Task UploadPreparedShotAsync(byte[] shot, long screenSession, long serial, string fineSignature)
         {
             try
             {
@@ -5455,6 +5529,7 @@ namespace InterviewCopilot
                 if (!string.IsNullOrEmpty(_preparedShotId))
                 {
                     _uploadedCaptureSerial = Math.Max(_uploadedCaptureSerial, serial);
+                    _uploadedFineSignature = fineSignature;
                     // Only a screen that moved is a second view worth sending.
                     //
                     // A page with a live "2,332 Online" counter and a blinking
@@ -5558,11 +5633,12 @@ namespace InterviewCopilot
 
             _preparedShotUtc = DateTime.UtcNow;
             long serial = ++_captureSerial;
+            string fine = ScreenAnalyzer.LastCaptureFineSignature;
             DebugWindow.Log("SCREEN", $"Read {words.Text.Length} characters from the screen in {sw.ElapsedMilliseconds}ms.");
-            await UploadPreparedWordsAsync(words.Text, screenSession, serial);
+            await UploadPreparedWordsAsync(words.Text, screenSession, serial, fine);
         }
 
-        private async Task UploadPreparedWordsAsync(string words, long screenSession, long serial)
+        private async Task UploadPreparedWordsAsync(string words, long screenSession, long serial, string fineSignature)
         {
             try
             {
@@ -5597,6 +5673,7 @@ namespace InterviewCopilot
                 {
                     _preparedWords = words;
                     _uploadedCaptureSerial = Math.Max(_uploadedCaptureSerial, serial);
+                    _uploadedFineSignature = fineSignature;
                 }
                 DebugWindow.Log("SCREEN", $"Words sent ahead in {sw.ElapsedMilliseconds}ms ({words.Length} characters); the question now carries an id.");
             }
@@ -7076,6 +7153,7 @@ namespace InterviewCopilot
             _wordsHeardThisInterview = false;
             _interviewSilentTipShown = false;
             if (_watchScreenMode) StartPreparedShots();
+            else DebugWindow.Log("SCREEN", "Watching the screen is off in Settings; screen questions and F8 read the screen when asked.");
             _sessionSeconds = 0;
             SessionTimerLabel.Text = "0:00";
             SessionTimerBadge.Visibility = Visibility.Visible;
@@ -10501,9 +10579,52 @@ namespace InterviewCopilot
 
             // ── Phase 2: capture ──────────────────────────────────────────────
             byte[] imageBytes;
+            // The view the background reader already sent, when it still shows this screen. The server read it the moment
+            // it arrived, so the answer skips the read it would otherwise start now: measured 1.0 to 1.6 s of every F8 on a
+            // coding screen (server log 2026-12-01, read=now), and on a slow line the upload of a new picture as well.
+            var reusedIds = new List<string>();
+            string? reusedWords = null;
             try
             {
-                imageBytes = await Task.Run(() => selectedRegion.HasValue
+                if (!selectedRegion.HasValue && !primaryOnly && PreparedViewUsableForF8())
+                {
+                    var check = Stopwatch.StartNew();
+                    // Signatures only: the capture stops before the encode, which is most of its cost.
+                    string nowFine = await Task.Run(() =>
+                    {
+                        ScreenAnalyzer.CaptureScreen(wholeScreen: true, _ => true);
+                        return ScreenAnalyzer.LastCaptureFineSignature;
+                    });
+                    double aheadSecs = (DateTime.UtcNow - _preparedShotIdUtc).TotalSeconds;
+                    if (ScreenAnalyzer.SameScreenClosely(nowFine, _uploadedFineSignature) && PreparedViewUsableForF8())
+                    {
+                        reusedIds.Add(_preparedShotId);
+                        if (!LineCarriesPictures() && !string.IsNullOrEmpty(_preparedWords)) reusedWords = _preparedWords;
+                        // Each id answers one question on the server, so it is spent here.
+                        _recentShotIds.Clear();
+                        _preparedShotId = "";
+                        DebugWindow.Log("SCREEN", $"F8: the screen matches the view sent ahead {aheadSecs:F0}s ago; answering from it, no upload ({check.ElapsedMilliseconds}ms check; " +
+                            ScreenAnalyzer.DescribeDifference(_uploadedFineSignature, nowFine) + ").");
+                    }
+                    else
+                    {
+                        DebugWindow.Log("SCREEN", $"F8: the screen changed since the view sent ahead; reading it fresh ({check.ElapsedMilliseconds}ms check; " +
+                            ScreenAnalyzer.DescribeDifference(_uploadedFineSignature, nowFine) + ").");
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                DebugWindow.Log("SCREEN", "F8: could not compare with the view sent ahead (" + ex.GetType().Name + "); reading it fresh.");
+                reusedIds.Clear();
+                reusedWords = null;
+            }
+            try
+            {
+                // The picture still goes with a reused view, unless the one sent ahead is to hand: it only travels if the
+                // model declines and the question is asked again, since the id is spent the moment the server uses it.
+                byte[]? sentAhead = reusedIds.Count > 0 && LineCarriesPictures() ? _preparedShot : null;
+                imageBytes = sentAhead is { Length: > 0 } ? sentAhead : await Task.Run(() => selectedRegion.HasValue
                     ? ScreenAnalyzer.CaptureRegion(
                         selectedRegion.Value.X, selectedRegion.Value.Y,
                         selectedRegion.Value.Width, selectedRegion.Value.Height)
@@ -10515,7 +10636,9 @@ namespace InterviewCopilot
                 // Developer builds only: keep what the model is sent, to look at it.
                 try { File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "replysis-last-capture.png"), imageBytes); } catch { }
 #endif
-                DebugWindow.Log("SCREEN", $"Captured {_lastCaptureKb} KB from {ScreenAnalyzer.LastCaptureTarget}");
+                DebugWindow.Log("SCREEN", sentAhead is { Length: > 0 }
+                    ? $"Captured nothing new: the view sent ahead ({_lastCaptureKb} KB) is the screen, kept only for a retry"
+                    : $"Captured {_lastCaptureKb} KB from {ScreenAnalyzer.LastCaptureTarget}");
             }
             catch (Exception ex)
             {
@@ -10563,7 +10686,8 @@ namespace InterviewCopilot
             // say, the code in its own panel, the complexity under it. It used to stack every screen answer on top of
             // the one before, with the code of only the newest in the panel, so older answers lost their code; those
             // are now one step back with Ctrl+Alt+Left, like every other answer.
-            string header     = string.IsNullOrWhiteSpace(target)
+            // A reused view is the whole screen, whose name is the generic "your screen"; it reads once, not twice.
+            string header     = string.IsNullOrWhiteSpace(target) || target == "your screen"
                 ? "From your screen\n\n"
                 : $"From your screen: {target}\n\n";
 
@@ -10592,7 +10716,10 @@ namespace InterviewCopilot
             {
                 try
                 {
-                    await foreach (var token in ScreenAnalyzer.AnalyzeStreamAsync(imageBytes, resumeCtx, ct: screenCt))
+                    await foreach (var token in ScreenAnalyzer.AnalyzeStreamAsync(
+                                       imageBytes, resumeCtx, spokenQuestion: null,
+                                       preparedImageIds: reusedIds.Count > 0 ? reusedIds : null, ct: screenCt,
+                                       screenText: reusedWords))
                     {
                         screenCt.ThrowIfCancellationRequested();
                         sb.Append(token);
@@ -10603,6 +10730,7 @@ namespace InterviewCopilot
                         {
                             ThinkingPanel.Visibility = Visibility.Collapsed;
                             diaryFirstMs = diaryClock.ElapsedMilliseconds;
+                            DebugWindow.Log("SPEED", $"F8 first words {diaryFirstMs}ms after the press ({(reusedIds.Count > 0 ? "view sent ahead" : "new picture")}).");
                         }
 
                         // Paint the first few tokens the moment they land, then
@@ -10824,7 +10952,7 @@ namespace InterviewCopilot
             _inSetupStep = false;
             _problemsShown.Clear();
             _autoPausedForIdle = false;
-            if (_interviewStarted && _watchScreenMode) StartPreparedShots();
+            if ((_interviewStarted || TestPreparesShots) && _watchScreenMode) StartPreparedShots();
             SetupPageTitle.Visibility = Visibility.Collapsed;
             MainContentColumn.Width = new GridLength(1, GridUnitType.Star);
             // Same narrow, resume-only sidebar production has always had - the

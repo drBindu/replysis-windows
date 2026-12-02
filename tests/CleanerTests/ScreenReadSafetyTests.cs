@@ -39,6 +39,55 @@ internal static class ScreenReadSafetyTests
         int gate = take < 0 ? -1 : main.IndexOf("HeldIdsShowNewestCapture", take, StringComparison.Ordinal);
         Check(take > 0 && gate > 0 && gate < firstReturn, "and the question path asks that before it hands out any id");
 
+        // F8 answers from the view sent ahead only when the screen still shows the same thing.
+        string blank = new string('?', ScreenAnalyzer.FineColumns * ScreenAnalyzer.FineRows);
+        string caret = blank.Remove(100, 1).Insert(100, "0");
+        string caretAndClock = caret.Remove(2000, 1).Insert(2000, "5");
+        string typedWord = caretAndClock.Remove(700, 2).Insert(700, "44");
+        Check(ScreenAnalyzer.SameScreenClosely(blank, blank), "F8: the same screen reuses the view sent ahead");
+        Check(ScreenAnalyzer.SameScreenClosely(blank, caretAndClock), "F8: a blinking caret and a ticking clock still count as the same screen");
+        Check(!ScreenAnalyzer.SameScreenClosely(blank, typedWord), "F8: a typed word on top of that is a new screen, read fresh");
+        Check(!ScreenAnalyzer.SameScreenClosely(blank, "") && !ScreenAnalyzer.SameScreenClosely("", ""),
+            "F8: no fingerprint never counts as the same screen");
+        // The same on pixels shaped like a real editor at 1080p: 14 px code, a 2 px caret.
+        BitmapSource Editor(bool caretOn, string? extraWord, bool timerTick)
+        {
+            var bmp = new RenderTargetBitmap(1920, 1080, 96, 96, PixelFormats.Pbgra32);
+            var v = new DrawingVisual();
+            using (var dc = v.RenderOpen())
+            {
+                dc.DrawRectangle(Brushes.White, null, new System.Windows.Rect(0, 0, 1920, 1080));
+                var face = new Typeface("Consolas");
+                void Text(string s, double x, double y) => dc.DrawText(new FormattedText(s, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Windows.FlowDirection.LeftToRight, face, 14, Brushes.Black, 1.0), new System.Windows.Point(x, y));
+                for (int i = 0; i < 40; i++) Text($"    int value{i} = compute(nums[{i}]) + offset;", 60, 40 + i * 20);
+                Text(timerTick ? "18:39 left" : "18:40 left", 1780, 10);
+                double caretX = 60 + 8 * (extraWord == null ? 10 : 11 + extraWord.Length);
+                if (extraWord != null) Text("    return " + extraWord, 60, 40 + 41 * 20);
+                if (caretOn) dc.DrawRectangle(Brushes.Black, null, new System.Windows.Rect(caretX, 40 + 41 * 20, 2, 16));
+            }
+            bmp.Render(v);
+            bmp.Freeze();
+            return bmp;
+        }
+        string sent = ScreenAnalyzer.FineSignatureOf(Editor(caretOn: true, null, timerTick: false));
+        Check(ScreenAnalyzer.SameScreenClosely(sent, ScreenAnalyzer.FineSignatureOf(Editor(caretOn: false, null, timerTick: true))),
+            "F8 on real pixels: the caret blinking off and the timer ticking still reuse the view sent ahead");
+        Check(!ScreenAnalyzer.SameScreenClosely(sent, ScreenAnalyzer.FineSignatureOf(Editor(caretOn: true, "best", timerTick: false))),
+            "F8 on real pixels: one short word typed is a new screen");
+        Check(!ScreenAnalyzer.SameScreenClosely(sent, ScreenAnalyzer.FineSignatureOf(Editor(caretOn: false, "x", timerTick: true))),
+            "F8 on real pixels: a short new line (return x), with the caret off and the timer ticking, is a new screen");
+
+        if (ScreenAnalyzer.CaptureScreen(wholeScreen: true, _ => true) is { } && ScreenAnalyzer.LastCaptureFineSignature.Length > 0)
+        {
+            string first = ScreenAnalyzer.LastCaptureFineSignature;
+            ScreenAnalyzer.CaptureScreen(wholeScreen: true, _ => true);
+            Check(first.Length == ScreenAnalyzer.FineColumns * ScreenAnalyzer.FineRows,
+                "F8: a real capture gives a fine fingerprint of the expected size");
+            Console.WriteLine("      two captures a moment apart count as the same screen: " +
+                ScreenAnalyzer.SameScreenClosely(first, ScreenAnalyzer.LastCaptureFineSignature));
+        }
+
         // Follow-ups: the screen notes survive the room limit, the code is cut instead.
         string longAnswer = "APPROACH\nTwo pointers.\nSOLUTION\n```python\n" + string.Concat(Enumerable.Repeat("x = compute(x)\n", 400))
                           + "```\nSCREEN NOTES\nTop bar: Problems, Contest, Discuss. Language picker set to Python3.";

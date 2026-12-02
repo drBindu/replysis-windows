@@ -614,6 +614,7 @@ namespace InterviewCopilot
             // model reading 'l' and reading '1'. PNG is lossless and, on this kind
             // of image, usually no larger than the JPEG it replaces.
             LastCaptureSignature = CoarseSignature(bmp);
+            LastCaptureFineSignature = FineSignature(bmp);
 
             // The one cheap thing is done: the signature is off the raw bitmap.
             // If the caller says this is the same screen it already has, stop
@@ -789,6 +790,81 @@ namespace InterviewCopilot
         /// blinking cursor do not move it at all.
         /// </summary>
         public static string LastCaptureSignature { get; private set; } = "";
+
+        /// <summary>
+        /// A much finer fingerprint of the same capture: 64 by 36 cells, 64 levels of grey. The coarse one above is
+        /// built to ignore small changes; this one is built to see them (a typed line, a red error panel), so it can say
+        /// whether a picture sent a little while ago still shows the screen exactly enough to answer F8 from it.
+        /// </summary>
+        public static string LastCaptureFineSignature { get; private set; } = "";
+
+        internal const int FineColumns = 64, FineRows = 36;
+
+        internal static string FineSignatureOf(BitmapSource bmp) => FineSignature(bmp);
+
+        private static string FineSignature(BitmapSource bmp)
+        {
+            try
+            {
+                var small = new TransformedBitmap(bmp,
+                    new ScaleTransform((double)FineColumns / bmp.PixelWidth, (double)FineRows / bmp.PixelHeight));
+                var grey = new FormatConvertedBitmap(small, PixelFormats.Gray8, null, 0);
+                var pixels = new byte[FineColumns * FineRows];
+                grey.CopyPixels(pixels, FineColumns, 0);
+                var chars = new char[pixels.Length];
+                for (int i = 0; i < pixels.Length; i++) chars[i] = (char)('0' + (pixels[i] >> 2));
+                return new string(chars);
+            }
+            catch
+            {
+                return "";   // no fingerprint: never counts as the same screen
+            }
+        }
+
+        /// <summary>
+        /// Whether two fine fingerprints show the same screen, near enough to answer from either: at most a few cells
+        /// differ (a blinking caret, a clock, an online counter). Anything more, even one typed word, is a different
+        /// screen. Empty or mismatched fingerprints are never the same.
+        /// </summary>
+        internal static bool SameScreenClosely(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a.Length != b.Length) return false;
+            int differing = 0;
+            for (int i = 0; i < a.Length; i++)
+                if (a[i] != b[i] && ++differing > MaxCellsChangedForReuse) return false;
+            return true;
+        }
+
+        /// <summary>
+        /// For the log: how many cells differ and the box they sit in (columns and rows of the 64 by 36 grid), so a miss
+        /// can be traced to what moved (a title bar, a clock, the page itself).
+        /// </summary>
+        internal static string DescribeDifference(string a, string b)
+        {
+            if (string.IsNullOrEmpty(a) || string.IsNullOrEmpty(b) || a.Length != b.Length) return "no fingerprint to compare";
+            int n = 0, minC = FineColumns, maxC = -1, minR = FineRows, maxR = -1, biggest = 0;
+            var bySize = new int[4];   // steps of 1, 2, 3, and 4 or more
+            var big = new List<string>();
+            for (int i = 0; i < a.Length; i++)
+            {
+                if (a[i] == b[i]) continue;
+                n++;
+                int c = i % FineColumns, r = i / FineColumns, step = Math.Abs(a[i] - b[i]);
+                minC = Math.Min(minC, c); maxC = Math.Max(maxC, c); minR = Math.Min(minR, r); maxR = Math.Max(maxR, r);
+                biggest = Math.Max(biggest, step);
+                bySize[Math.Min(step, 4) - 1]++;
+                if (step >= 2 && big.Count < 12) big.Add($"c{c}r{r}:{step}");
+            }
+            return n == 0 ? "0 cells differ"
+                : $"{n} cells differ, columns {minC} to {maxC}, rows {minR} to {maxR}, largest step {biggest} of 63; " +
+                  $"steps 1/2/3/4+: {bySize[0]}/{bySize[1]}/{bySize[2]}/{bySize[3]}" + (big.Count > 0 ? "; " + string.Join(" ", big) : "");
+        }
+
+        /// <summary>
+        /// A blinking caret and a ticking timer. Each cell is about 30 by 30 pixels on a 1080p screen, so a typed word
+        /// changes one or two cells and moves the caret with it, which together is more than this.
+        /// </summary>
+        internal const int MaxCellsChangedForReuse = 2;
 
         private static string CoarseSignature(BitmapSource bmp)
         {
