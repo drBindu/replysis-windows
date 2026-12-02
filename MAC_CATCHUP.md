@@ -1,3 +1,24 @@
+## Auto: a pause between two people is nobody's pace (2026-12-02, Windows)
+
+Found in the smoke test of the 1.0.55 build. A voice in the room (heard by the microphone only), 1.2 s of quiet, then
+the interviewer's "What is Java?". Auto learns the longest pause a speaker takes inside a sentence and waits 1.3 times
+that before answering a finished question, so slow speakers are not cut off. The 1.2 s between the room voice and the
+interviewer was learned as the interviewer's own pause, so the finished question waited about 1.5 s instead of 0.25 s.
+The room voice came back inside that wait, the turn became the candidate's ("not answered while an interviewer is
+present"), and after the next pause the question was set aside. It was never answered.
+
+1. AutoTurnRules.PauseWasInsideOneTurn(speakerChangedTicks, previousChange, pauseEnded): a pause counts as pace only
+   when no change of speaker was named from 100 ms before it began to 150 ms after it ended. The engine writes a new
+   speaker's first words to latest.txt a moment BEFORE it prints ">>> SOURCE ...", so the check waits those 150 ms
+   (PaceSampleSettleMs) instead of reading the speaker at the instant the words appear.
+2. The app records when the engine names a different speaker (_lastSpeakerChangeUtcTicks). A pause sample waits as
+   pending and is counted (CommitPendingPace) on the next transcript change or Auto check once 150 ms have passed;
+   TrySubmitAutomaticTurn commits it before it works out the wait. Log when one is set aside: "A pause between two
+   speakers was not taken as the speaker's pace."
+3. Smoke test step 1d plays: a room voice into the microphone only, 1.2 s, a question, 0.9 s, the room voice again.
+
+Mac: check whether the Mac app learns a pause across a change of speaker; if it does, the same rule applies.
+
 ## Screen read: F8 answers from the view already sent ahead (2026-12-02, Windows)
 
 While watching the screen, the app sends the screen ahead whenever it changes and the server reads it then (stage one,

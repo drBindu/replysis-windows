@@ -259,6 +259,25 @@ namespace InterviewCopilot
         }
 
         /// <summary>
+        /// Whether one person spoke on both sides of a pause, so it can teach that person's pace.
+        ///
+        /// A pause between two people is nobody's pace. In the smoke test of the 1.0.55 build (2026-12-02) a voice in the
+        /// room, 1.2 s of quiet and then the interviewer's "What is Java?" taught Auto that the interviewer pauses 1.2 s
+        /// inside a sentence. The finished question then waited 1.5 s instead of 0.25 s, the room voice came back inside
+        /// that wait, and the question was never answered.
+        ///
+        /// The engine writes a new speaker's first words a moment before it says who they are, so a change of speaker
+        /// named up to <see cref="PaceSampleSettleMs"/> after the pause ended still belongs to it.
+        /// </summary>
+        internal static bool PauseWasInsideOneTurn(long speakerChangedTicks, DateTime previousChange, DateTime pauseEnded) =>
+            speakerChangedTicks <= 0 ||
+            speakerChangedTicks < previousChange.Ticks - TimeSpan.FromMilliseconds(100).Ticks ||
+            speakerChangedTicks > pauseEnded.Ticks + TimeSpan.FromMilliseconds(PaceSampleSettleMs).Ticks;
+
+        /// <summary>How long a pause waits before it counts as the speaker's pace (see <see cref="PauseWasInsideOneTurn"/>).</summary>
+        internal const int PaceSampleSettleMs = 150;
+
+        /// <summary>
         /// How many 20 ms reads with no change the last look at the transcript needs before
         /// the question is sent. When the service has already called the end of the speech
         /// nothing is in flight, so one read is enough; otherwise 300 ms, or 800 ms when the

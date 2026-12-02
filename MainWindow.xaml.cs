@@ -3424,6 +3424,7 @@ namespace InterviewCopilot
             _autoListeningStartedUtc = DateTime.UtcNow;
             _autoTranscriptChangedUtc = DateTime.UtcNow;
             _autoLongestMidTurnGapMs = 0;
+            _pendingPaceAt = DateTime.MinValue;
             Interlocked.Exchange(ref _lastUtteranceEndUtcTicks, 0);
             Interlocked.Exchange(ref _lastLikelyMicActivityUtcTicks, 0);
             Interlocked.Exchange(ref _lastSpeechFinalUtcTicks, 0);
@@ -3777,6 +3778,7 @@ namespace InterviewCopilot
 
             string question = transcript.Trim();
             DateTime now = DateTime.UtcNow;
+            CommitPendingPace(now);   // a pause that has settled counts before the wait below is worked out
             // Judge only what was said after the question already answered.
             if (now - _lastAutoSubmitUtc < TimeSpan.FromSeconds(45))
                 question = AutoTurnRules.StripAnsweredPrefix(question, _lastAutoSubmittedQuestion);
@@ -4058,6 +4060,7 @@ namespace InterviewCopilot
         /// </summary>
         private void NoteAutoSpeechPace(DateTime now)
         {
+            CommitPendingPace(now);
             if (_autoTranscriptChangedUtc == DateTime.MinValue) return;
             double gapMs = (now - _autoTranscriptChangedUtc).TotalMilliseconds;
 
@@ -4079,8 +4082,33 @@ namespace InterviewCopilot
 
             // Above two seconds it is no longer a pause inside a sentence: they
             // stopped, and something else (a slow packet, thinking) explains it.
-            if (gapMs > _autoLongestMidTurnGapMs && gapMs <= 2_000)
-                _autoLongestMidTurnGapMs = gapMs;
+            // It counts only once the engine has had a moment to say who spoke after the pause (it writes the words
+            // first): a pause between two people is nobody's pace (see AutoTurnRules.PauseWasInsideOneTurn).
+            if (gapMs > _autoLongestMidTurnGapMs && gapMs <= 2_000 &&
+                (_pendingPaceAt == DateTime.MinValue || gapMs > _pendingPaceGapMs))
+            {
+                _pendingPaceGapMs = gapMs;
+                _pendingPacePreviousChange = _autoTranscriptChangedUtc;
+                _pendingPaceAt = now;
+            }
+        }
+
+        // A pause waiting to count as the speaker's pace, until it is clear one person spoke on both sides of it.
+        private double _pendingPaceGapMs;
+        private DateTime _pendingPacePreviousChange = DateTime.MinValue;
+        private DateTime _pendingPaceAt = DateTime.MinValue;
+        private long _lastSpeakerChangeUtcTicks;   // when the engine last named a different speaker (its reader thread)
+
+        private void CommitPendingPace(DateTime now)
+        {
+            if (_pendingPaceAt == DateTime.MinValue ||
+                now - _pendingPaceAt < TimeSpan.FromMilliseconds(AutoTurnRules.PaceSampleSettleMs))
+                return;
+            if (!AutoTurnRules.PauseWasInsideOneTurn(Interlocked.Read(ref _lastSpeakerChangeUtcTicks), _pendingPacePreviousChange, _pendingPaceAt))
+                DebugWindow.Log("AUTO", "A pause between two speakers was not taken as the speaker's pace.");
+            else if (_pendingPaceGapMs > _autoLongestMidTurnGapMs)
+                _autoLongestMidTurnGapMs = _pendingPaceGapMs;
+            _pendingPaceAt = DateTime.MinValue;
         }
 
         /// <summary>
@@ -8323,6 +8351,8 @@ namespace InterviewCopilot
                             else if (line.StartsWith(">>> SOURCE ", StringComparison.Ordinal))
                             {
                                 string who = line.Substring(11).Trim();
+                                if (who != _lastTurnSource)
+                                    Interlocked.Exchange(ref _lastSpeakerChangeUtcTicks, DateTime.UtcNow.Ticks);
                                 _lastTurnSource = who;
                                 if (who == "interviewer") _lastInterviewerTurnUtc = DateTime.UtcNow;
                                 if (who == "candidate") CompanionLink.Heard("");

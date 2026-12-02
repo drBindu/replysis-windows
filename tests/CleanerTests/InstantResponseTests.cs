@@ -206,6 +206,34 @@ internal static class InstantResponseTests
         Check(AutoTurnRules.GapWasASpeakerPause(false, 0, 0, prev, later),
             "an engine that reports no endpoints (the fallbacks) is judged as it always was");
 
+        // A pause between two people is nobody's pace (smoke test of the 1.0.55 build, 2026-12-02). A voice in the room,
+        // 1.2 s of quiet, then the interviewer's "What is Java?": the 1.2 s was learned as the interviewer's own pause, the
+        // finished question then waited 1.5 s instead of 0.25 s, the room voice came back inside that wait, and the
+        // question was never answered.
+        DateTime roomStopped = new DateTime(t0, DateTimeKind.Utc);
+        DateTime interviewerStarts = roomStopped.AddMilliseconds(1200);
+        Check(!AutoTurnRules.PauseWasInsideOneTurn(interviewerStarts.Ticks, roomStopped, interviewerStarts),
+            "a pause that ends with a new speaker is not the speaker's pace");
+        Check(!AutoTurnRules.PauseWasInsideOneTurn(interviewerStarts.AddMilliseconds(30).Ticks, roomStopped, interviewerStarts),
+            "nor when the engine names the new speaker just after their first words appear (it writes the words first)");
+        Check(AutoTurnRules.PauseWasInsideOneTurn(roomStopped.AddSeconds(-5).Ticks, roomStopped, interviewerStarts),
+            "a pause inside one person's question still teaches their pace");
+        Check(AutoTurnRules.PauseWasInsideOneTurn(0, roomStopped, interviewerStarts),
+            "and so does every pause when no change of speaker was ever reported");
+        Check(AutoTurnRules.PauseWasInsideOneTurn(interviewerStarts.AddSeconds(2).Ticks, roomStopped, interviewerStarts),
+            "a change of speaker well after the pause says nothing about it");
+        string mainSrc = System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "MainWindow.xaml.cs"));
+        int paceAt = mainSrc.IndexOf("private void NoteAutoSpeechPace(", StringComparison.Ordinal);
+        int paceEnd = paceAt < 0 ? -1 : mainSrc.IndexOf("private enum TurnEnding", paceAt, StringComparison.Ordinal);
+        string paceBody = paceAt < 0 || paceEnd < 0 ? "" : mainSrc.Substring(paceAt, paceEnd - paceAt);
+        Check(paceBody.Contains("PauseWasInsideOneTurn(") &&
+              !System.Text.RegularExpressions.Regex.IsMatch(paceBody, @"_autoLongestMidTurnGapMs\s*=\s*gapMs"),
+            "the app learns a pace only once it has checked one person spoke on both sides of the pause");
+        int trySubmitAt = mainSrc.IndexOf("private void TrySubmitAutomaticTurn(", StringComparison.Ordinal);
+        int commitAt = trySubmitAt < 0 ? -1 : mainSrc.IndexOf("CommitPendingPace(", trySubmitAt, StringComparison.Ordinal);
+        int floorAt = trySubmitAt < 0 ? -1 : mainSrc.IndexOf("_autoLongestMidTurnGapMs * 1.3", trySubmitAt, StringComparison.Ordinal);
+        Check(commitAt > 0 && commitAt < floorAt, "and a settled pause is counted before the wait for a question is worked out");
+
         // ── The upload is smaller ────────────────────────────────────────────────────
         var prompt = System.Text.Json.JsonSerializer.Serialize(new
         {
