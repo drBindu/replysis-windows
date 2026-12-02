@@ -2342,9 +2342,16 @@ def _turn_source(turnmap, start_s=None, end_s=None, words=0):
         end_s = turnmap["t"][-1] + 0.1
     if not isinstance(start_s, (int, float)) or start_s >= end_s:
         start_s = end_s - max(1.5, min(15.0, words * 0.4))
+    # A look 0.3 s before the window, as the window can start a moment after the voice. Never into the turn before: a Flux
+    # turn starts where the previous one ended, so that look reached the end of the interviewer's question, and someone
+    # speaking a second after it was labelled the interviewer (smoke test of 1.0.55, 2026-12-02).
+    lower = start_s - 0.3
+    prev_end = turnmap.get("prev_end")
+    if isinstance(prev_end, (int, float)) and start_s >= prev_end - 0.05:
+        lower = max(lower, prev_end)
     sys_n = mic_n = 0
     for t, (m, c) in zip(turnmap["t"], turnmap["lv"]):
-        if start_s - 0.3 <= t <= end_s + 0.1:
+        if lower <= t <= end_s + 0.1:
             if c > _SPEECH_LEVEL:
                 sys_n += 1
             elif m > _SPEECH_LEVEL:
@@ -2426,6 +2433,12 @@ def _drop_room_speech(source, conf, words, final, interviewer_recent=True):
     if words < (2 if final else 4):   # a few early words are often unsure; judge a turn once it has some
         return False
     return conf < _room_conf_floor(interviewer_recent)
+
+
+def _note_turn_end(turnmap, end_s):
+    """Where a finished turn's audio ended, so the next turn is never judged on its sound (see _turn_source)."""
+    if turnmap is not None and isinstance(end_s, (int, float)):
+        turnmap["prev_end"] = end_s
 
 
 def _print_source(turnmap, start_s=None, end_s=None, text=""):
@@ -3776,6 +3789,7 @@ async def _run_deepgram_loop(holder) -> str:
                                 _write_latest(transcript["confirmed"])
                                 turnmap["live_source"] = None
                                 _print_source(turnmap, msg.get("audio_window_start"), msg.get("audio_window_end"), text)
+                                _note_turn_end(turnmap, msg.get("audio_window_end"))
                                 print(f">>> FINAL received ({len(transcript['confirmed'])} chars)", flush=True)
                                 if not transcript.get("eager"):
                                     print(">>> SPEECH FINAL", flush=True)
@@ -3870,6 +3884,7 @@ async def _run_deepgram_loop(holder) -> str:
                             st, du = msg.get("start"), msg.get("duration")
                             end_s = st + du if isinstance(st, (int, float)) and isinstance(du, (int, float)) else None
                             _print_source(turnmap, turnmap["turn_start"], end_s, transcript["confirmed"])
+                            _note_turn_end(turnmap, end_s)
                             turnmap["turn_start"] = None
                             print(">>> SPEECH FINAL", flush=True)
 

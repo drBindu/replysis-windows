@@ -1,3 +1,31 @@
+## Engine: a turn is never judged on the previous turn's sound (2026-12-02, Windows)
+
+Found in the smoke test of the 1.0.55 build. Someone in the room (heard by the microphone only) spoke about a second
+after the interviewer's question and was sometimes labelled the interviewer. Auto then took their words as the rest of
+the question ("Continuation") and redid the answer with them in it.
+
+Cause, in speechmatics_engine.py _turn_source: a Flux turn's audio window starts exactly where the previous turn's ended
+(measured: question 42.32 to 45.12 s, next turn 45.12 s onward), and the engine counts 100 ms chunks from 0.3 s BEFORE
+the window's start. That look back reached into the end of the question, and two loud chunks of computer sound there
+made the next speaker the interviewer.
+
+1. _note_turn_end(turnmap, end_s) records where a finished turn's audio ended (turnmap["prev_end"]). Called after
+   _print_source at the Flux EndOfTurn (audio_window_end) and at the nova-3 speech_final (end_s).
+2. _turn_source: when the turn starts at or after that end (within 50 ms), the look back stops at it. The first turn,
+   and a turn whose window starts late, still look back 0.3 s as before.
+3. The interviewer is unchanged: Zoom or Meet sound comes from the computer, and the interviewer's own turn window
+   still holds it, so their question is still the interviewer's. The interviewer talking over the candidate is still
+   the interviewer.
+4. tests/engine/test_turn_source.py runs the engine's own functions on the measured case (7 cases). Run it with
+   py tests\engine\test_turn_source.py.
+5. Smoke test step 1d now plays a room voice into the microphone only, 0.3 s, a question, 0.7 s, the room voice again,
+   waits 6 s after the answer, and passes only with exactly one answer and no "Continuation".
+
+Real app check (lean 1.0.55 with both fixes, silent): 14 of 14. The room voice before and after the question was
+the candidate, the question the interviewer, one answer (first words 357 ms), no Continuation.
+
+Mac: the Mac engine is the same file; if it was ported, port both functions and the call sites.
+
 ## Auto: a pause between two people is nobody's pace (2026-12-02, Windows)
 
 Found in the smoke test of the 1.0.55 build. A voice in the room (heard by the microphone only), 1.2 s of quiet, then
