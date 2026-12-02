@@ -23,9 +23,14 @@ namespace InterviewCopilot
     /// </summary>
     internal static class ScreenOcr
     {
-        private static readonly object Gate = new();
-        private static OcrEngine? _engine;
-        private static bool _tried;
+        // Two locks, not one. Asking whether the reader exists is done on the window's own thread (when a screen question
+        // arrives, and on every tick of the screen timer), and it used to wait on the same lock a reading holds for its
+        // whole run, 0.3 to 1 second and longer on a slow laptop. The window froze for that long, and the answer started
+        // that much later. Creating the reader and using it now have a lock each, and once it exists the question needs none.
+        private static readonly object CreateGate = new();
+        private static readonly object RecognizeGate = new();
+        private static volatile OcrEngine? _engine;
+        private static volatile bool _tried;
 
         /// <summary>What the server accepts in one text. Longer is cut at a line.</summary>
         internal const int MaxChars = 24_000;
@@ -42,24 +47,27 @@ namespace InterviewCopilot
 
         private static OcrEngine? Engine()
         {
-            lock (Gate)
+            if (_tried) return _engine;
+            lock (CreateGate)
             {
                 if (_tried) return _engine;
-                _tried = true;
+                OcrEngine? engine = null;
                 try
                 {
-                    _engine = OcrEngine.TryCreateFromUserProfileLanguages()
-                              ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("en-US"));
-                    DebugWindow.Log("SCREEN", _engine == null
+                    engine = OcrEngine.TryCreateFromUserProfileLanguages()
+                             ?? OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("en-US"));
+                    DebugWindow.Log("SCREEN", engine == null
                         ? "No text reader is installed for this Windows language; screens are sent as pictures."
-                        : $"Text reader ready ({_engine.RecognizerLanguage.LanguageTag}).");
+                        : $"Text reader ready ({engine.RecognizerLanguage.LanguageTag}).");
                 }
                 catch (Exception ex)
                 {
                     DebugWindow.Log("SCREEN", $"Text reader unavailable: {ex.GetType().Name}");
-                    _engine = null;
+                    engine = null;
                 }
-                return _engine;
+                _engine = engine;   // before _tried, so a reader that sees _tried also sees the engine
+                _tried = true;
+                return engine;
             }
         }
 
@@ -87,7 +95,7 @@ namespace InterviewCopilot
                     BitmapPixelFormat.Bgra8, w, h, BitmapAlphaMode.Premultiplied);
 
                 OcrResult result;
-                lock (Gate) result = engine.RecognizeAsync(bitmap).AsTask().GetAwaiter().GetResult();
+                lock (RecognizeGate) result = engine.RecognizeAsync(bitmap).AsTask().GetAwaiter().GetResult();
 
                 var words = new List<OcrWord>();
                 foreach (var line in result.Lines)

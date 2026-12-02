@@ -1,3 +1,39 @@
+## Screen read: eight fixes (2026-12-01, Windows)
+
+Found by running F8 on eleven realistic interview screens (LeetCode, HackerRank Java, SQL, MCQ, aptitude, system design
+doc, a VS Code bug, a chat, an inbox, a small dark editor, CoderPad with two questions) and a review of the code.
+Mac: please check each in your own screen read.
+
+1. Code under SOLUTION came back as a private placeholder character. TransformProseOnly put a fence away, then put the
+   SOLUTION section holding that fence away again, and restored oldest first, so the fence was never put back. Restored
+   newest first now.
+2. The long dash rule in PostProcess had been saved in the wrong encoding, so it matched the curly quotes instead of the
+   dashes and every quoted word got a comma after it. Written as escapes now (backslash u2014 and u2013); same for the heavy rule.
+3. TRADE-OFF was not seen as a title (the hyphen), so it ran on from the section above. Titles may hold a hyphen.
+4. Titles left in the answer box (Answer, Why, Scope, Design, Trade-off, Structure, What this is, Do this) show in normal
+   case, display only (owner: no caps labels). Only a whole line that is exactly one of these titles changes.
+5. What follow-ups get as "the screen" (CleanContent) used the old markdown rules over code: ListNode* lost its star,
+   **kwargs its stars, user_id its underscore. It goes through the code-safe clean up now. The follow-up note keeps the
+   SCREEN NOTES whole (it was a plain 2,000 character cut that dropped them whenever code came first; now 3,200 with the
+   notes first) and says how long ago the screen was read instead of always "moments ago".
+6. A question asked straight after the screen changed was answered from the previous screen: the old id still looked
+   fresh while the new picture was uploading. A capture serial now says whether the held ids show the newest capture; if
+   not, the question carries the newest picture itself. Older scrolled views past the id lifetime are no longer sent.
+7. The shrink size followed a flag only F8 set, so after any F8 an F9 or region shot went out at 1365x768 (the size that
+   once lost a red Compile Error). It is decided from the capture's own size now (short side 900 or more gets the roomy
+   caps), which also covers a maximised window.
+8. Asking whether the Windows text reader exists waited on the lock a reading holds (0.3 to 1 s, the window frozen). Two
+   locks now, and no lock once the reader exists. Also: F8 asks the background upload to step aside, and an F8 answer
+   that stops part way keeps what arrived instead of replacing it with the error.
+
+Server (not deployed yet, needs the owner's yes): the canned "Let me scroll down and read the constraints" answer is gone
+(it fired on four of eleven screens, none with a constraints section, and was charged); the model now assumes the usual
+bounds and says so. And the spoken question is found in a prompt with Windows line ends (it was passing the whole prompt
+as "the question"). If Mac builds its prompt with plain line ends, the second one only affected Windows.
+
+Tests: ScreenAnswerCleanTests, ScreenReadSafetyTests (new). StealthPointerTests now fails only on a hand pointer, not on
+Windows' busy pointer while a program starts.
+
 ## The pointer stays a plain arrow while Replysis is hidden (2026-12-01, Windows)
 
 Found by the owner testing 1.0.55 on the second laptop: a hidden window is not in the screen share, but the mouse pointer

@@ -24,10 +24,6 @@ namespace InterviewCopilot
     public static class ScreenAnalyzer
     {
         // Pre-compiled markdown-strip patterns used in CleanContent (called after every SSE response)
-        private static readonly Regex RxBold     = new(@"\*{2}([^*\n]+)\*{2}", RegexOptions.Compiled);
-        private static readonly Regex RxItalic   = new(@"\*([^*\n]+)\*",       RegexOptions.Compiled);
-        private static readonly Regex RxUnder    = new(@"_{1,2}([^_\n]+)_{1,2}", RegexOptions.Compiled);
-        private static readonly Regex RxHeading  = new(@"(?m)^#{1,6}\s+",       RegexOptions.Compiled);
         private static readonly Regex RxBlankRun = new(@"\n{3,}",               RegexOptions.Compiled);
         private const int MaxResponseChars = 30_000;
         private const int MaxResumeContextChars = 6_000;
@@ -150,10 +146,27 @@ namespace InterviewCopilot
         /// </summary>
         public static string LastCaptureTarget { get; private set; } = "";
 
-        // Which caps the downscale should use. Set by CaptureScreen before the
-        // pixels are touched, read by the resize; a whole monitor needs more
-        // room than a single window to stay readable.
-        private static bool _capturingWholeScreen;
+        /// <summary>
+        /// How much a capture is shrunk before it is sent, from its size alone. A capture as big as a screen (a whole
+        /// monitor, F9, a maximised window, a large selection) gets the roomier caps; a smaller window gets the 768 caps.
+        ///
+        /// This used to follow a flag that only the F8 path set, and F9 and the selection path never cleared, so after any
+        /// F8 a full 1080p F9 shot went out at 1365x768, the size that once lost a red "Compile Error" (see
+        /// MaxShortEdgeFullScreen). The flag was also shared by the background reader and F8, which could flip it for each
+        /// other mid capture. Deciding from the pixels has no state to leave behind.
+        /// </summary>
+        internal static double DownscaleFor(int srcW, int srcH)
+        {
+            double shortEdge = Math.Max(1, Math.Min(srcW, srcH));
+            double longEdge  = Math.Max(1, Math.Max(srcW, srcH));
+            bool screenSized = shortEdge >= ScreenSizedShortEdge;
+            double shortCap = screenSized ? MaxShortEdgeFullScreen : MaxShortEdge;
+            double longCap  = screenSized ? MaxLongEdgeFullScreen  : MaxLongEdge;
+            return Math.Min(1.0, Math.Min(shortCap / shortEdge, longCap / longEdge));
+        }
+
+        /// <summary>A capture this tall (on its short side) is a screen's worth of content: 900 covers 1600x900 and up.</summary>
+        private const int ScreenSizedShortEdge = 900;
 
         // â”€â”€ The window the user was last actually working in â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
         //
@@ -290,7 +303,6 @@ namespace InterviewCopilot
 
         private static byte[] CaptureScreenCore(bool wholeScreen)
         {
-            _capturingWholeScreen = wholeScreen;
             if (wholeScreen)
             {
                 LastCaptureTarget = "your screen";
@@ -579,11 +591,7 @@ namespace InterviewCopilot
             // resampling filter. TransformedBitmap picks whatever scaling mode it
             // likes, which on text produces the broken, speckled glyphs that make
             // a model misread a line of code.
-            double shortEdge = Math.Min(srcW, srcH);
-            double longEdge  = Math.Max(srcW, srcH);
-            double shortCap = _capturingWholeScreen ? MaxShortEdgeFullScreen : MaxShortEdge;
-            double longCap  = _capturingWholeScreen ? MaxLongEdgeFullScreen  : MaxLongEdge;
-            double scale = Math.Min(shortCap / shortEdge, longCap / longEdge);
+            double scale = DownscaleFor(srcW, srcH);
 
             if (scale < 1.0 && !_textOnly)
             {
@@ -1368,7 +1376,10 @@ namespace InterviewCopilot
 
             string transformed = transform(masked);
 
-            for (int i = 0; i < stashed.Count; i++)
+            // Newest first. A fence under SOLUTION is put away twice: once on its own, then again inside the section
+            // that holds it, so the section's stored text still carries the fence's placeholder. Put back oldest first,
+            // the fence's turn came before the section had returned it, and the code was replaced by the placeholder.
+            for (int i = stashed.Count - 1; i >= 0; i--)
                 transformed = transformed.Replace("\uE000" + i + "\uE001", stashed[i]);
 
             return transformed;
@@ -1436,8 +1447,11 @@ namespace InterviewCopilot
 
                 // Rewrite AI-tell long dashes into plain human punctuation. The heavy
                 // rule character used for section headers is different and untouched.
-                prose = Regex.Replace(prose, @"(\S)[ \t]*[â€”â€“][ \t]+", "$1, ");
-                prose = prose.Replace("â€”", "-").Replace("â€“", "-");
+                // Written as escapes: this line was once saved in the wrong encoding, which turned the dashes into the
+                // three characters a UTF-8 dash looks like in Windows-1252, one of them a closing curly quote, so every
+                // quoted word in an answer was followed by a comma.
+                prose = Regex.Replace(prose, "(\\S)[ \\t]*[\u2014\u2013][ \\t]+", "$1, ");
+                prose = prose.Replace("\u2014", "-").Replace("\u2013", "-");
                 return prose;
             });
 
@@ -1461,7 +1475,7 @@ namespace InterviewCopilot
             // rather than an answer, and turned a three line reply into something
             // that had to be visually decoded before it could be read. Anything
             // still arriving in the old shape is unwrapped here.
-            raw = Regex.Replace(raw, @"(?m)^[ \t]*[â”â”€â€”=-]{2,}[ \t]*(.*?)[ \t]*[â”â”€â€”=-]{2,}[ \t]*$", "$1");
+            raw = Regex.Replace(raw, "(?m)^[ \\t]*[\u2501\u2500\u2014=-]{2,}[ \\t]*(.*?)[ \\t]*[\u2501\u2500\u2014=-]{2,}[ \\t]*$", "$1");
 
             // 2. A title sits directly on top of what it describes, with a blank
             //    line separating it from the section before. Nothing between a
@@ -1519,12 +1533,40 @@ namespace InterviewCopilot
                     if (char.IsLower(c)) return false;
                     hasLetter = true;
                 }
-                else if (c != ' ')
+                else if (c != ' ' && c != '-')
                 {
                     return false;
                 }
             }
             return hasLetter;
+        }
+
+        /// <summary>The titles a screen answer keeps on screen once the layout has taken the others away.</summary>
+        private static readonly Dictionary<string, string> CalmTitles = new(StringComparer.Ordinal)
+        {
+            ["ANSWER"] = "Answer",
+            ["WHY"] = "Why",
+            ["SCOPE"] = "Scope",
+            ["DESIGN"] = "Design",
+            ["TRADE-OFF"] = "Trade-off",
+            ["TRADE OFF"] = "Trade-off",
+            ["TRADE-OFFS"] = "Trade-offs",
+            ["STRUCTURE"] = "Structure",
+            ["WHAT THIS IS"] = "What this is",
+            ["DO THIS"] = "Do this",
+        };
+
+        /// <summary>
+        /// Section titles left in the answer box read in normal case (the owner chose no capital labels on 2026-12-01).
+        /// Only a whole line that is exactly one of the known titles changes, so a line of SQL, a shouted word in a
+        /// sentence, or an answer such as "C. FETCH" is never touched. Display only: the text kept for follow-ups and
+        /// everything that parses the answer still sees the capitals the prompt asked for.
+        /// </summary>
+        internal static string CalmHeadings(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return text;
+            return Regex.Replace(text, @"(?m)^([ \t]*)([A-Z][A-Z -]*[A-Z])([ \t]*:?[ \t]*)(\r?)$", m =>
+                CalmTitles.TryGetValue(m.Groups[2].Value, out string? calm) ? m.Groups[1].Value + calm + m.Groups[4].Value : m.Value);
         }
 
         // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
@@ -1811,13 +1853,13 @@ namespace InterviewCopilot
         // HELPERS
         // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-        private static string CleanContent(string content)
+        internal static string CleanContent(string content)
         {
             if (string.IsNullOrEmpty(content)) return content;
-            content = RxBold.Replace(content, "$1");
-            content = RxItalic.Replace(content, "$1");
-            content = RxUnder.Replace(content, "$1");
-            content = RxHeading.Replace(content, "");
+            // This is what follow-up questions are given as the screen, so it goes through the same code-safe clean up as
+            // the answer box. The older rules here ran over code too: ListNode* lost its star, **kwargs its stars and
+            // user_id its underscore, and a follow-up such as "now make it iterative" started from code that did not compile.
+            content = TransformProseOnly(content, StripEmphasis);
             content = content.Replace("\r\n", "\n").Replace("\r", "\n");
             content = RxBlankRun.Replace(content, "\n\n");
             return content.Trim();

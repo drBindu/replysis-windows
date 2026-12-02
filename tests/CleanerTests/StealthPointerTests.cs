@@ -82,8 +82,10 @@ internal static class StealthPointerTests
         Check(whileHidden == Cursors.Arrow, "while Replysis is hidden, every window keeps the plain arrow (no hand, no text bar)");
         Check(afterShown == null, "when hiding is off, buttons show the hand again");
         Console.WriteLine("      pointer over a hidden hand button: " + live);
-        if (live is "arrow" or "hand" or "other")
-            Check(liveArrow, "Windows draws the arrow over a hidden button, so a screen share shows nothing there");
+        // "other" is Windows' own busy pointer while a program is starting (the first run after a build shows it), which
+        // says nothing about the button. The tell this guards against is the hand.
+        if (live is "arrow" or "hand")
+            Check(liveArrow && !liveHand, "Windows draws the arrow over a hidden button, so a screen share shows nothing there");
 
         string guard = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "WindowStealth.cs"));
         int sweep = guard.IndexOf("private static void SweepAll()", StringComparison.Ordinal);

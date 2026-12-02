@@ -5043,6 +5043,7 @@ namespace InterviewCopilot
             _preparedShotIdUtc = DateTime.MinValue;
             _preparedWords = "";
             _recentShotIds.Clear();
+            _uploadedCaptureSerial = _captureSerial;
             _uploadedShotFingerprint = "";
             _lastKeptSignature = "";
             _rescanQuestion = "";
@@ -5261,7 +5262,8 @@ namespace InterviewCopilot
                 {
                     _preparedShot = shot;
                     _preparedShotUtc = DateTime.UtcNow;
-                    await UploadPreparedShotAsync(shot, screenSession);
+                    long serial = ++_captureSerial;
+                    await UploadPreparedShotAsync(shot, screenSession, serial);
                 }
             }
             catch { /* a missed prepared shot just means capturing on demand */ }
@@ -5297,7 +5299,12 @@ namespace InterviewCopilot
         // Keeping the views that differ turns scrolling into exactly the right
         // behaviour: by the time they ask, the app has seen the whole problem,
         // in the order they read it.
-        private readonly List<(string Id, int Bytes)> _recentShotIds = new();
+        private readonly List<(string Id, int Bytes, DateTime UploadedUtc)> _recentShotIds = new();
+
+        // Which capture is newest, and which one the held ids show. They differ while the newest is still going up; see
+        // ScreenShotRules.HeldIdsShowNewestCapture.
+        private long _captureSerial;
+        private long _uploadedCaptureSerial;
 
         // How much picture one question may carry.
         //
@@ -5352,7 +5359,7 @@ namespace InterviewCopilot
             return differing;
         }
 
-        private async Task UploadPreparedShotAsync(byte[] shot, long screenSession)
+        private async Task UploadPreparedShotAsync(byte[] shot, long screenSession, long serial)
         {
             try
             {
@@ -5395,6 +5402,8 @@ namespace InterviewCopilot
                     // sent again before the id ages out.
                     && ScreenShotRules.ShouldReuseUnchangedShot(DateTime.UtcNow - _preparedShotIdUtc))
                 {
+                    // The id held already shows this screen.
+                    _uploadedCaptureSerial = Math.Max(_uploadedCaptureSerial, serial);
                     return;
                 }
 
@@ -5445,6 +5454,7 @@ namespace InterviewCopilot
 
                 if (!string.IsNullOrEmpty(_preparedShotId))
                 {
+                    _uploadedCaptureSerial = Math.Max(_uploadedCaptureSerial, serial);
                     // Only a screen that moved is a second view worth sending.
                     //
                     // A page with a live "2,332 Online" counter and a blinking
@@ -5460,13 +5470,13 @@ namespace InterviewCopilot
                     if (pageMoved || _recentShotIds.Count == 0)
                     {
                         _lastKeptSignature = signature;
-                        _recentShotIds.Add((_preparedShotId, shot.Length));
+                        _recentShotIds.Add((_preparedShotId, shot.Length, DateTime.UtcNow));
                         Dispatcher.Invoke(RescanAfterScrollIfArmed);
                     }
                     else
                     {
                         // Same view, newer picture: replace rather than add.
-                        _recentShotIds[^1] = (_preparedShotId, shot.Length);
+                        _recentShotIds[^1] = (_preparedShotId, shot.Length, DateTime.UtcNow);
                     }
                     while (_recentShotIds.Count > MaxShotsPerQuestion)
                         _recentShotIds.RemoveAt(0);
@@ -5547,11 +5557,12 @@ namespace InterviewCopilot
             if (words.Outcome != ScreenAnalyzer.ScreenWordsOutcome.Words) return;
 
             _preparedShotUtc = DateTime.UtcNow;
+            long serial = ++_captureSerial;
             DebugWindow.Log("SCREEN", $"Read {words.Text.Length} characters from the screen in {sw.ElapsedMilliseconds}ms.");
-            await UploadPreparedWordsAsync(words.Text, screenSession);
+            await UploadPreparedWordsAsync(words.Text, screenSession, serial);
         }
 
-        private async Task UploadPreparedWordsAsync(string words, long screenSession)
+        private async Task UploadPreparedWordsAsync(string words, long screenSession, long serial)
         {
             try
             {
@@ -5582,7 +5593,11 @@ namespace InterviewCopilot
                 if (_windowClosed || screenSession != _screenSessionGeneration) return;
                 string id = doc.RootElement.TryGetProperty("imageId", out var idEl) ? idEl.GetString() ?? "" : "";
                 RememberPreparedId(id, words.Length, fingerprint);
-                if (!string.IsNullOrEmpty(id)) _preparedWords = words;
+                if (!string.IsNullOrEmpty(id))
+                {
+                    _preparedWords = words;
+                    _uploadedCaptureSerial = Math.Max(_uploadedCaptureSerial, serial);
+                }
                 DebugWindow.Log("SCREEN", $"Words sent ahead in {sw.ElapsedMilliseconds}ms ({words.Length} characters); the question now carries an id.");
             }
             catch (Exception ex)
@@ -5613,12 +5628,12 @@ namespace InterviewCopilot
             if (pageMoved || _recentShotIds.Count == 0)
             {
                 _lastKeptSignature = signature;
-                _recentShotIds.Add((id, size));
+                _recentShotIds.Add((id, size, DateTime.UtcNow));
                 Dispatcher.Invoke(RescanAfterScrollIfArmed);
             }
             else
             {
-                _recentShotIds[^1] = (id, size);
+                _recentShotIds[^1] = (id, size, DateTime.UtcNow);
             }
             while (_recentShotIds.Count > MaxShotsPerQuestion)
                 _recentShotIds.RemoveAt(0);
@@ -5809,6 +5824,13 @@ namespace InterviewCopilot
         {
             var ids = new List<string>();
             if (string.IsNullOrEmpty(_preparedShotId)) return ids;
+            if (!ScreenShotRules.HeldIdsShowNewestCapture(_captureSerial, _uploadedCaptureSerial))
+            {
+                // The screen changed and its picture is still going up: the ids held show the screen before. The
+                // question carries the newest capture itself.
+                DebugWindow.Log("SCREEN", "The newest view of the screen is still going up; the question carries it directly.");
+                return ids;
+            }
             if (_recentShotIds.Count == 0) { ids.Add(_preparedShotId); _preparedShotId = ""; return ids; }
             if (DateTime.UtcNow - _preparedShotIdUtc > PreparedShotIdMaxAge) return ids;
             if (DateTime.UtcNow - _preparedShotUtc > PreparedShotMaxAge) return ids;
@@ -5824,7 +5846,7 @@ namespace InterviewCopilot
             // The newest is added first so it is never the one dropped for size:
             // it is the screen they are actually looking at.
             int total = 0;
-            var chosen = new List<(string Id, int Bytes)>();
+            var chosen = new List<(string Id, int Bytes, DateTime UploadedUtc)>();
 
             var newest = _recentShotIds[^1];
             chosen.Add(newest);
@@ -5832,15 +5854,18 @@ namespace InterviewCopilot
 
             if (_recentShotIds.Count > 1)
             {
-                var oldest = _recentShotIds[0];
-                if (total + oldest.Bytes <= MaxTotalShotBytes)
+                // The oldest view still on the server: one past the id lifetime has been deleted there, and sending it only
+                // made the server drop it without a word.
+                var oldest = _recentShotIds.Take(_recentShotIds.Count - 1)
+                    .FirstOrDefault(v => ScreenShotRules.IdStillUsable(DateTime.UtcNow - v.UploadedUtc));
+                if (oldest.Id != null && total + oldest.Bytes <= MaxTotalShotBytes)
                 {
                     chosen.Insert(0, oldest);   // top of the page first
                     total += oldest.Bytes;
                 }
             }
 
-            foreach (var (id, _) in chosen) ids.Add(id);
+            foreach (var (id, _, _) in chosen) ids.Add(id);
 
             if (!ids.Contains(_preparedShotId)) ids.Add(_preparedShotId);
 
@@ -9701,7 +9726,7 @@ namespace InterviewCopilot
 
             // Collapse the blank lines those removals leave behind.
             cleaned = Regex.Replace(cleaned, @"(\r?\n){3,}", "\n\n");
-            return cleaned.Trim();
+            return ScreenAnalyzer.CalmHeadings(cleaned.Trim());
         }
 
         /// <summary>
@@ -10522,6 +10547,10 @@ namespace InterviewCopilot
             // provider, so a named label told the user something untrue.
             ThinkingLabel.Text = "Reading your screen...";
 
+            // A picture the background timer was sending ahead would share the line with this one. F8 is the one being
+            // waited on, so the other steps aside, the same as it does for a spoken question.
+            CancelPreparedUpload();
+
             string resumeCtx  = ResumeParser.ExtractFacts(ResumeTextBox.Text);
 
             // Name what was captured. An answer about the wrong window used to be
@@ -10594,9 +10623,25 @@ namespace InterviewCopilot
                 {
                     if (screenCt.IsCancellationRequested || !ReferenceEquals(_aiCts, screenOwner)) return;
                     DebugWindow.Log("SCREEN_ERR", $"Stream failed: {ex.Message}");
-                    AiAnswerBox.Text = ex.Message;
-                    if (_isCameraMode && answerWindow != null)
-                        answerWindow.UpdateAnswer(ex.Message);
+                    // Whatever already arrived stays up. Replacing it with the error took away the part the candidate
+                    // was already reading aloud, which a spoken answer that stops part way never does.
+                    string partial = sb.Length > 0 ? ComposeScreenAnswer(sb.ToString()) : "";
+                    if (!string.IsNullOrWhiteSpace(partial))
+                    {
+                        const string stopped = "The rest of this answer did not arrive. Press F8 to read the screen again.";
+                        // Added to the prose after the layout, so a code block cut off part way cannot swallow it.
+                        ShowScreenAnswer(partial, scrollToEnd: false);
+                        AiAnswerBox.Text = AiAnswerBox.Text.TrimEnd() + "\n\n" + stopped;
+                        AiAnswerBox.ScrollToEnd();
+                        if (_isCameraMode && answerWindow != null)
+                            answerWindow.UpdateAnswer(partial + "\n\n" + stopped);
+                    }
+                    else
+                    {
+                        AiAnswerBox.Text = ex.Message;
+                        if (_isCameraMode && answerWindow != null)
+                            answerWindow.UpdateAnswer(ex.Message);
+                    }
                     _ = FetchAndDisplayCreditsAsync();
                     return;
                 }

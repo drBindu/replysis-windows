@@ -34,5 +34,17 @@ namespace InterviewCopilot
             sinceUpload < RefreshUnchangedAfter;
 
         internal static bool IdStillUsable(TimeSpan sinceUpload) => sinceUpload <= IdMaxAge;
+
+        /// <summary>
+        /// Whether the ids held describe the screen as it is now: true once the newest capture that showed a change has
+        /// reached the server (or was found to match what is already there).
+        ///
+        /// The newest capture is taken, then uploaded, and the id only moves when the server replies. For that second or
+        /// two the old id still looked fresh, so a question asked straight after the screen changed ("solve this" on a
+        /// new problem) was answered from the previous screen. Until the newest view is up, the question carries the newest
+        /// picture itself instead.
+        /// </summary>
+        internal static bool HeldIdsShowNewestCapture(long newestCapture, long newestUploaded) =>
+            newestUploaded >= newestCapture;
     }
 }

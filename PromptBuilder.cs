@@ -3783,14 +3783,42 @@ namespace InterviewCopilot
         /// Only recent captures count. Half an hour later the screen has moved on
         /// and stale context is worse than none.
         /// </summary>
+        private const int MaxScreenContextChars = 3_200;
+
+        /// <summary>
+        /// The last screen answer, fitted to the room a follow-up has for it, keeping the SCREEN NOTES whole.
+        ///
+        /// The notes are always the last section and are the part written for follow-ups (menus, tabs, what else is on
+        /// screen). A plain cut at 2,000 characters kept the head and dropped the tail, so any answer with code in it lost
+        /// its notes entirely, and "what are the options at the top?" was answered from the code. Now the notes go in first,
+        /// and the answer above them fills what is left.
+        /// </summary>
+        internal static string FitScreenContext(string screen, int maxChars)
+        {
+            if (string.IsNullOrEmpty(screen) || screen.Length <= maxChars) return screen ?? "";
+            int at = screen.LastIndexOf("SCREEN NOTES", StringComparison.OrdinalIgnoreCase);
+            if (at < 0) return Truncate(screen, maxChars);
+
+            string notes = screen[at..].Trim();
+            if (notes.Length > maxChars / 2) notes = Truncate(notes, maxChars / 2);
+            string answer = screen[..at].TrimEnd();
+            int room = Math.Max(0, maxChars - notes.Length - 2);
+            if (answer.Length > room) answer = Truncate(answer, room);
+            return answer + "\n\n" + notes;
+        }
+
         private static string BuildScreenContextNote()
         {
             string screen = ScreenAnalyzer.LastScreenContext;
             if (string.IsNullOrWhiteSpace(screen)) return "";
-            if (DateTime.UtcNow - ScreenAnalyzer.LastScreenContextUtc > TimeSpan.FromMinutes(10)) return "";
+            TimeSpan age = DateTime.UtcNow - ScreenAnalyzer.LastScreenContextUtc;
+            if (age > TimeSpan.FromMinutes(10)) return "";
+            string when = age < TimeSpan.FromMinutes(1) ? "moments ago"
+                        : age < TimeSpan.FromMinutes(2) ? "a minute ago"
+                        : $"{(int)age.TotalMinutes} minutes ago";
 
-            return "ON THE CANDIDATE'S SCREEN RIGHT NOW (you looked at it moments ago):\n" +
-                   Truncate(screen, 2_000) + "\n\n" +
+            return $"ON THE CANDIDATE'S SCREEN (you looked at it {when}):\n" +
+                   FitScreenContext(screen, MaxScreenContextChars) + "\n\n" +
                    "Use this when the question is about what is on screen. Never say you " +
                    "cannot see the screen: you can, and this is what was there.\n" +
                    "Answer the part of the screen they asked about. A question about " +

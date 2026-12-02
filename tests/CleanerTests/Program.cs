@@ -163,6 +163,8 @@ internal static class Program
         _failed += AppIdentityTests.Run();
         _failed += OpacityDefaultTests.Run();
         _failed += NothingAskedTests.Run();
+        _failed += ScreenAnswerCleanTests.Run();
+        _failed += ScreenReadSafetyTests.Run();
         _failed += ClientErrorReporterTests.Run();
         _failed += XamlTemplateTests.Run();
         _failed += MacSegmentedTests.Run();
