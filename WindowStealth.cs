@@ -348,10 +348,33 @@ namespace InterviewCopilot
             catch { }
         }
 
+        private static bool _pointerPlain;
+
+        /// <summary>
+        /// A hidden window is not in a screen share, but the mouse pointer is. Over a Replysis button it turned into a hand,
+        /// over a text box into a text bar, so the interviewer saw a hand floating over empty desktop and could tell something
+        /// was there (owner, 2026-12-01, the 1.0.55 test on the second laptop). While hidden, the pointer stays the plain arrow
+        /// over every window and popup of the app; with hiding off, each control shows its own pointer again. UI thread only.
+        /// </summary>
+        internal static void KeepPointerPlain(bool hidden)
+        {
+            if (hidden == _pointerPlain) return;
+            _pointerPlain = hidden;
+            try { System.Windows.Input.Mouse.OverrideCursor = hidden ? System.Windows.Input.Cursors.Arrow : null; }
+            catch (Exception ex) { DebugWindow.Log("STEALTH", "pointer: " + ex.Message); }
+        }
+
+        /// <summary>Puts the pointer in step with the stealth setting now, e.g. right after it is switched.</summary>
+        internal static void RefreshPointer()
+        {
+            try { KeepPointerPlain(_guardEnabled?.Invoke() == true); } catch { }
+        }
+
         private static void SweepAll()
         {
             try
             {
+                KeepPointerPlain(_guardEnabled?.Invoke() == true);
                 if (_guardEnabled == null || !_guardEnabled()) return;
                 uint pid = (uint)Environment.ProcessId;
                 EnumWindows((hwnd, _) =>

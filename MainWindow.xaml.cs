@@ -1369,6 +1369,7 @@ namespace InterviewCopilot
         {
             try { WindowStealth.SetStealthMode(this, _stealthMode); }
             catch (Exception ex) { DebugWindow.Log("STEALTH", ex.Message); }
+            WindowStealth.RefreshPointer();   // the plain arrow while hidden, at once rather than on the next sweep
 
             // The overlay may not be in Application.Current.Windows yet if it has
             // never been shown, so set it explicitly.

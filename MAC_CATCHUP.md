@@ -1,3 +1,12 @@
+## The pointer stays a plain arrow while Replysis is hidden (2026-12-01, Windows)
+
+Found by the owner testing 1.0.55 on the second laptop: a hidden window is not in the screen share, but the mouse pointer
+is. Over a Replysis button it turned into a hand (a text bar over a text box), so the interviewer saw a hand floating over
+empty desktop and could tell something was there. While stealth is on, WindowStealth.KeepPointerPlain sets the app wide
+pointer to the plain arrow over every window and popup; the guard's once a second sweep keeps it in step and turning
+stealth on or off applies it at once. With stealth off each control shows its own pointer again. New test StealthPointerTests
+shows a hand button under the pointer (the mouse is never moved) and reads what Windows draws: hand before, arrow after.
+Mac: the same applies to NSCursor (pointing hand, I-beam) over a window hidden from capture; please keep the arrow there too.
 ## Owner decision: the top bar badge rounds down (2026-12-01, Windows)
 
 The answers badge showed thousands with one decimal rounded to nearest, so 1,950 answers read "2.0k", more than the person
