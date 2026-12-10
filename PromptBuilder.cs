@@ -1226,6 +1226,11 @@ namespace InterviewCopilot
             @"hire|hiring|candidate|client|customer|deal|sale|account|case|negotiation|escalation|stakeholder|student|patient)|" +
             @"conflict|disagreement|failure|mistake|setback)\b|\bdescribe a time\b|" +
             @"\b(?:tell me about|describe|talk about|share) the (?:most |biggest |hardest |toughest )(?:\w+ )?(?:bug|problem|project|challenge|decision|mistake|issue)\b|" +
+            // 2026-12-10, live model: "What is the most challenging project you have worked on?" was technical, whose format
+            // asks for "one example or trade-off", and every run invented one (zero downtime, stateful workloads, traffic spikes).
+            @"\b(?:what|which)(?: is| was|'s|\u2019s| has been| would be) (?:the |your )?(?:most |biggest |hardest |toughest )(?:\w+ )?" +
+            @"(?:bug|problem|project|challenge|issue|task|work)s? (?:that )?(?:you|u|you've|you\u2019ve|you have) " +
+            @"(?:\w+ ){0,2}(?:worked on|faced|solved|fixed|handled|done|built|tackled|dealt with|had)\b|" +
             @"\bgive (?:me |us )?an example (?:of|when|where)\b|" +
             @"\b(?:greatest|biggest|proudest|best) (?:achievement|accomplishment)\b|\bwhat are (?:you|u) (?:most )?proud of\b|" +
             // Round 69: "What is the most difficult decision you have made?" was a technical definition.
@@ -2657,8 +2662,8 @@ namespace InterviewCopilot
             sb.AppendLine("  range, none of which the candidate had ever said. They would have read");
             sb.AppendLine("  those out to someone holding their CV.");
             sb.AppendLine();
-            sb.AppendLine("  Where a real figure belongs and none is known, write it so they can");
-            sb.AppendLine("  complete it: \"we handled about [your number] a day\".");
+            sb.AppendLine("  Where a real figure belongs and none is known, leave it out and say the");
+            sb.AppendLine("  sentence without a number (owner, 2026-12-10: no placeholders).");
             sb.AppendLine();
             sb.AppendLine("  Skip MORE TO SAY entirely for greetings, small talk, yes/no logistics,");
             sb.AppendLine("  interviewer explanations, candidate questions, closing turns, and anything");
@@ -3035,7 +3040,7 @@ namespace InterviewCopilot
             if (isDrillDown)
                 return rule + " LENGTH: the candidate chose Detailed answers: 30 to 60 words, the exact fact first, then how it came " +
                               "about, all from your earlier answer and the facts. A figure, duration, size or tool that neither gives is " +
-                              "written [your number] or left out, never guessed.";
+                              "left out, never guessed.";
 
             // A firm word count, and said to override. "Go further than that
             // length" was measured against the live model on 2026-09-28 and was
@@ -3343,6 +3348,17 @@ namespace InterviewCopilot
                            "2-4 concise spoken sentences on the approach and its time and space complexity. " +
                            "Never refuse, never ask the interviewer to repeat a vague request, and never say you are not a programmer or expert.";
 
+                case QuestionType.Behavioral when Regex.IsMatch(q, @"\b(?:challeng\w*|hardest|toughest|most difficult)\b",
+                                                                RegexOptions.IgnoreCase):
+                    // 2026-12-10, live model, a resume that says only "migrated 12 services from EC2 to EKS, writing the Helm
+                    // charts and the rollout plan": the story format's 90 to 120 words and "then give the outcome" were filled
+                    // with a colleague from the platform team, "my manager wanted a smooth transition" and "without any
+                    // service downtime", 3 of 4 runs, even with the own-work check. A challenge is shown by the work itself.
+                    return "One short spoken paragraph, 40 to 70 words. Name one piece of work from the verified facts and say what " +
+                           "you did on it, in your own words. What made it challenging is only what the facts show about it, such as " +
+                           "how much it covered or when it had to work; name no obstacle, risk, colleague, manager, test, environment, " +
+                           "downtime or outcome they do not give. No invented durations, counts or results.";
+
                 case QuestionType.Behavioral when Regex.IsMatch(q, @"\bproud(?:est)?\b"):
                     // Round 86, live model with no story saved: the story format gave "What project are you most proud of?" 99 to
                     // 112 words that read the whole stack out and added "calculates taxes", "external payment gateways" and "My
@@ -3351,7 +3367,7 @@ namespace InterviewCopilot
                            "two what you did on it, then why you are proud of it: what it made possible for the people who use it, or what " +
                            "it taught you. Name one tool at most, and only if it is the point: never list the stack, which the first live " +
                            "run did in 5 of 5 answers with \"at most two\". No invented features, durations, counts, team sizes, partners, events or " +
-                           "results; where a result belongs, write [your number]. Call anyone else \"my colleague\" or \"they\", never \"he\" or \"she\".";
+                           "results; where a result belongs and the facts give none, say it without a number. Call anyone else \"my colleague\" or \"they\", never \"he\" or \"she\".";
 
                 case QuestionType.Behavioral:
                     // Overnight round 3 (2026-11-29), measured on the live model with no story saved: all eight experience
@@ -3368,7 +3384,12 @@ namespace InterviewCopilot
                            // the candidate retells it about a real person whose gender nothing here gives (round 53's rule).
                            "Call anyone else in the story \"my colleague\", \"the student\", \"my manager\", \"the client\" or \"they\", " +
                            "never \"he\" or \"she\", unless the verified facts say who they are. " +
-                           "Where a figure belongs, write [your number]. Never invent stats.";
+                           "Where the facts give no figure, say it without one. Never invent stats. " +
+                           // 2026-12-10, live model, a resume line for exactly the work asked about ("migrated 12 services
+                           // to EKS, writing the Helm charts and the rollout plan"): the 90 words were filled with a colleague
+                           // who verified the charts, a test environment and "without breaking any live traffic".
+                           "When a line in the verified facts is the work this asks about, tell that line in your own words and " +
+                           "stop: shorter than 90 words is right, and add no colleague, test, environment, plan or outcome it does not name.";
 
                 case QuestionType.Weakness:
                     return WeaknessReminder(resumeFacts);
@@ -3389,7 +3410,7 @@ namespace InterviewCopilot
                         return "1-2 short spoken paragraphs, about 25-35 seconds. Name two real strengths that show in the verified facts, " +
                                "each with one concrete proof from those facts. Never invent a number, project, or fact about the company: " +
                                "no throughput, scale, traffic or user figures (\"thousands of transactions per second\" was invented, " +
-                               "overnight round 3); write [your number] where one belongs.";
+                               "overnight round 3); where the facts give no figure, say it without one.";
                     // A test with no company details given produced "your team is building
                     // end-to-end AI pipelines" and "you've invested in Kubernetes": facts about
                     // a company the model knew nothing about, read aloud to that company.
@@ -3540,7 +3561,7 @@ namespace InterviewCopilot
                         return "1-2 short spoken paragraphs, 60 to 100 words, about the candidate's own project or role, told from " +
                                "the verified facts only. Name only the tools, services and kinds of work the facts name: no other " +
                                "tool, cloud service, protocol, library or earlier job. Where the facts are silent, stay general " +
-                               "rather than filling it in; where a figure belongs, write [your number].";
+                               "rather than filling it in; where the facts give no figure, say it without one.";
                     return "This is a general question, use your judgment. Read what the interviewer is ACTUALLY " +
                            "asking and answer it directly, the way a sharp human would. Match length to the question: " +
                            "a quick or factual one gets 1-2 sentences; a deep or open one gets 1-2 short paragraphs with real substance. " +
@@ -3648,14 +3669,14 @@ namespace InterviewCopilot
                 // figures in 296 live answers on 2026-11-30, both a timing in words, which the model did not count as a metric.
                 "Nothing in either part may be invented: no employer, percentage, " +
                 "metric, timing or speed (\"under a second\" too), team size, salary or project name that is not in the " +
-                "verified facts. Where a figure belongs and none is known, write " +
-                "[your number] rather than choosing one. " +
+                "verified facts. Where a figure belongs and none is known, say the sentence " +
+                "without a number rather than choosing one, and never write a placeholder in brackets. " +
                 // 2026-11-30, live model, follow-ups after a Kafka answer: "How big was the team?" got "I don't have a
                 // specific number for the team size", which no candidate says about their own team; "give me an example"
                 // got "I designed the Kafka topic" and "I added logic to compute the partition", for a resume that says
                 // neither. The candidate knows their own facts; only the model does not.
                 "Never say you do not know or do not have a detail about the candidate's own work: they know it, so " +
-                "leave the gap for them, \"a team of [your number]\". " +
+                "say it without the detail, \"my team\". " +
                 // Round 13: "Highest qualification?" got "a bachelor's degree in a technical field" for a resume with no
                 // education, and "Your current company name?" got "an e-commerce company", which sounds like dodging.
                 "The same for names and dates the facts do not give: a degree, college, employer, city or year is written " +
@@ -3696,10 +3717,12 @@ namespace InterviewCopilot
         /// do Kafka consumer groups work?") were answered as fully as before, which is what the last sentence is for.
         /// </summary>
         internal const string OwnWorkCheck =
-            "CHECK BEFORE ANSWERING: when you talk about your own past work, every reason, cause, finding, change, " +
-            "difficulty and result must be written in the facts above. Where the facts do not give a reason for a view, " +
-            "say only that you had concerns, never which. Where they do not say what was hard, do not name difficulties. " +
-            "No \"dramatically\", no \"smoothly\". General knowledge, such as how a tool works, you explain freely.\n\n";
+            "CHECK BEFORE ANSWERING: when you talk about your own past work, every step, person, reason, cause, finding, " +
+            "difficulty and result must be written in the facts above, so the answer is as long as those facts and no longer. " +
+            "Where the facts do not give the reason for your view, your view is the reason: say you thought your way was the " +
+            "better one, never why. Where they do not say what was hard, the size of the work in the facts shows it: name no " +
+            "obstacle, risk, rollback, downtime or trade-off. Tie it to a project only if the facts do. No \"dramatically\", " +
+            "no \"smoothly\", no \"without major incidents\". General knowledge, such as how a tool works, you explain freely.\n\n";
 
         /// <summary>
         /// The one or two stories from the candidate's story bank that fit this question, ready to sit above it. Empty for

@@ -132,6 +132,13 @@ internal static class InterviewTurnTests
             "current company and qualification are not concepts");
         Check(T("Tell me about the most difficult bug you fixed.") == PromptBuilder.QuestionType.Behavioral, "'the most difficult bug you fixed' is a story");
         Check(T("Give an example of when you went above and beyond.") == PromptBuilder.QuestionType.Behavioral, "'Give an example of when...' is a story");
+        // 2026-12-10: as technical, the format asked for a trade-off and the live model invented one every run.
+        foreach (string story in new[] { "What is the most challenging project you have worked on?",
+                                         "What's the hardest problem you've solved?", "What was the biggest challenge you faced?",
+                                         "Which is the toughest bug you have ever fixed?" })
+            Check(T(story) == PromptBuilder.QuestionType.Behavioral, $"'{story}' asks for a story");
+        Check(T("What is the most challenging part of distributed systems?") != PromptBuilder.QuestionType.Behavioral,
+            "a hard part of a topic is not the candidate's story");
         Check(T("Can you give me more details?") == PromptBuilder.QuestionType.FollowUp, "'Can you give me more details?' is a follow-up");
         Check(T("Count the vowels in a string.") == PromptBuilder.QuestionType.Coding, "'Count the vowels in a string' is coding");
         Check(PromptBuilder.IsInterviewEndStatement("We will get back to you soon.") && PromptBuilder.IsInterviewEndStatement("Thank you for your time today."),

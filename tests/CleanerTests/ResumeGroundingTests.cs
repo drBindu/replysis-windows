@@ -87,6 +87,19 @@ internal static class ResumeGroundingTests
                 StringComparison.Ordinal));
         Case("own-work rules add no placeholder of their own",
             !PromptBuilder.OwnWorkCheck.Contains('[') && !lastUser.Contains("[the cause", StringComparison.Ordinal));
+        // Owner, 2026-12-10: no placeholders. A figure the facts do not give is left out, never "[your number]".
+        Case("no number placeholder in the answer request",
+            !payload.Contains("[your number]", StringComparison.Ordinal), "a rule still asks for [your number]");
+        Case("figures the facts lack are said without a number",
+            lastUser.Contains("without a number rather than choosing one, and never write a placeholder in brackets", StringComparison.Ordinal));
+
+        // 2026-12-10: "most challenging project" filled 90 words with an invented colleague, manager and "no downtime".
+        PromptBuilder.ClearHistory();
+        string challenge = JsonSerializer.Serialize(
+            PromptBuilder.BuildMessages(facts, "What is the most challenging project you have worked on?"));
+        Case("a challenging project question gets the short facts-only format",
+            challenge.Contains("What made it challenging is only what the facts show about it", StringComparison.Ordinal) &&
+            challenge.Contains("40 to 70 words", StringComparison.Ordinal));
 
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "resume grounding: all passed" : $"resume grounding: {failed} FAILED");

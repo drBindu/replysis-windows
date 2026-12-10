@@ -1,3 +1,31 @@
+## Answers: no placeholders, disagreement and challenging project stay in the facts (2026-12-10, Windows)
+
+Follows the section below (ddec333). Owner, 2026-12-10: "I don't want any placeholders".
+
+1. Number placeholders are gone from the answer rules: every "write [your number]" now says to say the sentence without a
+   number (general rule: "say the sentence without a number rather than choosing one, and never write a placeholder in
+   brackets"; "a team of [your number]" became "my team"; the MORE TO SAY section, behavioural, technical, achievement,
+   follow-up and screen-free formats likewise). Still left, waiting on the owner: the personal-fact gaps (notice period,
+   CTC, years with a skill, degree, college, city, other offers, relocation, work status, languages, hobbies, tool).
+2. OwnWorkCheck text is stronger (copy it exactly from PromptBuilder.cs): every step, person, reason, cause, finding,
+   difficulty and result must be in the facts; a view with no reason given is just "I thought my way was better"; no
+   obstacle, risk, rollback, downtime or trade-off the facts do not give; tie to a project only if the facts do.
+3. StoryRequest also matches "What is / What's / Which is the most challenging project / hardest problem / toughest bug
+   you have worked on / solved / fixed / faced". These were Technical, whose format asks for "one example or trade-off",
+   and every run invented one. Now Behavioral.
+4. New Behavioral branch before the "proud" one, for challeng*/hardest/toughest/most difficult: one paragraph, 40 to 70
+   words, one piece of work from the facts, what you did, what made it challenging only from the facts.
+5. The Behavioral format ends with: when a facts line is the work asked about, tell it and stop, shorter than 90 words.
+6. Tests: InterviewTurnTests (4 story phrasings + "the most challenging part of distributed systems" stays non-story),
+   ResumeGroundingTests (no [your number] in the request, the challenging format). All CleanerTests pass.
+
+Live (sample resume, real prompts, style-check.ps1 -ResumeMode with): disagreement 5 of 5 clean ("I thought separate
+schemas would be safer", no invented cause or project); challenging project 4 of 4 told the real resume line with the
+peak sales load as the challenge, no invented colleague, manager or downtime; no "[your number]" in any answer;
+knowledge answers unchanged; first words 0.24 to 0.62 s.
+
+Mac: port 1 to 5 into PromptBuilder.swift.
+
 ## Answers: never add how or why the resume does not give (2026-12-10, Windows)
 
 Measured on the live answer model (gpt-oss-120b on Cerebras, the app's real prompts, a sample resume whose lines say
