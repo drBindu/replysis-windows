@@ -1,3 +1,23 @@
+## Answers: no placeholders at all (2026-12-10, Windows)
+
+Owner: "I don't want any placeholders." Every rule that asked the model for a bracketed gap now gives a plain, true,
+general line instead (PromptBuilder.cs; mirror each in PromptBuilder.swift):
+- Notice period unknown: "I'll confirm my exact notice period" + happy to agree a start date. Fresher/not working: can join on a date that suits the team.
+- Other offers: "This role is the one I'm most interested in right now", nothing about other offers.
+- Relocation unknown: open to talking about location, happy to discuss details. Work status unknown: can share work authorization details with HR.
+- Current CTC unknown: happy to share it with HR (not working: share the last one with HR). Expected unknown: a fair raise in line with the role and market.
+- Spoken languages: "I speak English" + languages the facts give. "Do you speak Telugu?" with nothing given: "Let me tell you honestly where I stand with Telugu." only.
+- Years with one skill: "I've worked with Kafka" + the role, never a number of years. Which tool/IDE: "I'm comfortable with the usual tools for this and I work in whatever the team uses" (live named IntelliJ before).
+- Reaction after a story: never describe it, one "I"/"We" line on what you did next. Impact not given: say what the earlier answer gives and stop.
+- Company knowledge: "reading up on the company, would like to hear more about the team's work". Own metric: track it closely, happy to share the latest figure.
+- Career gap: took some time away from work, no reason. Hobbies: "Outside work, I make time to switch off and recharge", no activity.
+- Feedback: exactly "The feedback I get, I act on quickly. I ask for it after each piece of work and change how I work the next time." (3 of 3 invented praise otherwise).
+- Degree/college/company/city/year: "my degree", "my college"... or left out; asked for that very detail: it is on my resume, happy to go through it.
+- ScreenAnalyzer: [your example] replaced by "keep it general, never a placeholder in brackets".
+- WidenForDetailedAnswers keeps any rule containing "Never write a placeholder in brackets." short; language check looks for "where I stand with ".
+Tests: 20 new ResumeGroundingTests ("no placeholder asked for"), InterviewTurnTests point at the new wording; all pass.
+Live (gpt-oss-120b, 14 questions + 3 reruns): no brackets in any answer, first words 0.15 to 0.48 s.
+
 ## Prompt history: old code was never collapsed (2026-12-10, Windows)
 
 PromptBuilder.HistoryCodeBlock was written with real line breaks inside a verbatim string, and the file is CRLF, so the

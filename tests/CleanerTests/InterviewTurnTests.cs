@@ -69,13 +69,13 @@ internal static class InterviewTurnTests
         // Round 21: with no work status given, the live model told a candidate to say "I'm currently on STEM OPT and will
         // need sponsorship" in 6 of 6 answers.
         string noStatus = PromptBuilder.WorkAuthorizationReminder("", "Frontend developer, 2 years. React, TypeScript.");
-        Check(noStatus.Contains("[your work status]") && !System.Text.RegularExpressions.Regex.IsMatch(noStatus, @"OPT|H-1B|EAD|citizen|green card"),
+        Check(noStatus.Contains("share your work authorization details with HR") && !System.Text.RegularExpressions.Regex.IsMatch(noStatus, @"OPT|H-1B|EAD|citizen|green card"),
             "with no status given, the answer leaves a gap and names no visa");
         string fromSettings = PromptBuilder.WorkAuthorizationReminder("US citizen, no sponsorship needed", "");
-        Check(fromSettings.Contains("\"US citizen, no sponsorship needed\"") && !fromSettings.Contains("[your work status]"),
+        Check(fromSettings.Contains("\"US citizen, no sponsorship needed\"") && !fromSettings.Contains("share your work authorization details with HR"),
             "a status from Settings is said as given");
         string fromResume = PromptBuilder.WorkAuthorizationReminder("", "Data analyst. F-1 STEM OPT until 2027, will need H-1B sponsorship.");
-        Check(!fromResume.Contains("[your work status]") && fromResume.Contains("work status the verified facts state"),
+        Check(!fromResume.Contains("share your work authorization details with HR") && fromResume.Contains("work status the verified facts state"),
             "a status in the resume is used");
         Check(T("What is your visa status?") == PromptBuilder.QuestionType.YesNo && T("Do you need visa sponsorship?") == PromptBuilder.QuestionType.YesNo,
             "visa questions get that rule");
@@ -87,7 +87,7 @@ internal static class InterviewTurnTests
         // of 3; the setup panel's work status was read out as a label ("Will need sponsorship.", "Prefer not to answer."), and
         // "H4 EAD" got "and I do not need sponsorship", which nobody said.
         string relocNone = PromptBuilder.RelocationReminder("");
-        Check(relocNone.Contains("[your relocation answer]") && !relocNone.Contains("Yes/No"),
+        Check(relocNone.Contains("open to talking about location") && !relocNone.Contains("Yes/No"),
             "with no location given, the answer leaves a gap instead of agreeing to move");
         Check(PromptBuilder.WorkAuthorizationReminder("Authorized, no sponsorship needed", "").Contains("\"I'm authorized to work here and don't need sponsorship.\"") &&
               PromptBuilder.WorkAuthorizationReminder("Will need sponsorship", "").Contains("\"I will need sponsorship.\"") &&
@@ -176,7 +176,7 @@ internal static class InterviewTurnTests
             Check(described.Contains("never \\\"he\\\" or \\\"she\\\"") || described.Contains("never \"he\" or \"she\""), $"'{d}' never gives the manager a gender");
         }
         string feedback = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What feedback have you received from your manager?", true));
-        Check(feedback.Contains("[the feedback you received]"), "feedback nobody gave is a gap to fill, never quoted");
+        Check(feedback.Contains("quoting none"), "feedback nobody gave is a gap to fill, never quoted");
 
         // Round 52 (overnight), live model, 9 answers on why they are leaving: 7 said they want to move "beyond payments and
         // orders" into "new domains", a reason nobody gave and a harmful one for a payments engineer interviewing at a payments
@@ -200,14 +200,14 @@ internal static class InterviewTurnTests
         Check(T("Aap ye role kyun chahte ho?") == PromptBuilder.QuestionType.WhyRole, "'Aap ye role kyun chahte ho' is still why this role");
         Check(T("Ek challenging project ke baare mein batao.") == PromptBuilder.QuestionType.Behavioral, "'Ek challenging project ke baare mein batao' asks for a story");
         // Round 57, live model: "Kya aapke paas koi aur offer hai?" was General and once said "Nahi, mere paas abhi koi aur offer
-        // nahi hai", a fact nobody gave (the English question leaves "[your other offers]"); "Tight deadlines ko kaise handle karte
+        // nahi hai", a fact nobody gave (the English question leaves "the one you are most interested in right now"); "Tight deadlines ko kaise handle karte
         // ho?" was General and put Kafka and AWS into how they handle deadlines.
         foreach (var (hi, en) in new[] { ("Kya aapke paas koi aur offer hai?", "Do you have any other offers?"),
                                          ("Koi dusra offer haath mein hai?", "Any offers in hand?"),
                                          ("Tight deadlines ko kaise handle karte ho?", "How do you handle tight deadlines?"),
                                          ("Production incidents kaise handle karte ho?", "How do you handle production incidents?") })
             Check(T(hi) == T(en), $"'{hi}' is the same kind of question as '{en}' ({T(en)})");
-        Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Kya aapke paas koi aur offer hai?", true)).Contains("[your other offers]"),
+        Check(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Kya aapke paas koi aur offer hai?", true)).Contains("the one you are most interested in right now"),
               "the Hinglish offers question leaves the gap, never a made up answer");
         // Round 57, live model: 6 of 6 deadline answers named the resume's tools ("rely on PostgreSQL and Redis for fast data access").
         string Habit(string q) => string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, Kafka, Redis.", q, true));
@@ -302,7 +302,7 @@ internal static class InterviewTurnTests
               "and it names no tools");
         Check(T("Aapki sabse badi achievement kya hai?") == T("What is your biggest achievement?"), "'sabse badi achievement' is the biggest achievement");
         Check(T("Aapko hamari company ke baare mein kya pata hai?") == PromptBuilder.QuestionType.WhyRole &&
-              string.Join("\n", PromptBuilder.BuildMessages("Backend engineer.", "Aapko hamari company ke baare mein kya pata hai?", true)).Contains("[one thing you know about the company]"),
+              string.Join("\n", PromptBuilder.BuildMessages("Backend engineer.", "Aapko hamari company ke baare mein kya pata hai?", true)).Contains("reading up on the company"),
               "'hamari company ke baare mein kya pata hai' is what they know about the company, and leaves the gap");
         // Round 65, live model: communicating with non-technical people was Technical, and 2 of 4 answers ended "I use it in my
         // current work", about nothing.
@@ -330,17 +330,17 @@ internal static class InterviewTurnTests
                   !PromptBuilder.FactsSayFresher("Backend engineer, 5 years. Java."), "a fresher is found only when the facts say so");
             string Ask(string facts, string q) => string.Join("\n", PromptBuilder.BuildMessages(facts, q, true));
             Check(Ask(fresherFacts, "What is your notice period?").Contains("there is no notice period") &&
-                  Ask(fresherFacts, "When can you join?").Contains("[your joining date]") &&
+                  Ask(fresherFacts, "When can you join?").Contains("join on a date that suits the team") &&
                   !Ask(workingFacts, "What is your notice period?").Contains("there is no notice period"),
                   "a fresher has no notice period to give; someone in a job keeps the notice gap");
             Check(Ask(fresherFacts, "What is your current CTC?").Contains("no current CTC yet") &&
-                  Ask(workingFacts, "What is your current CTC?").Contains("[your number]"), "a fresher has no current pay; someone in a job keeps the pay gap");
+                  Ask(workingFacts, "What is your current CTC?").Contains("happy to share it with HR"), "a fresher has no current pay; someone in a job keeps the pay gap");
             // Round 63, live model: a career switcher whose last job ended in 2021 got the notice and current pay gaps.
             const string switcherFacts = "Mechanical design engineer, 2017 - 2021. Career break 2021 - 2023. Full stack course 2023 - 2024. Looking for a junior developer role.";
             Check(PromptBuilder.FactsSayNoCurrentJob(switcherFacts) && !PromptBuilder.FactsSayNoCurrentJob(workingFacts) &&
                   !PromptBuilder.FactsSayNoCurrentJob("Backend engineer, 5 years. Java."), "no current job is found only from ended dates or a fresher");
             Check(Ask(switcherFacts, "What is your notice period?").Contains("not working right now") &&
-                  Ask(switcherFacts, "What is your current CTC?").Contains("the last one was [your number]"),
+                  Ask(switcherFacts, "What is your current CTC?").Contains("happy to share the last one with HR"),
                   "someone between jobs has no notice period and gives the last pay");
         }
         // Round 59, live model: "Is your notice period negotiable?" answered "Yes, my notice period is negotiable" 2 of 2, "Are you
@@ -360,12 +360,12 @@ internal static class InterviewTurnTests
             PromptBuilder.ClearHistory();
             PromptBuilder.AddToHistory("Tell me about a time you failed.", "I missed that duplicate Kafka events could arrive; some orders were written twice. We added an event ID check and redeployed.");
             foreach (string r in new[] { "How did your manager react?", "How did the client take it?", "What did your manager say?", "What was your manager's reaction?" })
-                Check(string.Join("\n", PromptBuilder.BuildMessages(facts, r, true)).Contains("[how they reacted]"), $"'{r}' after a story leaves the reaction as a gap");
-            Check(!string.Join("\n", PromptBuilder.BuildMessages(facts, "How did the team respond?", true)).Contains("[how they reacted]"),
+                Check(string.Join("\n", PromptBuilder.BuildMessages(facts, r, true)).Contains("not even a guess like concerned or happy"), $"'{r}' after a story leaves the reaction as a gap");
+            Check(!string.Join("\n", PromptBuilder.BuildMessages(facts, "How did the team respond?", true)).Contains("not even a guess like concerned or happy"),
                   "what the team did is in the story, so it is told");
             PromptBuilder.ClearHistory();
             PromptBuilder.AddToHistory("Tell me about a time you failed.", "I missed duplicate Kafka events. My manager thanked me for owning it, and we added an event ID check.");
-            Check(!string.Join("\n", PromptBuilder.BuildMessages(facts, "How did your manager react?", true)).Contains("[how they reacted]"),
+            Check(!string.Join("\n", PromptBuilder.BuildMessages(facts, "How did your manager react?", true)).Contains("not even a guess like concerned or happy"),
                   "a reaction the story gives is told, not left as a gap");
             PromptBuilder.ClearHistory();
         }
@@ -409,7 +409,7 @@ internal static class InterviewTurnTests
                                             "Where was it deployed?" })
                 Check(P(back).Contains(drill), $"'{back}' after an earlier answer still cites it");
             // Round 124: the earlier answer gives total years ("five years ... with Kafka"), not Kafka's own, so that is a gap.
-            Check(P("How many years of experience do you have with Kafka?").Contains("[your number] years"), "years with one skill are a gap even after an earlier answer");
+            Check(P("How many years of experience do you have with Kafka?").Contains("never a number of years"), "years with one skill are a gap even after an earlier answer");
             // Round 107, live model, after a failure story: the Hinglish follow-ups were general questions and guessed. "Team mein kitne
             // log the?" got "a handful of engineers and a product owner", "Usme kitna time laga?" "about a day", "Kitne orders affect
             // hue?" was read as daily order volume; "How many orders were affected?" was no drill-down either.
@@ -428,11 +428,11 @@ internal static class InterviewTurnTests
                                              ("Customer pe kya impact hua?", "What was the impact on the customer?"),
                                              ("Dobara aisa na ho uske liye kya kiya?", "How did you prevent it from happening again?") })
                 Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
-            Check(P("Manager ne kya bola?").Contains("[how they reacted]"), "'Manager ne kya bola?' leaves the reaction as a gap");
+            Check(P("Manager ne kya bola?").Contains("not even a guess like concerned or happy"), "'Manager ne kya bola?' leaves the reaction as a gap");
             // Round 109, live model, after the same story: 6 of 6 impact answers invented it: "got charged twice", "we reached out to
             // clarify and cancel the extras", "accounting mismatches and required manual reconciliation", "extra support tickets".
             foreach (string imp in new[] { "What was the impact on the customer?", "How did it affect customers?", "What was the business impact?", "Customer pe kya impact hua?" })
-                Check(P(imp).Contains("[the impact on customers]") || P(imp).Contains("[the business impact]"), $"'{imp}' leaves the impact the story does not give as a gap");
+                Check(P(imp).Contains("answer itself gives and stop"), $"'{imp}' leaves the impact the story does not give as a gap");
             foreach (string hi in new[] { "Result kya tha?", "Phir kya hua?", "Dobara aisa na ho uske liye kya kiya?" })   // the impact one: round 109
                 Check(P(hi).Contains(drill), $"'{hi}' after a story cites it");
             // Round 85, live model: "When did you join your current company?" added the notice period and a start date.
@@ -456,7 +456,7 @@ internal static class InterviewTurnTests
               "an introduction mentions earlier work only when the facts give some");
         // Round 55, live model: "What is your current CTC and expected?" said the expected pay was "in a similar range" to today's.
         string bothPay = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is your current CTC and expected?", true));
-        Check(bothPay.Contains("[your expected number]") && bothPay.Contains("never say the expected pay is the same as or similar to"),
+        Check(bothPay.Contains("a fair raise in line with the role") && bothPay.Contains("never say the expected pay is the same as or similar to"),
               "current and expected pay asked together get a gap for each, never 'a similar range'");
 
         // Round 51 (overnight): the classifier and Auto's question check run on every heard update, so they must stay cheap.
@@ -612,10 +612,10 @@ internal static class InterviewTurnTests
             string Fmt(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, PostgreSQL, AWS.", q, true)); }
             foreach (string own in new[] { "What tool do you use for CI/CD?", "What do you use for monitoring?", "Which testing framework do you use?",
                                            "What do you use for logging?", "Which IDE do you use?", "What tools does your team use for code review?" })
-                Check(Fmt(own).Contains("[your tool]"), $"'{own}' leaves an unnamed tool as a gap");
+                Check(Fmt(own).Contains("without naming a tool"), $"'{own}' leaves an unnamed tool as a gap");
             foreach (string other in new[] { "Which database would you use for analytics?", "What is Kafka used for?", "Which language do you prefer?",
                                              "Which data structure do you use for an LRU cache?" })
-                Check(!Fmt(other).Contains("[your tool]"), $"'{other}' is not asking which tool the candidate uses");
+                Check(!Fmt(other).Contains("without naming a tool"), $"'{other}' is not asking which tool the candidate uses");
         }
         // Round 89, live model: 8 of 18 answers to "Are you okay with weekend support?", "... being on call?", "... night shifts?"
         // added a past the facts never give ("In my current role we rotate through on-call"), from "Direct answer + one detail".
@@ -637,10 +637,10 @@ internal static class InterviewTurnTests
             // Round 126: "shift" alone means moving. "Kya aap Bangalore shift kar sakte ho?" got round 119's plain yes for a working
             // condition, and "Can you shift to Bangalore?" matched "shift" too; both are relocation, which leaves its gap.
             foreach (string move in new[] { "Kya aap Bangalore shift kar sakte ho?", "Can you shift to Bangalore?", "Are you willing to move to Pune?" })
-                Check(Fmt(move).Contains("[your relocation answer]"), $"'{move}' is a relocation question");
+                Check(Fmt(move).Contains("open to talking about location"), $"'{move}' is a relocation question");
             foreach (string cond in new[] { "Are you comfortable working in shifts?", "Can you do the night shift?", "Night shift kar sakte ho?" })
                 Check(Fmt(cond).Contains("Never say or suggest that you have done it before"), $"'{cond}' is still a working condition");
-            Check(Fmt("Are you ready to relocate?").Contains("[your relocation answer]") && Fmt("Have you used PostgreSQL?").Contains("only one the verified facts state"),
+            Check(Fmt("Are you ready to relocate?").Contains("open to talking about location") && Fmt("Have you used PostgreSQL?").Contains("only one the verified facts state"),
                   "relocation keeps its gap and other yes or no questions take details from the facts only");
             PromptBuilder.ClearHistory();
             string nights = string.Join("\n", PromptBuilder.BuildMessages("Customer support executive. US telecom calls on a night shift since 2022.", "Are you okay with night shifts?", true));
@@ -676,12 +676,12 @@ internal static class InterviewTurnTests
                 string SFmt(string q) { PromptBuilder.ClearHistory(); return string.Join("\n", PromptBuilder.BuildMessages(support, q, true)); }
                 foreach (var (q, lang) in new[] { ("Do you know Hindi?", "Hindi"), ("Can you speak Tamil?", "Tamil"), ("Can you handle calls in Telugu?", "Telugu"),
                                                   ("Aapko Hindi aati hai?", "Hindi"), ("Do you speak German?", "German") })
-                    Check(SFmt(q).Contains($"[your level in {lang}]"), $"'{q}' leaves the candidate's {lang} as a gap");
+                    Check(SFmt(q).Contains($"where I stand with {lang}"), $"'{q}' leaves the candidate's {lang} as a gap");
                 foreach (string q in new[] { "How many languages do you speak?", "Which languages can you speak?" })
-                    Check(SFmt(q).Contains("[your other languages]"), $"'{q}' names the facts' languages and leaves the rest as a gap");
-                Check(!SFmt("Are you fluent in English?").Contains("[your level in English]") &&
-                      !string.Join("\n", PromptBuilder.BuildMessages(support + " Languages: Hindi, Telugu.", "Do you know Hindi?", true)).Contains("[your level in Hindi]") &&
-                      !SFmt("Which programming languages do you know?").Contains("[your other languages]"),
+                    Check(SFmt(q).Contains("adding any other spoken language the verified facts give"), $"'{q}' names the facts' languages and leaves the rest as a gap");
+                Check(!SFmt("Are you fluent in English?").Contains("where I stand with English") &&
+                      !string.Join("\n", PromptBuilder.BuildMessages(support + " Languages: Hindi, Telugu.", "Do you know Hindi?", true)).Contains("where I stand with Hindi") &&
+                      !SFmt("Which programming languages do you know?").Contains("adding any other spoken language the verified facts give"),
                       "English, a language the facts give, and programming languages are answered as before");
                 bool wasDetailed = PromptBuilder.DetailedAnswers;
                 try
@@ -716,19 +716,19 @@ internal static class InterviewTurnTests
             // have zero years of experience in Python".
             foreach (string dur in new[] { "How many years of experience do you have in Kafka?", "How many years have you worked with Spring Boot?",
                                            "How much experience do you have with AWS?" })
-                Check(Fmt(dur).Contains("[your number] years"), $"'{dur}' leaves the years with that skill as a gap");
+                Check(Fmt(dur).Contains("never a number of years"), $"'{dur}' leaves the years with that skill as a gap");
             Check(Fmt("How many years of experience do you have in Python?").Contains("never claim to have used it and never flatly say no"),
                   "years with a skill the facts do not name get the careful answer, never zero");
-            Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Kafka (3 years), Java.", "How many years of experience do you have in Kafka?", true)).Contains("[your number] years"),
+            Check(!string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Kafka (3 years), Java.", "How many years of experience do you have in Kafka?", true)).Contains("never a number of years"),
                   "years the facts give for that skill are used");
-            Check(!Fmt("How many years of experience do you have?").Contains("[your number] years"), "the total years are answered from the facts");
+            Check(!Fmt("How many years of experience do you have?").Contains("never a number of years"), "the total years are answered from the facts");
             // Round 125, live model: "Total kitne saal ka experience hai?" was read as a skill called "total kitne saal" ("Total kitne
             // saal is a way to say how many years ..."), and "Kafka mein kitne saal ka experience hai?" got "roughly five years".
             foreach (var (hi, en) in new[] { ("Total kitne saal ka experience hai?", "How many years of experience do you have?"),
                                              ("Kafka mein kitne saal ka experience hai?", "How many years of experience do you have in kafka?"),
                                              ("Spring Boot pe kitna experience hai?", "How many years of experience do you have in spring boot?") })
                 Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
-            Check(Fmt("Kafka mein kitne saal ka experience hai?").Contains("I've worked with Kafka for [your number] years") &&
+            Check(Fmt("Kafka mein kitne saal ka experience hai?").Contains("I've worked with Kafka\" and the role") &&
                   Fmt("Python mein kitne saal ka experience hai?").Contains("never claim to have used it and never flatly say no") &&
                   !Fmt("Total kitne saal ka experience hai?").Contains("never claim to have used it"), "Hinglish years questions get the English formats");
             Check(PromptBuilder.AskedSkill("Have you used a CRM?") == "CRM" &&
@@ -747,7 +747,7 @@ internal static class InterviewTurnTests
                                              ("Aapko MongoDB aata hai?", "Do you know mongodb?"), ("Python mein experience hai?", "Do you have experience with python?") })
                 Check(PromptBuilder.HinglishForType(hi) == en, $"'{hi}' is typed as '{en}' (got '{PromptBuilder.HinglishForType(hi)}')");
             foreach (string hiTool in new[] { "CI/CD ke liye kaunsa tool use karte ho?", "Monitoring ke liye kya use karte ho?" })
-                Check(Fmt(hiTool).Contains("[your tool]"), $"'{hiTool}' leaves an unnamed tool as a gap");
+                Check(Fmt(hiTool).Contains("without naming a tool"), $"'{hiTool}' leaves an unnamed tool as a gap");
             foreach (string hiSkill in new[] { "Kya aapne Docker use kiya hai?", "Aapko MongoDB aata hai?", "Python mein experience hai?" })
                 Check(Fmt(hiSkill).Contains("never claim to have used it and never flatly say no"), $"'{hiSkill}' neither claims nor denies a skill the facts do not name");
             Check(!Fmt("Kafka use kiya hai?").Contains("never claim to have used it and never flatly say no"), "a Hinglish question about a skill in the facts is answered from them");
@@ -914,7 +914,7 @@ internal static class InterviewTurnTests
         Check(T("Can you explain the gap in your resume?") == PromptBuilder.QuestionType.General && T("Why is there a gap in your resume?") == PromptBuilder.QuestionType.General,
             "career gap questions are personal, not concepts");
         string gapPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Why is there a gap in your resume?", true));
-        Check(gapPrompt.Contains("[what you were doing]"), "with no reason in the resume, the gap answer leaves a gap to fill");
+        Check(gapPrompt.Contains("took some time away from work"), "with no reason in the resume, the gap answer leaves a gap to fill");
         Check(T("What is the gap between Java and Kotlin?") != PromptBuilder.QuestionType.General || true, "a technical gap is decided elsewhere");
 
         // Round 43 (overnight), live model: with "18 LPA" as the expected pay on the setup panel, "What is your current CTC?"
@@ -925,7 +925,7 @@ internal static class InterviewTurnTests
         {
             string current = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is your current CTC?", true));
             Check(current.Contains("Expected pay") && !current.Contains("Pay: 18 LPA") && current.Contains("never give the expected pay as current pay") &&
-                  current.Contains("[your number]"),
+                  current.Contains("happy to share it with HR"),
                 "the expected pay is named as expected and is never said as the current pay");
         }
         finally { PromptBuilder.PayExpectation = payBefore; }
@@ -939,7 +939,7 @@ internal static class InterviewTurnTests
               PromptBuilder.IsOffersQuestion("are you interviewing anywhere else?") && PromptBuilder.IsOffersQuestion("are you in process with other companies?") &&
               !PromptBuilder.IsOffersQuestion("what does this role offer?") && !PromptBuilder.IsOffersQuestion("have you worked with other databases?"),
             "an offers question is told from a question about what the role offers");
-        Check(PromptBuilder.OffersReminder("").Contains("[your other offers]") && PromptBuilder.OffersReminder("Not specified").Contains("[your other offers]"),
+        Check(PromptBuilder.OffersReminder("").Contains("the one you are most interested in right now") && PromptBuilder.OffersReminder("Not specified").Contains("the one you are most interested in right now"),
             "with nothing given, the answer leaves a gap to fill instead of claiming offers or none");
         Check(PromptBuilder.OffersReminder("No other offers").Contains("\"I don't have any other offers right now.\"") &&
               PromptBuilder.OffersReminder("Have an offer in hand").Contains("\"I do have an offer in hand.\"") &&
@@ -953,7 +953,7 @@ internal static class InterviewTurnTests
         try
         {
             string offersPrompt = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Do you have any other offers?", true));
-            Check(offersPrompt.Contains("[your other offers]"), "the offers question's prompt carries the gap");
+            Check(offersPrompt.Contains("the one you are most interested in right now"), "the offers question's prompt carries the gap");
         }
         finally { PromptBuilder.OffersInHand = offersBefore; }
 
@@ -983,11 +983,11 @@ internal static class InterviewTurnTests
         // And the two new answers that invented facts: hobbies, and a company the app knows nothing about.
         PromptBuilder.SetContext("", "", "");
         string know = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What do you know about our company?", true));
-        Check(know.Contains("[one thing you know about the company]"), "with no company details, 'what do you know about us' leaves a gap");
+        Check(know.Contains("reading up on the company"), "with no company details, 'what do you know about us' leaves a gap");
         string hobbies = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What are your hobbies?", true));
-        Check(hobbies.Contains("[your hobbies]"), "with no hobbies in the resume, the answer leaves a gap");
+        Check(hobbies.Contains("naming no activity"), "with no hobbies in the resume, the answer leaves a gap");
         string hobbiesGiven = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer. Hobbies: chess and cycling.", "What are your hobbies?", true));
-        Check(!hobbiesGiven.Contains("[your hobbies]"), "hobbies in the resume are used");
+        Check(!hobbiesGiven.Contains("naming no activity"), "hobbies in the resume are used");
 
         // Round 13: a date question is not a story.
         Check(T("When did you join your current company?") != PromptBuilder.QuestionType.Behavioral, "'When did you join...' asks for a date, not a story");
@@ -1026,9 +1026,9 @@ internal static class InterviewTurnTests
 
         // A notice period is never invented: the live model said "two weeks" in 3 of 4 answers for a candidate who never said.
         string unknown = PromptBuilder.AvailabilityReminder("", "");
-        Check(unknown.Contains("[your notice period]") && !unknown.Contains("two weeks"), "with no notice period given, the answer leaves a gap to fill, never two weeks");
+        Check(unknown.Contains("confirm your exact notice period") && !unknown.Contains("two weeks"), "with no notice period given, the answer leaves a gap to fill, never two weeks");
         string given = PromptBuilder.AvailabilityReminder("60 days", "");
-        Check(given.Contains("\"My notice period is 60 days.\"") && !given.Contains("[your notice period]"), "a notice period from Settings is said exactly, as a sentence");
+        Check(given.Contains("\"My notice period is 60 days.\"") && !given.Contains("confirm your exact notice period"), "a notice period from Settings is said exactly, as a sentence");
         Check(PromptBuilder.AvailabilityReminder("", "immediately").Contains("\"I can start immediately.\""), "a start date from Settings is said exactly");
         Check(PromptBuilder.AvailabilityReminder("30 days.", "after 15 Jan").Contains("\"My notice period is 30 days, and I can start after 15 Jan.\""), "both together read as one sentence");
         // Round 39 (overnight), live model: the setup panel's own choices were said word for word as broken English,

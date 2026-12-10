@@ -1139,7 +1139,7 @@ namespace InterviewCopilot
                 sb.AppendLine("  asked about, SAY THIS becomes a natural line that buys a moment,");
                 sb.AppendLine("  such as \"Let me scroll up so I get the exact wording.\" Never guess.");
                 sb.AppendLine("- Never invent the user's own history, employers, projects, or");
-                sb.AppendLine("  numbers. Where their own detail belongs, write [your example].");
+                sb.AppendLine("  numbers. Where their own detail belongs, keep it general, never a placeholder in brackets.");
                 sb.AppendLine("- Plain text and section titles exactly as above. No markdown, with");
                 sb.AppendLine("  one exception: code goes inside a fence, ```language on its own");
                 sb.AppendLine("  line before it and ``` on its own line after. The app lifts");
@@ -1178,7 +1178,7 @@ namespace InterviewCopilot
                   solution that looks right fails on a case nobody could see.
                 - Never invent their experience. No employers, projects, metrics, or
                   numbers about them that are not on the screen. Where their own detail
-                  belongs, write [your example] and let them fill it in.
+                  belongs, keep it general for them to add, never a placeholder in brackets.
                 - Answer this screen, not the general topic. If an error code or a
                   message is shown, work out what it means here, in this program,
                   using everything else visible around it. Reciting what the code
@@ -1248,7 +1248,7 @@ namespace InterviewCopilot
 
                 A question about them, such as "tell me about a time":
                 STRUCTURE
-                Situation, action, result, with [your example] everywhere their own
+                Situation, action, result, kept general everywhere their own
                 detail belongs.
                 SAY THIS
                 An opening sentence that is safe to say exactly as written.

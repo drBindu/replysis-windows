@@ -114,6 +114,25 @@ internal static class ResumeGroundingTests
         Case("code in the latest answer is kept for a follow-up", latest.Contains("def two_sum", StringComparison.Ordinal));
         PromptBuilder.ClearHistory();
 
+        // Owner, 2026-12-10: "I don't want any placeholders". No rule may ask the model for a bracketed gap.
+        var gapAsk = new System.Text.RegularExpressions.Regex(@"\[(?:your |year\]|how they|the (?:impact|business|feedback)|what you were|one thing)");
+        foreach (string gq in new[] { "What is your notice period?", "When can you join?", "Do you have other offers?", "Are you willing to relocate?",
+                                      "Do you need visa sponsorship?", "What is your current CTC?", "What is your current CTC and expected?",
+                                      "What languages do you speak?", "Do you speak Telugu?", "How many years of experience do you have with Kafka?",
+                                      "Which IDE do you use?", "What do you know about our company?", "What is your CSAT score?",
+                                      "Why is there a gap in your resume?", "What are your hobbies?", "What feedback have you received from your manager?",
+                                      "What is your highest qualification?", "Which college did you go to?" })
+        {
+            PromptBuilder.ClearHistory();
+            string gp = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java, PostgreSQL, AWS.", gq, true));
+            Case($"no placeholder asked for: '{gq}'", !gapAsk.IsMatch(gp));
+        }
+        PromptBuilder.ClearHistory();
+        PromptBuilder.AddToHistory("Tell me about a production issue.", "At Nimbus our refund jobs failed at peak, and I added retries.");
+        foreach (string gq in new[] { "How did your manager react?", "What was the impact on the customer?" })
+            Case($"no placeholder asked for after a story: '{gq}'", !gapAsk.IsMatch(string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years.", gq, true))));
+        PromptBuilder.ClearHistory();
+
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "resume grounding: all passed" : $"resume grounding: {failed} FAILED");
         return failed;

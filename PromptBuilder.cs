@@ -1047,7 +1047,7 @@ namespace InterviewCopilot
                        "with your current employer whether it can be shortened.";
             }
             return "1 short, natural sentence. The candidate has not said their notice period or start date, so never state one, " +
-                   "not even a common one: say \"My notice period is [your notice period]\" and that you are happy to agree a start date.";
+                   "not even a common one: say you will confirm your exact notice period and that you are happy to agree a start date. Never write a placeholder in brackets.";
         }
 
         /// <summary>"Do you have any other offers?", "Any offers in hand?", "Are you interviewing anywhere else?" (round 41).</summary>
@@ -1080,8 +1080,8 @@ namespace InterviewCopilot
                        "but never change or add to what it says: never say whether there are other offers when it does not, and never " +
                        "name a company, a number of offers, a salary or a deadline.";
             return "1 short sentence. The candidate has not said whether they have other offers or interviews, so never claim either: " +
-                   "start the sentence with \"[your other offers]\" exactly as written, brackets included, with no words before it " +
-                   "(not \"I have\"), then say that you are keen on this role.";
+                   "say that this role is the one you are most interested in right now, and nothing about other offers or interviews. " +
+                   "Never write a placeholder in brackets.";
         }
 
         // The setup panel's own choices, each as the sentence a person says. Put after "my notice period is" / "I can start",
@@ -1155,7 +1155,7 @@ namespace InterviewCopilot
             // "Casual opener + Yes/No + openness" agreed to move in 3 of 3 live answers with nothing given (round 42).
             if (string.IsNullOrWhiteSpace(workLocation))
                 return "1 short sentence. The candidate has not said whether they would relocate, so never say yes or no: start with " +
-                       "\"[your relocation answer]\" exactly as written, brackets included, then say you are happy to discuss the details.";
+                       "saying you are open to talking about location and happy to discuss the details. Never write a placeholder in brackets.";
             return $"1 short sentence from the candidate's own location preference: \"{Truncate(workLocation.Trim(), 60)}\". " +
                    "If the place asked about is in it, say yes. If it is not, never say yes: say what you are looking for and that " +
                    "you are open to discussing it for the right role.";
@@ -1186,8 +1186,8 @@ namespace InterviewCopilot
                 return "1-2 short, plain sentences. Say only the work status the verified facts state, and whether they need sponsorship " +
                        "only if the facts say so. " + common;
             return "1 short sentence. The candidate has not said their work status, so never name any visa, permit or status and never " +
-                   "say whether they need sponsorship: say \"My work authorization is [your work status]\" and that you can share the " +
-                   "details with HR. " + common;
+                   "say whether they need sponsorship: say you can share your work authorization details with HR, and nothing more about it. " +
+                   "Never write a placeholder in brackets. " + common;
         }
 
         private static string WorkStatusSentence(string choice) => choice.ToLowerInvariant() switch
@@ -1760,8 +1760,8 @@ namespace InterviewCopilot
             string e = english ?? "";
             if (Regex.IsMatch(e, @"\b(?:which|what|how many) (?:other )?languages (?:do|can|could) (?:you|u) (?:speak|converse|communicate)\b|" +
                                  @"\blanguages (?:do|can) (?:you|u) speak\b|\b(?:mother tongue|native language|spoken languages|languages known)\b"))
-                return "1 short sentence in English: \"I speak English and [your other languages].\", naming any other spoken language the " +
-                       "verified facts give before the brackets. The candidate fills in the brackets; never name another language yourself.";
+                return "1 short sentence in English: \"I speak English\", adding any other spoken language the verified facts give. " +
+                       "Never name another language yourself. Never write a placeholder in brackets.";
             var m = SpokenLanguage.Match(e);
             if (!m.Success || !Regex.IsMatch(e, @"\b(?:know|speak|fluent|comfortable|handle (?:calls|customers|chats?|clients)|take calls|read|write|" +
                                                @"converse|communicate|proficien\w*|bol)\b"))
@@ -1771,8 +1771,8 @@ namespace InterviewCopilot
             // First live run: 4 of 6 went on after the gap ("[your level in Telugu] I can handle calls in Telugu."), so the whole
             // sentence is given.
             return $"Whether and how well the candidate speaks {lang} is not in the verified facts. Reply with exactly this one sentence " +
-                   $"and nothing before or after it, in English: \"My {lang} is [your level in {lang}].\" The candidate fills in the " +
-                   "brackets and says the rest; never add a level, a yes, a no or anything about calls.";
+                   $"and nothing before or after it, in English: \"Let me tell you honestly where I stand with {lang}.\" The candidate says " +
+                   "the rest; never add a level, a yes, a no or anything about calls. Never write a placeholder in brackets.";
         }
 
         private static bool SkillIsUnnamed(string skill, string facts) =>
@@ -2669,7 +2669,7 @@ namespace InterviewCopilot
             sb.AppendLine("  interviewer explanations, candidate questions, closing turns, and anything");
             sb.AppendLine("  already answered in one sentence. There is nothing to add");
             // An example here is copied into answers (round 20 and 21), so it is one that cannot be false: a gap to fill.
-            sb.AppendLine("  to \"My notice period is [your notice period]\", and offering some makes it look padded.");
+            sb.AppendLine("  to \"I'll confirm my exact notice period\", and offering some makes it look padded.");
             sb.AppendLine();
             sb.AppendLine("  The bullets are the one place bullets are allowed. The spoken answer");
             sb.AppendLine("  above them is still flowing sentences, never a list.");
@@ -3003,10 +3003,11 @@ namespace InterviewCopilot
             // tone calm", a 211 word hobbies answer with four "[your hobby]" gaps, "consistently hit the CSAT targets". A gap
             // answer stays as short as its format says.
             if (Regex.IsMatch(rule, @"^(?:1|1-2|2-3) short sentences?\b") &&
-                Regex.IsMatch(rule, @"\[(?:your |one thing|the feedback|how they reacted|what you were doing|the impact|the business impact)[^\]]*\]"))
+                (Regex.IsMatch(rule, @"\[(?:your |one thing|the feedback|how they reacted|what you were doing|the impact|the business impact)[^\]]*\]") ||
+                 rule.Contains("Never write a placeholder in brackets.", StringComparison.Ordinal)))
                 return rule;
             // Round 98: the spoken language answer is one given sentence.
-            if (rule.Contains("[your level in ")) return rule;
+            if (rule.Contains("where I stand with ", StringComparison.Ordinal)) return rule;
             // Round 103, live model with Detailed on: the 160 to 230 word stretch below, with its "one concrete example", brought
             // back what rounds 86 and 94 took out: "a Helm chart", "a blue-green rollout", an incident nobody had ("a rise in
             // database timeout errors ... a connection-pool exhaustion issue"), "fraud checks" in the proud project.
@@ -3082,18 +3083,16 @@ namespace InterviewCopilot
                 // First live run: 2 of 7 filled the gap themselves ("[they were concerned]"), so the words inside are fixed too;
                 // the second: 4 of 9 went on "my manager asked us to ...", so the line after it is about the candidate only.
                 return "1-2 short sentences. How they reacted or what they said is a fact only the candidate knows, so never describe or " +
-                       "quote it: start with the gap \"[how they reacted]\" written exactly so, brackets and the three words inside " +
-                       "unchanged: the candidate fills it in, so never fill it yourself, not even a guess like concerned or happy. Then one " +
-                       "line starting with \"I\" or \"We\" on what you did next, taken from your earlier answer, and nothing more about them.";
+                       "quote it, not even a guess like concerned or happy. Never write a placeholder in brackets. Give one line starting with \"I\" or \"We\" " +
+                       "on what you did next, taken from your earlier answer, and nothing about them.";
 
             // Round 109, live model, after a story that said only "some orders were written twice": 6 of 6 impact answers made the
             // impact up: "got charged twice", "we reached out to clarify and cancel the extras", "accounting mismatches and required
             // manual reconciliation", "extra support tickets". What it did to customers or the business is the candidate's to say.
             if (ImpactQuestion.IsMatch(HinglishForType(question).ToLower()) && !ImpactGiven(resumeFacts))
             {
-                string gap = Regex.IsMatch(HinglishForType(question).ToLower(), @"\b(?:business|revenue|company|sales)\b") ? "[the business impact]" : "[the impact on customers]";
-                return $"1-2 short sentences. What it did to customers or the business is a fact only the candidate knows. Say what the earlier " +
-                       $"answer itself gives, then write \"{gap}\" exactly so, brackets included, for the candidate to fill in. Never describe " +
+                return "1-2 short sentences. What it did to customers or the business is a fact only the candidate knows. Say what the earlier " +
+                       "answer itself gives and stop. Never write a placeholder in brackets. Never describe " +
                        "charges, refunds, complaints, support tickets, revenue, reconciliation or anyone's feelings yourself.";
             }
 
@@ -3107,8 +3106,8 @@ namespace InterviewCopilot
                 if (SkillIsUnnamed(durationSkill, resumeFacts)) return UnnamedSkillFormat(durationSkill, resumeFacts);
                 if (!SkillDurationGiven(durationSkill, (resumeFacts ?? "") + "\n" + (History.Count > 0 ? History[^1].A : "")))
                     return $"1-2 short sentences. How long the candidate has worked with {durationSkill} is not in the verified facts, and their total " +
-                           $"years of experience are not the same thing: start with \"I've worked with {durationSkill} for [your number] years\" written " +
-                           "so, brackets included, then one plain line on what you do with it, from the facts only, naming nothing else.";
+                           $"years of experience are not the same thing: start with \"I've worked with {durationSkill}\" and the role the facts tie it to, " +
+                           "never a number of years, then one plain line on what you do with it, from the facts only, naming nothing else. Never write a placeholder in brackets.";
             }
 
             // Drill-down always short — cite exact prior specifics
@@ -3129,8 +3128,9 @@ namespace InterviewCopilot
             if (qType is QuestionType.Preference or QuestionType.General && OwnToolQuestion.IsMatch(HinglishForType(question).ToLower()))
                 return "1-2 short sentences. This asks which tool the candidate uses. If the verified facts name the one used for this, " +
                        "give it, then one plain line on how you use it. If they do not, never guess one, not even the usual choice for " +
-                       "this stack: write [your tool] exactly so, brackets included, for the candidate to fill in, then one plain line on " +
-                       "how you use it day to day, naming no other tool.";
+                       "this stack (live, 2026-12-10: \"Which IDE do you use?\" still named IntelliJ): start with \"I'm comfortable with the usual " +
+                       "tools for this and I work in whatever the team uses\", then one plain line on how you work day to day, without naming a tool. " +
+                       "Never write a placeholder in brackets.";
 
             // None of these mention bullets, deliberately.
             //
@@ -3204,8 +3204,8 @@ namespace InterviewCopilot
                     // Round 63: a career switcher whose last job ended in 2021 got the same notice gap.
                     if (string.IsNullOrWhiteSpace(NoticePeriod) && string.IsNullOrWhiteSpace(Availability) && FactsSayNoCurrentJob(resumeFacts))
                         return "1 short, natural sentence. The candidate is " + (FactsSayFresher(resumeFacts) ? "a fresher with no current job" : "not working right now") +
-                               ", so there is no notice period: say so, and that you can start on [your joining date], written exactly so. " +
-                               "Never state a notice length or a date yourself.";
+                               ", so there is no notice period: say so, and that you can join on a date that suits the team. " +
+                               "Never state a notice length or a date yourself. Never write a placeholder in brackets.";
                     return AvailabilityReminder(NoticePeriod, Availability);
 
                 case QuestionType.Logistics:
@@ -3223,21 +3223,21 @@ namespace InterviewCopilot
                         ? "the candidate is a fresher with no current job, so say plainly there is no current CTC yet; mention an " +
                           "internship stipend only if the facts give its figure, never invent one"
                         : fresher
-                        ? "the candidate is not working right now, so say there is no current CTC, and that the last one was [your number]"
-                        : "a figure only if the facts or live hints give it as the current pay, otherwise [your number]";
+                        ? "the candidate is not working right now, so say there is no current CTC, and that you are happy to share the last one with HR"
+                        : "a figure only if the facts or live hints give it as the current pay, otherwise that you are happy to share it with HR";
                     // Round 59: the parts of today's pay ("fixed and variable", "take home", "in hand") are current pay too.
                     if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous|fixed|variable|break ?-?up|in[- ]hand|take[- ]home)\b") &&
                         !Regex.IsMatch(q, @"\bexpect"))
                         return fresher
                             ? "1 short sentence about current pay: " + currentPay + ". Do not talk about flexibility or the new role's package."
                             : "1 short sentence giving current pay. Use a figure only if the facts or live hints give it as the " +
-                              "current pay, and never give the expected pay as current pay; otherwise write [your number]. " +
+                              "current pay, and never give the expected pay as current pay; otherwise say you are happy to share it with HR. Never write a placeholder in brackets. " +
                               "Do not talk about flexibility or the new role's package.";
                     // Round 55, live model: "What is your current CTC and expected?" said the expected pay was "in a similar
                     // range" to today's, which undersells someone who is moving for more.
                     if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous)\b"))
                         return "2 short sentences. First the current pay: " + currentPay + ". Then the expected pay: a figure or range only if the facts or live " +
-                               "hints give it as the expected pay, otherwise [your expected number]. Never invent a salary number, and " +
+                               "hints give it as the expected pay, otherwise a fair raise in line with the role and the market. Never write a placeholder in brackets. Never invent a salary number, and " +
                                "never say the expected pay is the same as or similar to the current pay.";
                     return "2-3 sentences. State a range only when it appears in the resume or live hints. " +
                            "Otherwise express flexibility and ask to consider the role scope and total package. Never invent a salary number.";
@@ -3402,9 +3402,8 @@ namespace InterviewCopilot
                     if ((Regex.IsMatch(q, @"\bwhat do (?:you|u) know about\b") || Regex.IsMatch(HinglishForType(question).ToLower(), @"\bwhat do (?:you|u) know about\b")) &&
                         string.IsNullOrWhiteSpace(CompanyName) && string.IsNullOrWhiteSpace(JobDesc))
                         return "2-3 short sentences. Nothing about this company is known here, so never state anything about it, its " +
-                               "products, customers, stack, values or plans. Say \"From what I have read, [one thing you know about the company]\" " +
-                               "with that gap written exactly as it is, brackets included: the candidate fills it in. Never fill it yourself, and " +
-                               "never guess the company's business from the candidate's own resume. Then one sentence on what draws you to this " +
+                               "products, customers, stack, values or plans. Say you have been reading up on the company and would like to hear more " +
+                               "about the team's work. Never write a placeholder in brackets. Never guess the company's business from the candidate's own resume. Then one sentence on what draws you to this " +
                                "kind of work, from the verified facts.";
                     if (Regex.IsMatch(q, @"strength|why should we hire|what makes you|good fit|why you\b"))
                         return "1-2 short spoken paragraphs, about 25-35 seconds. Name two real strengths that show in the verified facts, " +
@@ -3503,7 +3502,7 @@ namespace InterviewCopilot
                     // around [your number]", a claim the facts never make. The candidate's own figure is theirs to give.
                     if (PersonalMetric.IsMatch(q))
                         return "1-2 short sentences. This asks the candidate's own figure: give it only if the facts or live hints state it, " +
-                               "otherwise write [your number]. Never say it is above, below or on target, consistent or improving unless the " +
+                               "otherwise say you track it closely and are happy to share the latest figure. Never write a placeholder in brackets. Never say it is above, below or on target, consistent or improving unless the " +
                                "facts say so. Then one plain line on how you work to keep it where it should be.";
                     // "Explain the architecture of your project" named AWS IAM, Parameter Store and shared DTOs for a resume
                     // with none of them; "walk me through your resume" invented an earlier job (live model, round 12).
@@ -3512,20 +3511,21 @@ namespace InterviewCopilot
                     if (CareerGapQuestion.IsMatch(q) &&
                         !Regex.IsMatch(resumeFacts ?? "", @"(?i)\b(?:gap|career break|sabbatical|time off|break from work|parental leave|maternity|caregiving)\b"))
                         return "1-2 short sentences. The reason for the gap is not in the facts, so never give one and never deny the gap: say " +
-                               "\"During that time I was [what you were doing]\" with that gap written exactly as it is, brackets included: the " +
-                               "candidate fills it in, so never fill it yourself, not even with learning or side projects. Then one plain line " +
+                               "briefly that you took some time away from work, giving no reason, not even learning or side projects. Never write a placeholder in brackets. " +
+                               "Then one plain line " +
                                "that you are ready to get back to this work.";
                     // Round 29: "What are your hobbies?" got "hiking and photography ... home automation projects", none of it
                     // given. Hobbies are facts about the person.
                     if (HobbiesQuestion.IsMatch(q) &&
                         !Regex.IsMatch(resumeFacts ?? "", @"(?i)\b(?:hobbies|hobby|interests|activities|volunteer|sports?|music|reading|travel)\b"))
                         return "1-2 short sentences. The candidate's hobbies are not in the facts, so never name one: say \"Outside work, I " +
-                               "enjoy [your hobbies]\" and, if you like, one plain line on why it helps you switch off.";
+                               "make time to switch off and recharge\", naming no activity. Never write a placeholder in brackets.";
                     // Round 53, live model: "What feedback have you received from your manager?" quoted feedback nobody gave.
                     if (FeedbackReceivedQuestion.IsMatch(q))
                         return "1-2 short sentences. The feedback is not in the facts, so never quote any as given: start with \"The feedback " +
-                               "I've had is [the feedback you received]\" exactly as written, brackets included, then one line on how you use " +
-                               "feedback. Call the manager \"my manager\" or \"they\", never \"he\" or \"she\".";
+                               "I get, I act on quickly. I ask for it after each piece of work and change how I work the next time.\" Reply with " +
+                               "exactly those two sentences and nothing more, quoting none: no \"they say\", \"they told me\", praise or " +
+                               "criticism (live, 2026-12-10: 3 of 3 added \"my manager says my code is clear\" or similar). Call the manager \"my manager\" or \"they\", never \"he\" or \"she\". Never write a placeholder in brackets.";
                     // Round 53: "How would your manager describe you?" called the manager "he" in 5 of 6 live answers, and listed tools.
                     if (DescribeYouQuestion.IsMatch(q))
                         return "One short spoken paragraph, 40 to 70 words: two or three qualities with one plain reason each, drawn from the " +
@@ -3680,7 +3680,8 @@ namespace InterviewCopilot
                 // Round 13: "Highest qualification?" got "a bachelor's degree in a technical field" for a resume with no
                 // education, and "Your current company name?" got "an e-commerce company", which sounds like dodging.
                 "The same for names and dates the facts do not give: a degree, college, employer, city or year is written " +
-                "as [your degree], [your college], [your company], [your city] or [year], never guessed and never made vague. " +
+                "as \"my degree\", \"my college\", \"my current company\", \"my city\", or left out, never guessed and never a placeholder in brackets; " +
+                "asked for that very detail, say it is on your resume and you are happy to go through it. " +
                 "For a choice or design the facts do not credit to " +
                 "the candidate, say \"we\", never \"I designed\", \"I chose\" or \"I built\". " +
                 // A real answer about distributed training named Horovod, "NCCL 2.14"
