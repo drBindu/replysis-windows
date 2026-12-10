@@ -179,9 +179,9 @@ namespace InterviewCopilot
         /// they were providing.
         /// </summary>
         private static readonly Regex HistoryCodeBlock =
-            new(@"```[A-Za-z0-9+#_-]*
-?
-.*?(?:```|$)",
+            // 2026-12-10: written with real line breaks inside the verbatim string, this needed a carriage return that
+            // cleaned answers never have, so old code was never collapsed and every later prompt carried it.
+            new(@"```[A-Za-z0-9+#_-]*\r?\n.*?(?:```|$)",
                 RegexOptions.Singleline | RegexOptions.Compiled);
 
         private static string CollapseCode(string answer) =>

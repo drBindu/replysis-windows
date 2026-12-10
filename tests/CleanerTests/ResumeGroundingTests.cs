@@ -101,6 +101,19 @@ internal static class ResumeGroundingTests
             challenge.Contains("What made it challenging is only what the facts show about it", StringComparison.Ordinal) &&
             challenge.Contains("40 to 70 words", StringComparison.Ordinal));
 
+        // 2026-12-10: the collapse pattern needed a carriage return cleaned answers never have, so old code stayed in.
+        PromptBuilder.ClearHistory();
+        PromptBuilder.AddToHistory("Write two sum in Python.", "```python\ndef two_sum(nums, target):\n    seen = {}\n    return []\n```\nThis is O(n).");
+        PromptBuilder.AddToHistory("What is a hash map?", "A hash map stores keys and values.");
+        string withHistory = JsonSerializer.Serialize(PromptBuilder.BuildMessages(facts, "What is a set?"));
+        Case("code in an older answer is collapsed", withHistory.Contains("[code given]", StringComparison.Ordinal) &&
+            !withHistory.Contains("def two_sum", StringComparison.Ordinal));
+        PromptBuilder.ClearHistory();
+        PromptBuilder.AddToHistory("Write two sum in Python.", "```python\ndef two_sum(nums, target):\n    return []\n```");
+        string latest = JsonSerializer.Serialize(PromptBuilder.BuildMessages(facts, "Can you optimise it?"));
+        Case("code in the latest answer is kept for a follow-up", latest.Contains("def two_sum", StringComparison.Ordinal));
+        PromptBuilder.ClearHistory();
+
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "resume grounding: all passed" : $"resume grounding: {failed} FAILED");
         return failed;

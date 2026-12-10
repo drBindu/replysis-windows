@@ -1,3 +1,12 @@
+## Prompt history: old code was never collapsed (2026-12-10, Windows)
+
+PromptBuilder.HistoryCodeBlock was written with real line breaks inside a verbatim string, and the file is CRLF, so the
+pattern needed "\r\n?\r\n" after the fence. Cleaned answers have plain "\n", so an older answer's code was never
+replaced by "[code given]" and every later prompt carried it (longer prompts, slower first words after a coding
+question). Now `\r?\n`. ResumeGroundingTests: older code collapses, the latest answer's code is kept for "optimise it".
+Found by the phone parity port (C:\rx 5e2e180, phone now identical to Windows on 70 turns). Mac: check the Swift
+pattern collapses "```python\n...```" in an older turn.
+
 ## Answers: no placeholders, disagreement and challenging project stay in the facts (2026-12-10, Windows)
 
 Follows the section below (ddec333). Owner, 2026-12-10: "I don't want any placeholders".
