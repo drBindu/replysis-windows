@@ -69,6 +69,25 @@ internal static class ResumeGroundingTests
             !payload.Contains("Java", StringComparison.OrdinalIgnoreCase) &&
             !payload.Contains("Spring Boot", StringComparison.OrdinalIgnoreCase));
 
+        // 2026-12-10: a resume line says what was done; the live model kept adding how and why (a never-cleared collection
+        // for a memory leak, alerts set up while mentoring). The check must sit right above the question, where the model
+        // reads last, and the how-and-why rule must be in the request.
+        string lastUser;
+        using (var doc = JsonDocument.Parse(payload))
+        {
+            var msgs = doc.RootElement;
+            lastUser = msgs[msgs.GetArrayLength() - 1].GetProperty("content").GetString() ?? "";
+        }
+        Case("own-work check sits directly above the question",
+            lastUser.Contains(PromptBuilder.OwnWorkCheck + "QUESTION: Tell me about yourself", StringComparison.Ordinal));
+        Case("how-and-why rule reaches the request",
+            lastUser.Contains("never add how it was done, what caused it, what was found", StringComparison.Ordinal));
+        Case("own-work check leaves general knowledge free",
+            PromptBuilder.OwnWorkCheck.Contains("General knowledge, such as how a tool works, you explain freely",
+                StringComparison.Ordinal));
+        Case("own-work rules add no placeholder of their own",
+            !PromptBuilder.OwnWorkCheck.Contains('[') && !lastUser.Contains("[the cause", StringComparison.Ordinal));
+
         Console.WriteLine();
         Console.WriteLine(failed == 0 ? "resume grounding: all passed" : $"resume grounding: {failed} FAILED");
         return failed;

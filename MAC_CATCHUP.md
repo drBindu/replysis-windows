@@ -1,3 +1,31 @@
+## Answers: never add how or why the resume does not give (2026-12-10, Windows)
+
+Measured on the live answer model (gpt-oss-120b on Cerebras, the app's real prompts, a sample resume whose lines say
+only WHAT was done). "How did you fix the memory leak?" got a collection that was never cleared, a bounded cache and an
+eviction policy in every run; "Have you mentored anyone?" got alerts the candidate set up; "Tell me about a time you
+disagreed" got a reason (contention) and a result. The existing rules name things (tools, numbers, employers) but said
+nothing about how and why, which is what the model was filling in.
+
+1. PromptBuilder.BuildMessages: the "describe the approach instead." rule now goes on: "The same for how and why in the
+   candidate's own work: a fact says what was done, so never add how it was done, what caused it, what was found, what
+   was changed, what anyone said or what it led to, unless the facts say it. When asked how, tell the steps the facts
+   name in plain spoken words and the result they give, then stop: a short true answer beats a full invented one, and
+   the candidate adds the rest themselves."
+2. New PromptBuilder.OwnWorkCheck, placed right before "QUESTION: " (the model reads it last). Copy the text exactly from
+   PromptBuilder.cs. Its last sentence ("General knowledge, such as how a tool works, you explain freely") keeps
+   knowledge questions as full as before: "How do Kafka consumer groups work?" was unchanged.
+3. BuildStoryBlock: the list of things not to supply when a story is silent now also names a fix, a code change, a
+   reason, what anyone said and an outcome.
+4. No new placeholder anywhere (owner: no placeholders).
+5. tests/CleanerTests/ResumeGroundingTests.cs: 4 new cases. All CleanerTests pass.
+
+Live result, 2 to 3 runs per question: memory leak fix stayed generic (heap dumps, load test, released the references)
+instead of an invented cause; mentoring stayed to the resume line in every run; knowledge answers unchanged; first words
+0.19 to 0.43 s, same as before. Still not perfect: "disagreed with a colleague" names a reason (contention) in about 2
+of 3 runs, and "most challenging project" can still name difficulties. Better, not solved.
+
+Mac: port 1 to 3 into PromptBuilder.swift (same strings). The phone app (C:\rx src/core/prompt.ts) has 1 and 2.
+
 ## Engine: a turn is never judged on the previous turn's sound (2026-12-02, Windows)
 
 Found in the smoke test of the 1.0.55 build. Someone in the room (heard by the microphone only) spoke about a second

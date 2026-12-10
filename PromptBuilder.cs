@@ -3667,16 +3667,39 @@ namespace InterviewCopilot
                 // them. An interviewer who asks one follow-up on a tool the candidate
                 // never used ends the interview.
                 "Never say the candidate used a tool, library, version or cluster size " +
-                "that is not named in the verified facts; describe the approach instead.\n\n" +
+                "that is not named in the verified facts; describe the approach instead. " +
+                // 2026-12-10, live model, a sample resume that says only WHAT was done: "How did you fix the memory leak?"
+                // got a collection that was never cleared, a bounded cache and an eviction policy in every run; "Have you
+                // mentored anyone?" got alerts the candidate set up for the juniors. The rule above names things (tools,
+                // numbers); it said nothing about how and why, which is what the model was filling in.
+                "The same for how and why in the candidate's own work: a fact says what was done, so never add how it " +
+                "was done, what caused it, what was found, what was changed, what anyone said or what it led to, unless " +
+                "the facts say it. When asked how, tell the steps the facts name in plain spoken words and the result " +
+                "they give, then stop: a short true answer beats a full invented one, and the candidate adds the rest " +
+                "themselves.\n\n" +
                 contextNote +
                 BuildScreenContextNote() +
                 storyBlock +
                 historyHint +
+                OwnWorkCheck +
                 "QUESTION: " + currentQuestion;
 
             messages.Add(new { role = "user", content = userMsg });
             return messages;
         }
+
+        /// <summary>
+        /// The last thing the model reads before the question, where it is looking. Measured 2026-12-10 on the live model:
+        /// the rules higher up alone still let a resume line that says only what was done grow a cause, a reason and a
+        /// result ("I thought it would cause contention", "stayed smooth even when traffic spiked"). With this line the
+        /// memory leak fix and the mentoring answers stayed inside the facts in every run, and knowledge questions ("How
+        /// do Kafka consumer groups work?") were answered as fully as before, which is what the last sentence is for.
+        /// </summary>
+        internal const string OwnWorkCheck =
+            "CHECK BEFORE ANSWERING: when you talk about your own past work, every reason, cause, finding, change, " +
+            "difficulty and result must be written in the facts above. Where the facts do not give a reason for a view, " +
+            "say only that you had concerns, never which. Where they do not say what was hard, do not name difficulties. " +
+            "No \"dramatically\", no \"smoothly\". General knowledge, such as how a tool works, you explain freely.\n\n";
 
         /// <summary>
         /// The one or two stories from the candidate's story bank that fit this question, ready to sit above it. Empty for
@@ -3742,7 +3765,8 @@ namespace InterviewCopilot
             // model was filling with invented steps when the story was shorter. A story sets the length.
             block.Append("Use a story above only if it truly answers this question. Tell it in the first person, in your own " +
                          "spoken words. Every fact you state must be in the story or the verified facts: where the story is " +
-                         "silent, do not supply a cause, a finding, a test, a tool, a number or a team detail. The story sets " +
+                         "silent, do not supply a cause, a finding, a fix, a code change, a reason, a test, a tool, a number, " +
+                         "a team detail, what anyone said or an outcome. The story sets " +
                          "the length: a shorter answer than the format asks for is right when the story is short. Under MORE " +
                          "TO SAY, name topics you could expand on, never new events or results. Never mention notes or stories.\n\n");
             storyFacts = facts.ToString();
