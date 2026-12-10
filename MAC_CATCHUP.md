@@ -1,3 +1,13 @@
+## Answers: proud project brings in no colleague and no size words (2026-12-10, Windows)
+
+Mac's rerun (same prompts on both platforms) showed "Working with my colleague on the rollout" in 3 of 8 proud project
+answers and "dropped dramatically" in 3 of 8. The proud format's last sentence, which invited "my colleague", is now:
+"...where a result belongs and the facts give none, say it without a number and without a size word: "cut refund
+failures", never "dramatically", "significantly" or "stopped" (live, 2026-12-10: 3 of 8 said "dropped dramatically").
+Bring in no other person the facts do not name (live, 2026-12-10: "Working with my colleague on the rollout" in 3 of 8):
+no colleague, teammate or manager. One the facts do name is "they", never "he" or "she"."
+Live after, 8 runs: colleague 0 of 8, size word 1 of 8, first words 0.31 to 0.60 s. Phone C:\rx 613414e (parity 91/91).
+
 ## Answers: no placeholders at all (2026-12-10, Windows)
 
 Owner: "I don't want any placeholders." Every rule that asked the model for a bracketed gap now gives a plain, true,

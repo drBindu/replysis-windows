@@ -3367,7 +3367,10 @@ namespace InterviewCopilot
                            "two what you did on it, then why you are proud of it: what it made possible for the people who use it, or what " +
                            "it taught you. Name one tool at most, and only if it is the point: never list the stack, which the first live " +
                            "run did in 5 of 5 answers with \"at most two\". No invented features, durations, counts, team sizes, partners, events or " +
-                           "results; where a result belongs and the facts give none, say it without a number. Call anyone else \"my colleague\" or \"they\", never \"he\" or \"she\".";
+                           "results; where a result belongs and the facts give none, say it without a number and without a size word: \"cut refund failures\", never \"dramatically\", \"significantly\" or " +
+                           "\"stopped\" (live, 2026-12-10: 3 of 8 said \"dropped dramatically\"). Bring in no other " +
+                           "person the facts do not name (live, 2026-12-10: \"Working with my colleague on the rollout\" in 3 of 8): no colleague, " +
+                           "teammate or manager. One the facts do name is \"they\", never \"he\" or \"she\".";
 
                 case QuestionType.Behavioral:
                     // Overnight round 3 (2026-11-29), measured on the live model with no story saved: all eight experience
