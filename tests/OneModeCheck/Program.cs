@@ -53,7 +53,8 @@ internal static class Program
             psi.Environment["DG_TOKEN"] = UserSession.DeepgramToken;
             psi.Environment["SM_API_KEY"] = UserSession.SpeechmaticsKey;
             psi.Environment["REPLYSIS_DEEPGRAM_ONLY"] = "1";
-            psi.Environment["REPLYSIS_DEEPGRAM_MODEL"] = "flux";
+            // The app runs nova-3 since 2026-12-13; ONEMODE_MODEL=flux tries Flux.
+            if (Environment.GetEnvironmentVariable("ONEMODE_MODEL") == "flux") psi.Environment["REPLYSIS_DEEPGRAM_MODEL"] = "flux";
             psi.Environment["REPLYSIS_MIC_PIPE"] = @"\\.\pipe\onemode-mic-" + id;
             psi.Environment["REPLYSIS_SYS_PIPE"] = @"\\.\pipe\onemode-sys-" + id;
             psi.Environment["APP_DATA_DIR"] = data;

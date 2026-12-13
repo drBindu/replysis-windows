@@ -1,3 +1,12 @@
+## Speech: back to nova-3, Flux removed (2026-12-13, Windows)
+
+Owner: "only if I am shouting it gives accurate". His real mic recording (90 s, deleted after) through both models:
+Flux wrote "auto Java" and "anything about your account"; nova-3 wrote "What is Java?" and "Tell me about yourself."
+Four times louder did not fix Flux. The app no longer sets REPLYSIS_DEEPGRAM_MODEL=flux, so the engine runs nova-3,
+which the Mac has always used: nothing to port. Also: VoiceNeedsTheLine (screen upload pacing) returns false on nova-3,
+because speech_lag.txt is written on Flux messages only and "no answer since listening began" held every upload.
+If the Mac ever tries Flux, run the same real-voice comparison first.
+
 ## Answers: proud project brings in no colleague and no size words (2026-12-10, Windows)
 
 Mac's rerun (same prompts on both platforms) showed "Working with my colleague on the rollout" in 3 of 8 proud project

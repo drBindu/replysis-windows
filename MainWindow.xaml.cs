@@ -5620,8 +5620,16 @@ namespace InterviewCopilot
         private long SpeechEndTicks() =>
             Math.Max(Interlocked.Read(ref _lastSpeechFinalUtcTicks), Interlocked.Read(ref _lastUtteranceEndUtcTicks));
 
+        /// <summary>
+        /// False since 2026-12-13: speech runs on nova-3 (see where the engine is started). speech_lag.txt is written on
+        /// Flux messages only, so on nova-3 "no answer since listening began" was always true and held every screen
+        /// upload for as long as anyone listened. On nova-3 the app sends as it did before Flux.
+        /// </summary>
+        private static readonly bool SpeechOnFlux = false;
+
         private bool VoiceNeedsTheLine()
         {
+            if (!SpeechOnFlux) return false;
             if (!isListening || isMuted) return false;
             string lag = "";
             try { lag = File.ReadAllText(Path.Combine(AppDataFolder, "speech_lag.txt")); } catch { }
@@ -8061,10 +8069,11 @@ namespace InterviewCopilot
                 // error and exited, so speech never connected at all (2026-10-14, the owner's screen). An unknown environment
                 // variable is ignored by every engine ever shipped; a new setting must never be able to stop speech.
                 speechmaticsProcess.StartInfo.EnvironmentVariables["REPLYSIS_DEEPGRAM_ONLY"] = "1";
-                // Flux: the words while someone speaks every quarter second instead of once a second, and its own call that
-                // the speaker finished (owner: the transcript felt rough and late, 2026-10-14). An environment variable, so an
-                // engine that does not know it simply carries on with nova-3.
-                speechmaticsProcess.StartInfo.EnvironmentVariables["REPLYSIS_DEEPGRAM_MODEL"] = "flux";
+                // nova-3, not Flux (2026-12-13). Flux (REPLYSIS_DEEPGRAM_MODEL=flux, used since 2026-10-14) misheard the owner's
+                // normal speaking voice: on the same 90 s mic recording Flux wrote "auto Java" and "anything about your account"
+                // where nova-3 wrote "What is Java?" and "Tell me about yourself."; four times louder did not fix Flux. The owner
+                // had to shout. Right words matter more than Flux's slightly earlier end of turn. The Mac has always used nova-3.
+                // Do not set REPLYSIS_DEEPGRAM_MODEL here again without a recorded real-voice comparison.
                 speechmaticsProcess.StartInfo.EnvironmentVariables["SM_API_KEY"] = smKey;
                 // Deepgram goes first for English when the server issued a token. The
                 // engine hands over to Speechmatics on its own if Deepgram refuses or
