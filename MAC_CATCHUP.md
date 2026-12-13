@@ -1,3 +1,11 @@
+## Answers: MORE TO SAY lines are backup sentences to read out (2026-12-13, Windows)
+
+Owner: the lines were topic labels ("How the JVM manages memory with garbage collection") with nothing to say when pushed.
+ANSWER SHAPE in PromptBuilder.cs now asks for 2 or 3 bullet lines, each a full spoken sentence of 8 to 22 words in the
+answer's voice, read out word for word, never a topic label (example: "The JVM frees unused objects on its own through
+garbage collection, so I rarely manage memory by hand."). The format reminder says the same. Mirror in PromptBuilder.swift.
+Live, 4 questions: every line a sayable sentence. Phone C:\rx ported, parity 91/91.
+
 ## Speech: back to nova-3, Flux removed (2026-12-13, Windows)
 
 Owner: "only if I am shouting it gives accurate". His real mic recording (90 s, deleted after) through both models:

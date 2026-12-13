@@ -2645,8 +2645,15 @@ namespace InterviewCopilot
             sb.AppendLine();
             sb.AppendLine("  Then, on its own line, the word:");
             sb.AppendLine("    MORE TO SAY");
-            sb.AppendLine("  followed by 2 or 3 short lines, each a topic of 3 to 10 words such as");
-            sb.AppendLine("  one space, never a hyphen and never an asterisk, and each a different");
+            // Owner, 2026-12-13: topic labels ("How the JVM manages memory with garbage collection") gave nothing to say when
+            // pushed; each line is the backup sentence itself, ready to read out.
+            sb.AppendLine("  followed by 2 or 3 lines, each beginning with the bullet character and");
+            sb.AppendLine("  one space, never a hyphen and never an asterisk. Each line is a backup");
+            sb.AppendLine("  sentence the candidate can read out word for word if asked for more: a");
+            sb.AppendLine("  full spoken sentence of 8 to 22 words in the same voice as the answer,");
+            sb.AppendLine("  never a topic label or heading. Not \"How the JVM manages memory\" but");
+            sb.AppendLine("  \"The JVM frees unused objects on its own through garbage collection, so");
+            sb.AppendLine("  I rarely manage memory by hand.\" Each a different");
             sb.AppendLine("  thing that could be added if the interviewer wants");
             sb.AppendLine("  depth: a trade-off, an edge case, a decision and why it was made, what");
             sb.AppendLine("  you would do differently. Not a summary of the answer above, and not a");
@@ -3657,7 +3664,7 @@ namespace InterviewCopilot
                 QuestionType.Behavioral or QuestionType.Weakness or QuestionType.WhyRole or
                 QuestionType.Situational or QuestionType.General;
             string depthInstruction = includeMoreToSay
-                ? "Then add a blank line, the words MORE TO SAY on their own line, and 2 or 3 short lines of what you could add if pushed, each beginning with the bullet character and a space. That section is the only place bullets belong.\n"
+                ? "Then add a blank line, the words MORE TO SAY on their own line, and 2 or 3 backup sentences the candidate can read out word for word if pushed, each a full spoken sentence and never a topic label, each beginning with the bullet character and a space. That section is the only place bullets belong.\n"
                 : "Do not add a MORE TO SAY section for this conversational or short-answer turn.\n";
 
             string userMsg =
