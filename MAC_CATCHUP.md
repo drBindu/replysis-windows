@@ -1,3 +1,17 @@
+## Answers: sound like a person, nothing invented about using a concept (2026-12-13, Windows)
+
+Owner: "make it sound like a human, not AI generated or robotic". Live answers ended on "This lets us handle high traffic",
+"so the same principles apply", ", meaning the server..." and invented "I use a hash map in my current work to cache payment
+status lookups". PromptBuilder.cs (mirror in PromptBuilder.swift):
+- Shared voice rules: stop after the last real point; never end on This lets us / This matters because / This ensures /
+  Overall / which means; no ", meaning" explainers; never "the same principle", "the same idea", "fits naturally",
+  "it shows up whenever"; never say you use a data structure, pattern, technique or tool at work unless the facts name it.
+- Definition opening: "name the main part once" (the model wrote "The key piece is..."), then one plain sentence on a real use.
+- Term not in facts: not even in passing; the link line names a real thing from the facts, never "the same principle".
+- MORE TO SAY rule: never a line saying you use the term at work unless the facts name it.
+Live, same questions before and after: invented hash map use gone (spoken and MORE TO SAY), summing-up endings 4 to 1.
+Phone C:\rx ported, parity 91/91.
+
 ## Answers: MORE TO SAY lines are backup sentences to read out (2026-12-13, Windows)
 
 Owner: the lines were topic labels ("How the JVM manages memory with garbage collection") with nothing to say when pushed.

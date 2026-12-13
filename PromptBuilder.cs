@@ -2634,6 +2634,19 @@ namespace InterviewCopilot
             sb.AppendLine("  Say use, strong, smooth, full, go into, many, help, speed up, modern,");
             sb.AppendLine("  best, whole, approach, and so on. The plain word every time.");
             sb.AppendLine();
+            // Owner, 2026-12-13: "make it sound like a human, not AI generated or robotic". Live answers that day ended on
+            // "This lets us handle high traffic...", "In my work it lets me write reliable, type-safe code" and ", meaning the server...".
+            sb.AppendLine("  Stop after the last real point. No closing line that sums up or sells the");
+            sb.AppendLine("  answer: never This lets us, This matters because, This ensures, Overall, or");
+            sb.AppendLine("  which means at the end. No \", meaning\" or \"which means\" to explain the");
+            sb.AppendLine("  sentence before; say the plain thing in its own short sentence.");
+            sb.AppendLine("  Never \"the same principle\", \"the same idea\", \"fits naturally\" or");
+            sb.AppendLine("  \"it shows up whenever\". Never end on \"This let\" or \"This lets\".");
+            sb.AppendLine("  Never say you use a data structure, pattern, technique or tool at work");
+            sb.AppendLine("  unless the verified facts name it: \"I use a hash map in my current work to");
+            sb.AppendLine("  look up payment records\" was invented (live, 2026-12-13). Explain it, or");
+            sb.AppendLine("  tie it to work the facts do name, and say nothing you did not do.");
+            sb.AppendLine();
             sb.AppendLine("  No triple adjective lists. \"Fast, reliable, and scalable\" is writing,");
             sb.AppendLine("  not speech. Pick the one that actually matters and say why.");
             sb.AppendLine();
@@ -2887,7 +2900,9 @@ namespace InterviewCopilot
                     ? $"Begin the answer with the words \"{opener} is\", exactly so, article included. Never write \"{t}'s\". "
                     : $"Begin the answer with the words \"{t} is\" written out in full, starting with a capital letter and with A, An or The in front when English needs it, as in A hash map is. Never write \"{t}'s\". ") +
                 "3 or 4 short spoken sentences, about 20-30 seconds, the way an experienced engineer answers a colleague: simple and sure. " +
-                "Cover what it is in plain words, how it works in simple terms (name the key piece once, then explain it plainly), and why it matters in real work. " +
+                "Cover what it is in plain words, how it works in simple terms (name the main part once, then explain it plainly, never with the words the key piece), " +
+                "and then one plain sentence on a real use of it. Stop after the last real point: no summing-up sentence such as This lets us, " +
+                "This matters because or Because it is mature (live, 2026-12-13: the owner heard these as AI). " +
                 "Sound like a person talking, not an encyclopedia: no filler such as basically, pretty smooth or super, no phrases such as general-purpose, " +
                 "is known for or the big advantage is, and never a bare lets you sentence standing in for the explanation. ";
             // Round 77, live model: 4 of 6 "Explain the SOLID principles." answers named no principle ("The second says ...") and
@@ -2903,7 +2918,8 @@ namespace InterviewCopilot
                            "usual name, in its usual order, each with a few plain words; never describe them only as the first, the second. ";
             const string more =
                 "The MORE TO SAY lines are what an experienced engineer would add if pushed: a deeper mechanism, a gotcha, a trade-off, " +
-                "or when you'd pick something else. Never claim a tool, project or incident that is not in the verified facts.";
+                "or when you'd pick something else. Never claim a tool, project or incident that is not in the verified facts, and never a line " +
+                "saying you use the term at work unless the facts name it (live, 2026-12-13: \"In my current work I use a hash map to find payment records\").";
 
             if (FactsMention(resumeFacts, term))
                 return opening +
@@ -2914,10 +2930,11 @@ namespace InterviewCopilot
 
             bool hasFacts = !string.IsNullOrWhiteSpace(resumeFacts) && resumeFacts != "No resume provided.";
             return opening +
-                   $"{t} is NOT in the verified facts, so never say you use it, have used it, or work with it. " +
+                   $"{t} is NOT in the verified facts, so never say you use it, have used it, or work with it, not even in passing " +
+                   "(live, 2026-12-13: \"I use it in my current work to cache payment status lookups\" was invented). " +
                    (hasFacts
                         ? "End with one honest sentence connecting it to what the verified facts show you do work with, for example your main language or tools, " +
-                          "and how the idea carries over. Never imply you have used the term itself. "
+                          "and how the idea carries over, said as one short concrete line naming a real thing from the facts, never \"the same principle\", \"the same idea\" or \"fits naturally\". Never imply you have used the term itself. "
                         : "") +
                    "Explain the requested term directly, but use no unrelated language, framework or project as a sample. " +
                    more;
