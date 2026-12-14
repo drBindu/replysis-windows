@@ -2452,6 +2452,39 @@ def _trim_unclear_lead(text, words):
     return " ".join(tokens[n:]), n
 
 
+# One or two words on the microphone alone that the service could barely make out, with nothing else said: a breath, a
+# chair, a voice across the room, turned into a word. The owner, sitting silent with listening on, saw words like "Two"
+# appear (2026-12-14). Measured on nova-3 the same day, real short answers scored well above this, far from the mic too:
+# "Yes" 0.92 to 1.00, "Two" 0.69 to 0.95, "Sure" 0.99, "No" 0.96 to 1.00. Only the microphone is judged; the computer's
+# sound (the interviewer) is never dropped. REPLYSIS_LONE_WORD_CONF=0 turns it off.
+LONE_WORD_CONF = 0.5
+
+
+def _lone_word_floor():
+    try:
+        override = os.environ.get("REPLYSIS_LONE_WORD_CONF")
+        return float(override) if override not in (None, "") else LONE_WORD_CONF
+    except ValueError:
+        return LONE_WORD_CONF
+
+
+def _unclear_lone_mic_words(words, turnmap, start_s=None, duration_s=None):
+    """The average confidence of a result that is one or two unclear words heard on the microphone alone, or None to keep
+    it. Only called while the turn has nothing else in it yet."""
+    words = [w for w in (words or []) if isinstance(w, dict)]
+    confs = [float(w["confidence"]) for w in words if isinstance(w.get("confidence"), (int, float))]
+    if not confs or len(confs) != len(words) or len(confs) > 2:
+        return None
+    avg = sum(confs) / len(confs)
+    if avg >= _lone_word_floor():
+        return None
+    end_s = (start_s + duration_s if isinstance(start_s, (int, float)) and isinstance(duration_s, (int, float))
+             else None)
+    if _turn_source(turnmap, start_s, end_s, len(confs)) != "candidate":
+        return None
+    return avg
+
+
 def _drop_room_speech(source, conf, words, final, interviewer_recent=True):
     if source != "candidate" or conf is None:
         return False
@@ -3916,6 +3949,22 @@ async def _run_deepgram_loop(holder) -> str:
 
                         alternatives = (msg.get("channel") or {}).get("alternatives") or [{}]
                         text, cut = _replay_overlap(transcript["carried"], (alternatives[0].get("transcript") or "").strip(), transcript["least"])
+                        # A word or two the service barely made out, alone on the microphone with nothing else said yet:
+                        # never shown (see _unclear_lone_mic_words).
+                        if text and not cut and not transcript["confirmed"]:
+                            lone = _unclear_lone_mic_words(alternatives[0].get("words"), turnmap,
+                                                           msg.get("start"), msg.get("duration"))
+                            if lone is not None:
+                                if msg.get("is_final"):
+                                    print(f">>> DROPPED unclear words alone on the microphone "
+                                          f"(confidence {lone:.2f}, {len(text.split())} words)", flush=True)
+                                    transcript["carried"] = ""
+                                    if transcript["partial"]:
+                                        transcript["partial"] = ""
+                                        _write_latest("")
+                                        print(">>> PARTIAL received (0 chars)", flush=True)
+                                    continue
+                                text = ""
                         if cut:
                             transcript["confirmed"] = _without_last_word(transcript["confirmed"])
                             transcript["carried"] = _without_last_word(transcript["carried"])

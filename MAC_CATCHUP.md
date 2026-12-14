@@ -1,3 +1,15 @@
+## Stray words on a silent screen are no longer shown (2026-12-14, Windows + phone)
+
+Owner, sitting silent with listening on: random words like "Two" appeared. The nova-3 path showed every word the service
+returned (the room speech filter only ran on the Flux path, and never on one word). Engine: a result of one or two words
+with average confidence under 0.5, heard on the microphone alone (_turn_source says candidate), with nothing else in the
+turn yet, is dropped (">>> DROPPED unclear words alone on the microphone (confidence 0.31, 1 words)"); its partial is
+never shown. The computer's sound (interviewer) is never dropped. REPLYSIS_LONE_WORD_CONF=0 turns it off. Measured on
+nova-3 with the engine's URL: real short answers near and far over room noise scored "Yes" 0.92 to 1.00, "Two" 0.69 to
+0.95, "Sure" 0.99, "No" 0.96 to 1.00; the real engine run on near and far phrases dropped none of them. Phone:
+src/core/lonewords.ts, same rule in nova.ts (all audio is the phone's mic there).
+Mac: apply the same rule where the Mac engine handles nova-3 results.
+
 ## Taps near the mic no longer restart speech, and never as a question starts (2026-12-14, Windows)
 
 1.0.58 test: after an answer, 15 s passed with no words while the laptop mic heard taps (loud single 100 ms pieces,
