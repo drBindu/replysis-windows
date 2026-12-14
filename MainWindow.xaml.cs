@@ -7702,10 +7702,10 @@ namespace InterviewCopilot
                 if (displayChanged && !holdCompletedAutoQuestion)
                 {
                     SetTranscript(text);
-                    TranscriptHint.Visibility = string.IsNullOrWhiteSpace(text) ? Visibility.Visible : Visibility.Collapsed;
+                    TranscriptHint.Visibility = string.IsNullOrWhiteSpace(_displayTarget) ? Visibility.Visible : Visibility.Collapsed;
                     TranscriptScroll.ScrollToBottom();
                     if (_isCameraMode && answerWindow != null)
-                        answerWindow.UpdateQuestion(text);
+                        answerWindow.UpdateQuestion(_displayTarget);
                 }
 
                 if ((AutoModeEnabled ? autoTranscriptChanged : displayChanged) &&
@@ -7768,6 +7768,7 @@ namespace InterviewCopilot
         // text, never the part typed so far.
         // ══════════════════════════════════════════════════════════════════════
         private string _transcriptTarget = "";
+        private string _displayTarget = "";     // what the panel types toward: the real text, less the candidate's own words
         private DispatcherTimer? _typerTimer;   // the safety net: keeps typing when no frames are being drawn
         private bool _typerOnFrames;            // stepping once per drawn frame, the smooth way
         private long _typerLastStamp;
@@ -7779,6 +7780,10 @@ namespace InterviewCopilot
             // The phone shows the interviewer only. Words the engine puts down to the microphone are the candidate, or a
             // TV and voices in the room (owner, 2026-10-25), and the phone has no use for either.
             CompanionLink.Heard(_lastTurnSource == "candidate" ? "" : text);
+            // On screen, the interviewer's question stays while the candidate answers it (AutoTurnRules.ShownTranscript).
+            // _transcriptTarget above is still the real text, so nothing Auto decides changes.
+            text = AutoTurnRules.ShownTranscript(text, _lastTurnSource == "candidate", InterviewerPresent(), _displayTarget);
+            _displayTarget = text;
 
             // Nothing to type: clearing, an empty answer, or a person who has turned
             // animation off in Windows.
@@ -7818,16 +7823,16 @@ namespace InterviewCopilot
             _typerLastStamp = now;
 
             string shown = TranscriptTextBlock.Text;
-            string next = TranscriptTyper.Advance(shown, _transcriptTarget, Math.Min(seconds, 0.25));
+            string next = TranscriptTyper.Advance(shown, _displayTarget, Math.Min(seconds, 0.25));
             if (!string.Equals(next, shown, StringComparison.Ordinal))
             {
                 TranscriptTextBlock.Text = next;
                 TranscriptScroll.ScrollToBottom();
 #if DEBUG
-                if (_autoTestHarness) DebugWindow.Log("TYPER", $"{next.Length}/{_transcriptTarget.Length}");
+                if (_autoTestHarness) DebugWindow.Log("TYPER", $"{next.Length}/{_displayTarget.Length}");
 #endif
             }
-            if (string.Equals(next, _transcriptTarget, StringComparison.Ordinal)) StopTyper();
+            if (string.Equals(next, _displayTarget, StringComparison.Ordinal)) StopTyper();
         }
 
         private void OnTypeFrame(object? sender, EventArgs e) => TypeTranscriptStep();

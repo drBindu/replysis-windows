@@ -1,3 +1,16 @@
+## Answers no longer repeat; the candidate's own words never cover the question (2026-12-14, Windows + phone prompt)
+
+From the owner's real interview log. 1) The per-question CHECK BEFORE ANSWERING block said "Already answered this topic?
+-> reuse that answer consistently", and "What do you currently do?" after the intro came back as the intro again (98
+words, same points, same order). Now: "Overlaps an earlier answer? keep the facts consistent but never repeat it: no
+sentence and no run of points from it again. Answer only what this question adds, in fresh words, in 2 or 3
+sentences." Live model: 98 words repeated before, 66 words in fresh words after. Phone prompt.ts the same, parity 91/91.
+2) Display only: while an interviewer is in the call, the candidate's own words no longer replace the interviewer's
+question in the conversation panel (AutoTurnRules.ShownTranscript; the typer types toward _displayTarget, Auto still
+decides from _transcriptTarget). Mac: port 1 into the prompt; for 2, keep the question on screen while the mic speaks.
+Also found: in that interview the interviewer was a phone call on speaker, so her voice reached the app on the mic, the
+same stream as the candidate. Flux cannot separate two voices on one stream; nova-3 diarization could. Owner to decide.
+
 ## Answers: fixes from the owner's real interview (2026-12-14, Windows + phone)
 
 The owner's recruiter call (phone call audio through TextNow) went wrong in four places. All checked on the live model.

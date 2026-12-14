@@ -359,6 +359,16 @@ namespace InterviewCopilot
         /// </summary>
         internal static int CompletionGraceMs(int continuationGraceMs) => continuationGraceMs;
 
+        /// <summary>
+        /// What the conversation panel shows. The candidate's own words, while an interviewer is in the call, are never
+        /// shown: they replaced the interviewer's question on screen while the candidate was answering it (owner's real
+        /// interview, 2026-12-14: "when I am speaking or repeating the answer it is displaying the transcription"). The
+        /// question stays up until the interviewer speaks again. Alone, practising, the candidate's words still show.
+        /// Only the display: what Auto decides from is the real transcript, untouched.
+        /// </summary>
+        internal static string ShownTranscript(string heard, bool candidateSpeaking, bool interviewerPresent, string shownBefore) =>
+            !string.IsNullOrEmpty(heard) && candidateSpeaking && interviewerPresent ? shownBefore ?? "" : heard ?? "";
+
         internal static bool HoldCompletedQuestionOnEmptyRestart(
             bool autoMode, string shownQuestion, string incomingTranscript) =>
             autoMode && string.IsNullOrWhiteSpace(incomingTranscript) &&

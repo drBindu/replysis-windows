@@ -3688,7 +3688,11 @@ namespace InterviewCopilot
             {
                 historyHint =
                     "CHECK BEFORE ANSWERING:\n" +
-                    "  - Already answered this topic? -> reuse that answer consistently.\n" +
+                    // Owner's real interview, 2026-12-14: "What do you currently do?" after the intro came back as the intro again,
+                    // the same points in the same order, because this line said "reuse that answer". Heard as a script.
+                    "  - Overlaps an earlier answer? -> keep the facts consistent but never repeat it: no sentence\n" +
+                    "    and no run of points from it again. Answer only what this question adds, in fresh\n" +
+                    "    words, in 2 or 3 sentences.\n" +
                     "  - Drill-down on last answer? -> MICRO: pull exact fact, 1-2 sentences.\n" +
                     "  - Brand new topic? -> use format reminder above.\n" +
                     "  - Never open by referring back. \"As I mentioned\", \"like I said\" and\n" +

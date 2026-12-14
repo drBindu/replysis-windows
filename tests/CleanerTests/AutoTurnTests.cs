@@ -35,6 +35,13 @@ internal static class AutoTurnTests
               "a recognizer full stop gets continuation grace instead of causing a first-clause answer");
         Check(AutoTurnRules.CompletionGraceMs(2800) == 2800,
               "provider-inferred question punctuation cannot bypass continuation grace");
+        // Owner's real interview, 2026-12-14: the candidate's own words replaced the interviewer's question on screen.
+        Check(AutoTurnRules.ShownTranscript("I work on LLM agents at a bank", true, true, "What do you currently do?") == "What do you currently do?",
+            "the candidate's own words never replace the interviewer's question on screen");
+        Check(AutoTurnRules.ShownTranscript("What is Kafka?", true, false, "") == "What is Kafka?" &&
+              AutoTurnRules.ShownTranscript("And why Kafka?", false, true, "What do you currently do?") == "And why Kafka?" &&
+              AutoTurnRules.ShownTranscript("", true, true, "What do you currently do?") == "",
+            "practising alone the candidate's words show; the interviewer's next words and a clear still show");
         Check(AutoTurnRules.HoldCompletedQuestionOnEmptyRestart(true, "What is dependency injection?", ""),
               "an empty Auto restart keeps the completed interviewer question visible");
         Check(!AutoTurnRules.HoldCompletedQuestionOnEmptyRestart(true, "What is dependency injection?", "And where did you use it?"),
