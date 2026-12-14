@@ -53,7 +53,6 @@ internal static class Program
             psi.Environment["DG_TOKEN"] = UserSession.DeepgramToken;
             psi.Environment["SM_API_KEY"] = UserSession.SpeechmaticsKey;
             psi.Environment["REPLYSIS_DEEPGRAM_ONLY"] = "1";
-            psi.Environment["REPLYSIS_DEEPGRAM_MODEL"] = "flux";
             psi.Environment["REPLYSIS_MIC_PIPE"] = @"\\.\pipe\onemode-mic-" + id;
             psi.Environment["REPLYSIS_SYS_PIPE"] = @"\\.\pipe\onemode-sys-" + id;
             psi.Environment["APP_DATA_DIR"] = data;
@@ -67,7 +66,7 @@ internal static class Program
                 {
                     if (line.Contains("STATUS: ONLINE")) online.TrySetResult();
                     // One label per sentence: the last one before the sentence's UTTERANCE END.
-                    if (line.StartsWith(">>> SOURCE ")) { lastLabel = line[11..].Trim(); Say("   engine: " + line); }
+                    if (line.StartsWith(">>> SOURCE ")) { lastLabel = line[11..].Trim().Split(' ')[0]; Say("   engine: " + line); }   // "candidate voice=1 words=9": who is the first word
                     else if (line.Contains("UTTERANCE END")) { if (lastLabel != null) lock (sources) sources.Add(lastLabel); lastLabel = null; Say("   engine: " + line); }
                     else if (line.Contains("NATIVE") || line.Contains("FATAL")) Say("   engine: " + line);
                 }

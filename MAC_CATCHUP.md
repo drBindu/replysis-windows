@@ -1,3 +1,22 @@
+## Speech back on nova-3, and two people on one mic told apart by voice (2026-12-14, Windows)
+
+Owner's choice after the lost interview, where the recruiter's call was on a phone on speaker beside the laptop, so both
+voices reached the app on the mic. Only nova-3 labels voices (Flux cannot), so the app no longer sets
+REPLYSIS_DEEPGRAM_MODEL=flux, and the engine's nova-3 URL adds diarize=true. Measured on one-mic phone-speaker
+recordings streamed in real time: 1.7% word errors, the end of a turn known 0.67 s after the voice stopped (0.68 s
+without voice labels, so no cost), and every turn of three words or more given the right voice once both had spoken.
+Engine: each mic turn's SOURCE line now carries the voice that said most of its final words and how many words had a
+label: ">>> SOURCE candidate voice=1 words=9"; a new connection prints ">>> VOICES NEW" (numbers restart). Labels on
+words still being spoken lag one speaker behind and are not used. App (VoiceSplit.cs): the voice whose real question
+was answered is the interviewer; the voice that reads the answer aloud is the candidate (certain); a voice not yet
+placed is the other person; once both are known a third number is nobody; turns under three words count for nothing.
+With the split on and learned, the candidate's voice is never answered or shown, and new mic words are shown only once
+the turn ends as the interviewer's. Off (exactly as before) with one voice (practising alone), when the voice that asked
+also read the answer aloud, when the interviewer was heard on the computer in the last ten minutes (ordinary calls),
+and with Flux. Replay tests use the real engine output of three recorded runs (VoiceSplitTests).
+Mac: on nova-3 add diarize=true and the same SOURCE suffix; port VoiceSplit and its three hooks (turn end, read-back,
+answered) plus the display hold. Readers of SOURCE must take the first word only.
+
 ## Answers no longer repeat; the candidate's own words never cover the question (2026-12-14, Windows + phone prompt)
 
 From the owner's real interview log. 1) The per-question CHECK BEFORE ANSWERING block said "Already answered this topic?

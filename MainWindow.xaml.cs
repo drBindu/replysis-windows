@@ -2483,6 +2483,9 @@ namespace InterviewCopilot
         // Who said the last finished turn, from the engine's ">>> SOURCE" line: interviewer, candidate or unknown.
         private string _lastTurnSource = "unknown";
         private DateTime _lastInterviewerTurnUtc = DateTime.MinValue;
+        // Two people on one mic (a phone call on speaker): which voice is the candidate, learned during the call.
+        private readonly VoiceSplit _voiceSplit = new();
+        private int? _lastTurnVoice;   // the voice of the last mic turn, null for a computer-sound turn
 
         /// <summary>An interviewer has been heard in the last ten minutes: the candidate's own words are then never a question.</summary>
         private bool InterviewerPresent() => DateTime.UtcNow - _lastInterviewerTurnUtc < TimeSpan.FromMinutes(10);
@@ -3875,6 +3878,8 @@ namespace InterviewCopilot
             // follow-up shares vocabulary but not that much of it.
             if (CaptureMode() != "system" && IsReadingOurAnswerBack(candidateQuestion))
             {
+                // Whoever reads the answer aloud is the candidate: on a call on speaker, that settles which voice is theirs.
+                _voiceSplit.ReadBack(_lastTurnVoice);
                 NoteAutoRejected(transcript, candidateQuestion);
                 if (!string.Equals(question, _lastAutoRejectedTranscript, StringComparison.Ordinal))
                 {
@@ -3889,7 +3894,9 @@ namespace InterviewCopilot
             // The candidate's own words are never a question while an interviewer is present: they are answering, or
             // asking the interviewer something ("can you repeat that?"). Alone, with no interviewer heard, they are
             // practising, and their questions are answered.
-            if (_lastTurnSource == "candidate" && InterviewerPresent())
+            // Two voices on the mic and nothing learned about them yet: a question from either may be the interviewer's (a call
+            // on speaker), so it is not held back. The first one answered teaches which voice is which.
+            if (_lastTurnSource == "candidate" && (InterviewerPresent() || _voiceSplit.Sure) && !_voiceSplit.Unsure)
             {
                 NoteAutoRejected(transcript, candidateQuestion);
                 if (!string.Equals(question, _lastAutoRejectedTranscript, StringComparison.Ordinal))
@@ -4566,7 +4573,15 @@ namespace InterviewCopilot
             // then compared against the short version, did not match, and was
             // answered a second time as a new question.
             if (source == "AUTO" && !string.IsNullOrWhiteSpace(question))
+            {
                 _lastAutoSubmittedQuestion = PromptBuilder.NormalizeInterviewerQuestion(question);
+                // The voice that asked a real question is the interviewer's. A greeting or small talk teaches nothing: the
+                // candidate picking up the phone with "Hello?" is not the interviewer.
+                string asked = _lastAutoSubmittedQuestion;
+                if (!PromptBuilder.IsGreeting(asked) && !PromptBuilder.IsSmallTalk(asked) &&
+                    !PromptBuilder.TryGetClosingResponse(asked, out _) && !PromptBuilder.TryGetHoldResponse(asked, out _))
+                    _voiceSplit.Answered(_lastTurnVoice);
+            }
             // Preserve audio arriving while an answer streams, in every
             // capture mode. This used to be system-only, out of concern that
             // Practice mode's open microphone would pick up the candidate
@@ -7779,10 +7794,12 @@ namespace InterviewCopilot
             _transcriptTarget = text;
             // The phone shows the interviewer only. Words the engine puts down to the microphone are the candidate, or a
             // TV and voices in the room (owner, 2026-10-25), and the phone has no use for either.
-            CompanionLink.Heard(_lastTurnSource == "candidate" ? "" : text);
+            bool held = _voiceSplit.HoldDisplay;
+            bool candidateSpeaking = (_lastTurnSource == "candidate" && !_voiceSplit.Unsure) || held;
+            CompanionLink.Heard(_lastTurnSource == "candidate" || held ? "" : text);
             // On screen, the interviewer's question stays while the candidate answers it (AutoTurnRules.ShownTranscript).
             // _transcriptTarget above is still the real text, so nothing Auto decides changes.
-            text = AutoTurnRules.ShownTranscript(text, _lastTurnSource == "candidate", InterviewerPresent(), _displayTarget);
+            text = AutoTurnRules.ShownTranscript(text, candidateSpeaking, InterviewerPresent() || _voiceSplit.Sure, _displayTarget);
             _displayTarget = text;
 
             // Nothing to type: clearing, an empty answer, or a person who has turned
@@ -8072,7 +8089,10 @@ namespace InterviewCopilot
                 // engine that does not know it simply carries on with nova-3.
                 // Back on Flux 2026-12-13 after a day on nova-3: the owner compared both with his own voice and chose Flux.
                 // The "Flux mishears me" problem was his laptop lid closed over the mic (plus a loud GPU fan), not Flux.
-                speechmaticsProcess.StartInfo.EnvironmentVariables["REPLYSIS_DEEPGRAM_MODEL"] = "flux";
+                // nova-3 again from 2026-12-14, the owner's choice after a real interview lost to a phone call on speaker:
+                // only nova-3 labels voices, so only nova-3 can tell the interviewer from the candidate on one mic (see
+                // VoiceSplit). Measured on a one-mic phone-speaker recording: 1.7% word errors, the end of a turn known
+                // 0.67 s after the voice stopped, the voices told apart. The engine uses nova-3 when this is not "flux".
                 speechmaticsProcess.StartInfo.EnvironmentVariables["SM_API_KEY"] = smKey;
                 // Deepgram goes first for English when the server issued a token. The
                 // engine hands over to Speechmatics on its own if Deepgram refuses or
@@ -8356,15 +8376,26 @@ namespace InterviewCopilot
                                 // language): once a minute at most, for the admin page.
                                 ActivityDiary.TrackThrottled(TimeSpan.FromMinutes(1), "turn_ignored", "unclear", ("why", "unclear"));
                             }
+                            else if (line.StartsWith(">>> VOICES NEW", StringComparison.Ordinal))
+                                _voiceSplit.Reset();
                             else if (line.StartsWith(">>> SOURCE ", StringComparison.Ordinal))
                             {
-                                string who = line.Substring(11).Trim();
+                                var (heardFrom, voice, words) = VoiceSplit.Parse(line.Substring(11));
+                                bool wasHeld = _voiceSplit.HoldDisplay;
+                                // Two people on one mic (a phone call on speaker): the voice says who it was (VoiceSplit).
+                                string who = _voiceSplit.TurnEnded(heardFrom, voice, words);
+                                _lastTurnVoice = _voiceSplit.LastVoice;
+                                if (who != heardFrom)
+                                    DebugWindow.Log("AUTO", $"Mic voice {voice} ({words} words) taken as: {who} (a call on speaker).");
+                                // The interviewer's words were held until her turn ended as hers: show them now.
+                                if (wasHeld && !_voiceSplit.HoldDisplay)
+                                    Dispatcher.BeginInvoke(() => SetTranscript(_transcriptTarget));
                                 if (who != _lastTurnSource)
                                     Interlocked.Exchange(ref _lastSpeakerChangeUtcTicks, DateTime.UtcNow.Ticks);
                                 _lastTurnSource = who;
                                 if (who == "interviewer") _lastInterviewerTurnUtc = DateTime.UtcNow;
                                 if (who == "candidate") CompanionLink.Heard("");
-                                DebugWindow.Log("AUTO", $"Turn spoken by: {who}{(who == "candidate" && InterviewerPresent() ? " (interviewer present, will not answer)" : "")}");
+                                DebugWindow.Log("AUTO", $"Turn spoken by: {who}{(voice is int heardVoice ? $" (mic voice {heardVoice})" : "")}{(who == "candidate" && InterviewerPresent() ? " (interviewer present, will not answer)" : "")}");
                             }
                             else if (line.Contains("UTTERANCE END", StringComparison.Ordinal))
                                 Interlocked.Exchange(ref _lastUtteranceEndUtcTicks, DateTime.UtcNow.Ticks);
@@ -8378,6 +8409,7 @@ namespace InterviewCopilot
                                 _engineReportsEndpoints = false;
                             else if (line.Contains("PARTIAL received") || line.Contains("FINAL received"))
                             {
+                                _voiceSplit.Heard();
                                 if (line.Contains("FINAL received"))
                                     Interlocked.Exchange(ref _lastFinalResultUtcTicks, DateTime.UtcNow.Ticks);
                                 else

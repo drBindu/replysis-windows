@@ -2466,8 +2466,22 @@ def _note_turn_end(turnmap, end_s):
         turnmap["prev_end"] = end_s
 
 
-def _print_source(turnmap, start_s=None, end_s=None, text=""):
-    print(f">>> SOURCE {_turn_source(turnmap, start_s, end_s, len((text or '').split()))}", flush=True)
+def _turn_voice(speakers):
+    """The voice that said most of a turn's words, from the service's voice labels; None without labels."""
+    counts = {}
+    for sp in speakers or []:
+        if isinstance(sp, int):
+            counts[sp] = counts.get(sp, 0) + 1
+    return max(counts, key=counts.get) if counts else None
+
+
+def _print_source(turnmap, start_s=None, end_s=None, text="", voice=None, voice_words=0):
+    src = _turn_source(turnmap, start_s, end_s, len((text or '').split()))
+    # Microphone turns carry the voice that spoke them and how many words that was, so two people on one mic (a phone call
+    # on speaker) can be told apart by the app. A word or two is often given a passing voice number while the service
+    # settles, which the app knows to discount. Older readers take the first word only.
+    print(f">>> SOURCE {src}" + (f" voice={voice} words={voice_words}" if voice is not None and src == "candidate" else ""),
+          flush=True)
 
 
 def _write_latest(text):
@@ -3349,6 +3363,12 @@ def _deepgram_url(slow_line: bool = False) -> str:
         # not act on a final alone (it needs a finished question and its own confirmation), so a few more finals at
         # short pauses cost nothing; 150 measured 388 ms but starts to split ordinary phrasing.
         ("endpointing", "200"),
+        # Who is talking, voice by voice. The owner's real interview (2026-12-14) was a phone call on speaker: the
+        # interviewer and the candidate were both on the laptop mic, so the mic-or-computer split saw one person and the
+        # app answered the candidate's own words. Measured on a one-mic phone-speaker recording: 14 of 14 turns given the
+        # right voice once both had spoken (two male voices too), word errors unchanged, no added delay (0.67 s against
+        # 0.68 s to the end of a turn). Only nova-3: Flux has no voice labels.
+        ("diarize", "true"),
     ]
     # UtteranceEnd is what ">>> UTTERANCE END" is printed from, the turn signal
     # the Mac client waits on. Deepgram will not go below 1000 ms.
@@ -3687,6 +3707,9 @@ async def _run_deepgram_loop(holder) -> str:
                 speech = {"unanswered_since": None}
                 sent_secs = {"s": 0.0}   # seconds of voice sent on this connection; Flux counts from 0 on each connection too
                 turnmap = _new_turnmap()  # each sent chunk's levels at its stream position on this connection
+                turnmap["voices"] = []    # the voice label of each final word in the current turn
+                # Voice numbers start again on every connection, so what the app learned about who is who starts again too.
+                print(">>> VOICES NEW", flush=True)
 
                 async def sender():
                     last_sent = time.monotonic()
@@ -3904,6 +3927,9 @@ async def _run_deepgram_loop(holder) -> str:
                                 continue
                             if not transcript["confirmed"] or turnmap["turn_start"] is None:
                                 turnmap["turn_start"] = msg.get("start")
+                                turnmap["voices"] = []
+                            turnmap["voices"] += [w.get("speaker") for w in (alternatives[0].get("words") or [])
+                                                  if isinstance(w, dict)]
                             transcript["confirmed"] = f"{transcript['confirmed']} {text}".strip()
                             label = "FINAL"
                         else:
@@ -3922,9 +3948,11 @@ async def _run_deepgram_loop(holder) -> str:
                         if label == "FINAL" and msg.get("speech_final"):
                             st, du = msg.get("start"), msg.get("duration")
                             end_s = st + du if isinstance(st, (int, float)) and isinstance(du, (int, float)) else None
-                            _print_source(turnmap, turnmap["turn_start"], end_s, transcript["confirmed"])
+                            _print_source(turnmap, turnmap["turn_start"], end_s, transcript["confirmed"],
+                                          _turn_voice(turnmap.get("voices")), len(turnmap.get("voices") or []))
                             _note_turn_end(turnmap, end_s)
                             turnmap["turn_start"] = None
+                            turnmap["voices"] = []
                             print(">>> SPEECH FINAL", flush=True)
 
                 tasks = [asyncio.create_task(sender()), asyncio.create_task(receiver()), asyncio.create_task(watchdog())]

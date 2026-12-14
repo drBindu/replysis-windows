@@ -204,6 +204,7 @@ internal static class Program
 
         Console.WriteLine("\n17. Auto mode keeps questions apart");
         _failed += AutoTurnTests.Run();
+        _failed += VoiceSplitTests.Run();
 
         Console.WriteLine("\n18. Interview hears the meeting, Practice hears you too");
         _failed += AudioSourceTests.Run();
