@@ -1,3 +1,15 @@
+## Speech: tech words list no longer crowded out by the resume (2026-12-13, Windows)
+
+Owner, on 1.0.56: "I am saying git and GitHub, it takes other words". His session text: "guitar and guitar", "git card",
+"Springwood" for Spring Boot. Cause in speechmatics_engine.py _deepgram_keyterms: 50 resume words went first inside a
+480 byte budget, so a real resume used it all and Git, GitHub, Java, Spring Boot, Kafka were never sent ("Git" was not
+in the list at all). Measured live on nova-3: 1200 bytes of keyterms accepted, 1300 refused (HTTP 400). Now: 40 resume
+words, then the whole shared list (Git, GitHub, GitLab, Bitbucket added first), then the rest; budget 900 bytes, cap
+150 terms, non-ASCII bytes count double. Live, quiet voice plus room noise: old list "How do you use capital with spring
+boot?", new list "How do you use Kafka with Spring Boot?". Also a log line "MIC turned down: computer sound is playing"
+when the mic is ducked under computer sound, so the next "had to shout" log says whether that was the cause.
+The Mac shares the engine file: take the same change. Phone C:\rx sends its own list: check it the same way.
+
 ## Answers: sound like a person, nothing invented about using a concept (2026-12-13, Windows)
 
 Owner: "make it sound like a human, not AI generated or robotic". Live answers ended on "This lets us handle high traffic",

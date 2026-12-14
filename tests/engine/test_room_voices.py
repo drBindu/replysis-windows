@@ -7,7 +7,7 @@ import unittest
 
 source = Path(__file__).resolve().parents[2] / "speechmatics_engine.py"
 tree = ast.parse(source.read_text(encoding="utf-8-sig"))
-constants = {"CALL_SOUND_LEVEL", "MIC_DUCK_AFTER_CALL_S", "MIC_OVER_CALL_LEVEL", "MIC_DUCK_GAIN", "_call_sound_at"}
+constants = {"CALL_SOUND_LEVEL", "MIC_DUCK_AFTER_CALL_S", "MIC_OVER_CALL_LEVEL", "MIC_DUCK_GAIN", "_call_sound_at", "_duck_noted_at"}
 scope = {"struct": struct, "time": time}
 exec(compile(ast.Module(body=[n for n in tree.body
                              if (isinstance(n, ast.Assign) and any(getattr(t, "id", "") in constants for t in n.targets))

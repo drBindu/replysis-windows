@@ -15,7 +15,7 @@ func_names = {"_build_mulaw_table", "_pcm16_to_mulaw", "_slow_line_requested", "
 const_names = {"_MULAW_TABLE", "_SLOW_LINE_FLAG", "_SLOW_LINE_FRESH_SECONDS", "DEEPGRAM_URL", "DEEPGRAM_MAX_KEYTERMS",
                "_DEEPGRAM_BUILTIN_TERMS", "SAMPLE_RATE", "_flux_given_up"}
 scope = {"struct": struct, "os": os, "time": time, "urllib": urllib, "args": SimpleNamespace(utterance_silence=1.0),
-         "SAMPLE_RATE": 16000, "DEEPGRAM_URL": "wss://api.deepgram.com/v1/listen", "DEEPGRAM_MAX_KEYTERMS": 100,
+         "SAMPLE_RATE": 16000, "DEEPGRAM_URL": "wss://api.deepgram.com/v1/listen", "DEEPGRAM_MAX_KEYTERMS": 150, "DEEPGRAM_KEYTERM_BYTES": 900,
          "_DEEPGRAM_BUILTIN_TERMS": ["Replysis"], "_load_extra_vocab": lambda: [], "APP_DATA": tempfile.gettempdir()}
 for node in tree.body:
     if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in const_names for t in node.targets):

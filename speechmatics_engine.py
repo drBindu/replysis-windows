@@ -2004,6 +2004,7 @@ MIC_DUCK_AFTER_CALL_S = 1.5   # the quiet after the interviewer stops, which tel
 MIC_OVER_CALL_LEVEL = 9000    # a close voice at the microphone: never turned down
 MIC_DUCK_GAIN = 0.1
 _call_sound_at = 0.0
+_duck_noted_at = 0.0
 
 
 def duck_mic_for_call(mic_data: bytes, mic_amp: int, sys_amp: int, now: float = None) -> bytes:
@@ -2014,6 +2015,12 @@ def duck_mic_for_call(mic_data: bytes, mic_amp: int, sys_amp: int, now: float = 
         _call_sound_at = now
     if now - _call_sound_at > MIC_DUCK_AFTER_CALL_S or mic_amp >= MIC_OVER_CALL_LEVEL or not mic_data:
         return mic_data
+    # Said once per stretch, and only when a voice is being turned down: the owner had to shout to be heard
+    # (2026-12-13) and the log could not say whether computer sound was holding the microphone down at the time.
+    global _duck_noted_at
+    if mic_amp > 400 and now - _duck_noted_at > 10:
+        _duck_noted_at = now
+        print(f">>> MIC turned down: computer sound is playing (mic {mic_amp}, computer {sys_amp})", flush=True)
     n = len(mic_data) // 2
     samples = struct.unpack(f'<{n}h', mic_data[:n * 2])
     return struct.pack(f'<{n}h', *(int(s * MIC_DUCK_GAIN) for s in samples))
@@ -3186,22 +3193,27 @@ DEEPGRAM_FLUX_URL = "wss://api.deepgram.com/v2/listen"
 DEEPGRAM_LANGUAGES = {"en"}
 _DG_TOKEN = os.environ.get("DG_TOKEN", "").strip()
 
-# Deepgram allows about 500 tokens of keyterms per request. A hundred terms of
-# this length stays inside that with room to spare.
-DEEPGRAM_MAX_KEYTERMS = 100
+# Deepgram allows about 500 tokens of keyterms per request. Measured live 2026-12-13 with nova-3: 1200 bytes of terms
+# (154 terms) were accepted and 1300 refused with HTTP 400, so 900 bytes keeps a wide margin. The old 480 byte budget
+# was spent on the resume's own words before any of the shared list got in: on the owner's laptop "Git and GitHub"
+# came out as "guitar and guitar" and "git card", "Spring Boot" as "Springwood". See _deepgram_keyterms.
+DEEPGRAM_MAX_KEYTERMS = 150
+DEEPGRAM_KEYTERM_BYTES = 900
 
 # The same families as the Speechmatics additional_vocab list, as plain words:
 # keyterms carry no sounds_like. Builtins go first because vocab.txt holds
 # single resume words ("Engineer", "Gen") that would otherwise spend the budget.
 _DEEPGRAM_BUILTIN_TERMS = [
     "Replysis",
+    # Git was missing altogether: "Git and GitHub" came out as "guitar and guitar" (owner, 2026-12-13).
+    "Git", "GitHub", "GitLab", "Bitbucket",
     "TypeScript", "JavaScript", "Python", "Java", "Golang", "Rust", "Kotlin",
     "Swift", "C#", "C++", ".NET", "Node.js",
     "React", "Angular", "Vue", "Next.js", "Spring Boot", "Hibernate", "Django",
     "FastAPI",
     "SQL", "NoSQL", "PostgreSQL", "MongoDB", "Redis", "Kafka", "Elasticsearch",
     "DynamoDB",
-    "AWS", "Azure", "Kubernetes", "Docker", "Terraform", "Jenkins", "GitHub",
+    "AWS", "Azure", "Kubernetes", "Docker", "Terraform", "Jenkins",
     "CI/CD", "microservices", "serverless",
     "API", "REST", "GraphQL", "gRPC", "OAuth", "JWT", "webhook",
     "idempotent", "middleware", "scalability", "latency", "throughput",
@@ -3256,17 +3268,21 @@ def _deepgram_only() -> bool:
 def _deepgram_keyterms():
     # Reserve space for this candidate. Previously the generic dictionary used
     # most of the 100 slots before their company/projects were considered.
+    # 40 of the candidate's own words, then the whole shared list (about 560 bytes), then the rest of theirs. With 50
+    # first and a 480 byte budget a real resume used it all and Git, GitHub, Java, Spring Boot and Kafka were never sent
+    # (measured: on quiet audio "Kafka" came back as "capital"; with this order it came back right).
     custom = [v["content"] for v in _load_extra_vocab()]
-    terms, seen, byte_budget = [], set(), 480
-    for term in custom[:50] + _DEEPGRAM_BUILTIN_TERMS + custom[50:]:
+    terms, seen, byte_budget = [], set(), DEEPGRAM_KEYTERM_BYTES
+    for term in custom[:40] + _DEEPGRAM_BUILTIN_TERMS + custom[40:]:
         term = term.strip()
         key = term.lower()
         if not term or key in seen:
             continue
         seen.add(key)
-        # A conservative UTF-8 byte bound also bounds byte-level token counts.
-        # Counting terms alone cannot enforce the provider's 500-token ceiling.
-        cost = len(term.encode("utf-8")) + 1
+        # Bytes stand in for tokens. Plain English words run about three bytes a token; other scripts can be a token a
+        # byte, so their bytes count double and a list of them stays well under the provider's 500-token ceiling.
+        raw = term.encode("utf-8")
+        cost = len(raw) + sum(1 for b in raw if b >= 0x80) + 1
         if cost > byte_budget:
             continue
         byte_budget -= cost
@@ -4378,7 +4394,8 @@ async def main():
                         {"content": "Terraform"},
                         {"content": "Jenkins"},
                         {"content": "GitHub"},
-                        {"content": "CI/CD",          "sounds_like": ["C I C D"]},
+                        {"content": "Git"},
+                        {"content": "CI/CD",         "sounds_like": ["C I C D"]},
                         {"content": "microservices"},
                         {"content": "serverless"},
 
