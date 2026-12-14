@@ -187,6 +187,54 @@ namespace InterviewCopilot
         private static string CollapseCode(string answer) =>
             HistoryCodeBlock.Replace(answer, "[code given]").Trim();
 
+        /// <summary>The format line for a question already answered in the turns the model sees.</summary>
+        internal const string AskedAgainFormat =
+            "ASKED AGAIN: this exact question was already answered above, so never give that answer again. 1 or 2 short " +
+            "sentences. The first words must be a natural lead-in such as \"Sure, in short,\" or \"Like I said,\", then the " +
+            "same facts in new words. Never repeat a sentence or any run of five words from the earlier answer.";
+
+        /// <summary>The same for a one-fact answer (work status, pay, notice), whose own rules follow it.</summary>
+        internal const string AskedAgainFactFormat =
+            "ASKED AGAIN: this exact question was already answered above. The first words must be \"Like I mentioned,\", then " +
+            "the same fact in new words.";
+
+        // Words that frame a question rather than say what it is about. Where the call is (the United States) is framing too:
+        // "What is your work authorization in the United States?" and "What is your visa status?" are one question.
+        private static readonly HashSet<string> QuestionFrame = new(StringComparer.Ordinal)
+        {
+            "a", "an", "the", "and", "or", "so", "of", "in", "on", "at", "to", "for", "with", "about", "from", "by", "as", "is",
+            "are", "was", "were", "be", "been", "do", "does", "did", "can", "could", "would", "will", "should", "may", "might",
+            "you", "your", "yours", "yourself", "me", "my", "i", "we", "us", "our", "it", "its", "this", "that", "there", "what",
+            "whats", "how", "please", "tell", "little", "bit", "just", "again", "once", "more", "okay", "ok", "sure", "now",
+            "current", "currently", "right", "united", "states", "usa", "america", "here", "also", "sorry", "repeat", "say",
+            "go", "ahead", "give", "quick", "brief", "briefly", "some", "kind", "like", "um", "uh", "hmm", "yeah", "yes", "no",
+        };
+
+        private static HashSet<string> QuestionTopic(string question)
+        {
+            string t = " " + Regex.Replace((question ?? "").ToLowerInvariant(), @"[^a-z0-9 ]+", " ") + " ";
+            t = Regex.Replace(t, @" (?:work authori[sz]ation|work status|visa status|immigration status|work permit|visa) ", " workstatus ");
+            t = Regex.Replace(t, @" (?:introduce yourself|about yourself|walk me through your (?:background|resume)) ", " yourself_intro ");
+            var words = new HashSet<string>(t.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !QuestionFrame.Contains(w)),
+                                            StringComparer.Ordinal);
+            return words;
+        }
+
+        /// <summary>The same question as one already answered: the same topic words, or nearly (three in four shared).
+        /// "Tell me about yourself" and "Can you tell me a little bit about yourself?" are one question; "What is Kafka?" and
+        /// "How did you use Kafka?" are not.</summary>
+        internal static bool SameQuestion(string a, string b)
+        {
+            var x = QuestionTopic(a); var y = QuestionTopic(b);
+            if (x.Count == 0 || y.Count == 0) return false;
+            int shared = x.Count(y.Contains);
+            return shared == x.Count && shared == y.Count || (double)shared / (x.Count + y.Count - shared) >= 0.75;
+        }
+
+        /// <summary>The question was already answered in one of the turns the model is shown.</summary>
+        internal static bool IsAskedAgain(string question) =>
+            History.TakeLast(4).Any(h => SameQuestion(h.Q, question));
+
         public static void AddToHistory(string question, string answer)
         {
             question = TruncateKeepingEnd(question, MaxHistoryQuestionChars);
@@ -3705,6 +3753,16 @@ namespace InterviewCopilot
             bool includeMoreToSay = qType is QuestionType.Intro or QuestionType.Technical or
                 QuestionType.Behavioral or QuestionType.Weakness or QuestionType.WhyRole or
                 QuestionType.Situational or QuestionType.General;
+            // Owner, 2026-12-14: "I don't want repeat answers all time for same question." Live model, the same question a
+            // second time with the first answer above: "Tell me about yourself" came back with the same first sentence and the
+            // same points in the same order, and neither the history rule nor a note beside it stopped that: the model follows
+            // the format line. So a question asked again gets its own format line. A long answer's usual length and backup
+            // points give way to it; a short fact answer (work status, pay, notice) keeps its own rules after it.
+            if (hasHistory && IsAskedAgain(currentQuestion))
+            {
+                formatReminder = includeMoreToSay ? AskedAgainFormat : AskedAgainFactFormat + " " + formatReminder;
+                includeMoreToSay = false;
+            }
             string depthInstruction = includeMoreToSay
                 ? "Then add a blank line, the words MORE TO SAY on their own line, and 2 or 3 backup sentences the candidate can read out word for word if pushed, each a full spoken sentence and never a topic label, each beginning with the bullet character and a space. That section is the only place bullets belong.\n"
                 : "Do not add a MORE TO SAY section for this conversational or short-answer turn.\n";

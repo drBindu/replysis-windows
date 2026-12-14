@@ -980,6 +980,24 @@ internal static class InterviewTurnTests
             "'your next tool' is read as 'your next role', and a real tools question is left alone");
         Check(T(PromptBuilder.NormalizeInterviewerQuestion("Nothing. And what are your star expectations?")) == PromptBuilder.QuestionType.Salary,
             "'star expectations' gets the salary answer");
+        // Owner, 2026-12-14: "I don't want repeat answers all time for same question."
+        Check(PromptBuilder.SameQuestion("Can you tell me a little bit about yourself?", "Tell me about yourself.") &&
+              PromptBuilder.SameQuestion("What is your work authorization in the United States?", "What is your current visa status?"),
+            "the same question asked in other words is known as asked again");
+        Check(!PromptBuilder.SameQuestion("What is Kafka?", "How did you use Kafka at your bank?") &&
+              !PromptBuilder.SameQuestion("What is your work authorization?", "And when does it expire?") &&
+              !PromptBuilder.SameQuestion("What do you currently do?", "Can you tell me about yourself?") &&
+              !PromptBuilder.SameQuestion("Do you need sponsorship?", "What is your visa status?"),
+            "a follow-up on the same subject is not the same question");
+        {
+            PromptBuilder.ClearHistory();
+            PromptBuilder.AddToHistory("Can you tell me a little bit about yourself?", "I build payment services in Java.");
+            string again = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "Tell me about yourself.", true));
+            string fresh = string.Join("\n", PromptBuilder.BuildMessages("Backend engineer, 5 years. Java.", "What is Kafka?", true));
+            PromptBuilder.ClearHistory();
+            Check(again.Contains("ASKED AGAIN") && !again.Contains("MORE TO SAY on their own line") && !fresh.Contains("ASKED AGAIN"),
+                "a question asked again is told to be said in new words, without backup points; a new question is not");
+        }
         Check(PromptBuilder.NormalizeInterviewerQuestion("Thank you. What is Kafka?") == "What is Kafka?" &&
               PromptBuilder.NormalizeInterviewerQuestion("Thank you for that. What is Kafka?") == "What is Kafka?",
             "a thanks in front of a question is still dropped");

@@ -1,3 +1,17 @@
+## The same question asked again gets a short answer in new words (2026-12-14, Windows + phone)
+
+Owner: "I don't want repeat answers all time for same question." Live model, the same question a second time with the
+first answer above: "Tell me about yourself" came back with the same first sentence and the same points in the same
+order; the history rule ("never repeat it") and a note beside it did not stop it, because the model follows the FORMAT
+line. Now PromptBuilder.SameQuestion compares topic words (framing words dropped; "work authorization", "visa status"
+and "work status" are one topic, "about yourself" and "introduce yourself" another), and a question already answered in
+the last four turns gets its own FORMAT line: AskedAgainFormat (1 or 2 sentences, a natural lead-in such as "Sure, in
+short," then the same facts in new words, never a sentence or five-word run from before, no MORE TO SAY) for long answer
+types, or AskedAgainFactFormat ("Like I mentioned," then the same fact) in front of the usual rules for short fact
+answers. Live model, 10 of 10: "Like I mentioned, I'm on an H1B." and "Sure, in short, ..." in new words, 32 to 55 words
+instead of the same 68. Phone prompt.ts the same; parity 97 turns identical (a repeat session added).
+Mac: port SameQuestion, IsAskedAgain and the two format lines into the prompt builder.
+
 ## Speech back on nova-3, and two people on one mic told apart by voice (2026-12-14, Windows)
 
 Owner's choice after the lost interview, where the recruiter's call was on a phone on speaker beside the laptop, so both
