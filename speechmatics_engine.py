@@ -3219,6 +3219,7 @@ _DG_TOKEN = os.environ.get("DG_TOKEN", "").strip()
 # came out as "guitar and guitar" and "git card", "Spring Boot" as "Springwood". See _deepgram_keyterms.
 DEEPGRAM_MAX_KEYTERMS = 150
 DEEPGRAM_KEYTERM_BYTES = 900
+DEEPGRAM_FLUX_KEYTERM_BYTES = 640   # Flux refuses the nova-3 size: measured live 2026-12-13, 720 bytes accepted, 900 refused (HTTP 400)
 
 # The same families as the Speechmatics additional_vocab list, as plain words:
 # keyterms carry no sounds_like. Builtins go first because vocab.txt holds
@@ -3285,14 +3286,14 @@ def _deepgram_only() -> bool:
     return os.environ.get("REPLYSIS_DEEPGRAM_ONLY", "").strip().lower() in ("1", "true", "yes")
 
 
-def _deepgram_keyterms():
+def _deepgram_keyterms(byte_limit=None):
     # Reserve space for this candidate. Previously the generic dictionary used
     # most of the 100 slots before their company/projects were considered.
     # 40 of the candidate's own words, then the whole shared list (about 560 bytes), then the rest of theirs. With 50
     # first and a 480 byte budget a real resume used it all and Git, GitHub, Java, Spring Boot and Kafka were never sent
     # (measured: on quiet audio "Kafka" came back as "capital"; with this order it came back right).
     custom = [v["content"] for v in _load_extra_vocab()]
-    terms, seen, byte_budget = [], set(), DEEPGRAM_KEYTERM_BYTES
+    terms, seen, byte_budget = [], set(), DEEPGRAM_KEYTERM_BYTES if byte_limit is None else byte_limit
     for term in custom[:40] + _DEEPGRAM_BUILTIN_TERMS + custom[40:]:
         term = term.strip()
         key = term.lower()
@@ -3322,7 +3323,7 @@ def _deepgram_url(slow_line: bool = False) -> str:
             # nova-3. If the speaker carries on, Flux says TurnResumed and the words keep coming, so nothing is cut off.
             ("eager_eot_threshold", "0.5"),
         ]
-        query += [("keyterm", term) for term in _deepgram_keyterms()]
+        query += [("keyterm", term) for term in _deepgram_keyterms(DEEPGRAM_FLUX_KEYTERM_BYTES)]
         return DEEPGRAM_FLUX_URL + "?" + urllib.parse.urlencode(query)
     query = [
         ("model", "nova-3"),

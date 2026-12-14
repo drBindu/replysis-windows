@@ -9,11 +9,11 @@ source = Path(__file__).resolve().parents[2] / "speechmatics_engine.py"
 tree = ast.parse(source.read_text(encoding="utf-8"))
 names = {"_deepgram_keyterms", "_deepgram_url", "_deepgram_flux"}
 scope = {"os": __import__("os"), "urllib": urllib, "args": SimpleNamespace(utterance_silence=1.0), "SAMPLE_RATE": 16000,
-         "DEEPGRAM_URL": "wss://api.deepgram.com/v1/listen", "DEEPGRAM_MAX_KEYTERMS": 150, "DEEPGRAM_KEYTERM_BYTES": 900,
+         "DEEPGRAM_URL": "wss://api.deepgram.com/v1/listen", "DEEPGRAM_MAX_KEYTERMS": 150, "DEEPGRAM_KEYTERM_BYTES": 900, "DEEPGRAM_FLUX_KEYTERM_BYTES": 640,
                   "_load_extra_vocab": lambda: [],
          # _deepgram_flux reads this module flag (added with the Flux fallback); without it the test died with a NameError.
          "_flux_given_up": False}
-constants = {"DEEPGRAM_URL", "DEEPGRAM_MAX_KEYTERMS", "DEEPGRAM_KEYTERM_BYTES", "_DEEPGRAM_BUILTIN_TERMS", "SAMPLE_RATE"}
+constants = {"DEEPGRAM_URL", "DEEPGRAM_MAX_KEYTERMS", "DEEPGRAM_KEYTERM_BYTES", "DEEPGRAM_FLUX_KEYTERM_BYTES", "_DEEPGRAM_BUILTIN_TERMS", "SAMPLE_RATE"}
 for node in tree.body:
     if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in constants for t in node.targets):
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), "exec"), scope)
@@ -58,7 +58,12 @@ class StreamingOptions(unittest.TestCase):
         terms = scope["_deepgram_keyterms"]()
         for word in ["Git", "GitHub", "Spring Boot", "Kafka", "Java", "DataStage"]:
             self.assertIn(word, terms)
-        # Measured live: 1200 bytes accepted, 1300 refused with HTTP 400.
+        # Flux refused the 900 byte list with HTTP 400 and the owner's app could not connect at all (2026-12-13).
+        flux = scope["_deepgram_keyterms"](scope["DEEPGRAM_FLUX_KEYTERM_BYTES"])
+        self.assertLessEqual(sum(len(t.encode("utf-8")) + 1 for t in flux), 640)
+        for word in ["Git", "GitHub", "Spring Boot", "Kafka", "Java"]:
+            self.assertIn(word, flux)
+        # Measured live on nova-3: 1200 bytes accepted, 1300 refused with HTTP 400.
         self.assertLessEqual(sum(len(t.encode("utf-8")) + 1 for t in terms), 900)
 
 
