@@ -974,6 +974,12 @@ internal static class InterviewTurnTests
         Check(PromptBuilder.NormalizeInterviewerQuestion("Thank you for your time today.") == "Thank you for your time today." &&
               PromptBuilder.TryGetClosingResponse(PromptBuilder.NormalizeInterviewerQuestion("Thank you for your time."), out _),
             "'Thank you for your time.' survives the cleanup and gets the goodbye");
+        // Owner's real interview, 2026-12-14, phone call audio: "next role" heard as "next tool", "salary" as "star".
+        Check(PromptBuilder.NormalizeInterviewerQuestion("And what are you looking for in your next tool?").Contains("your next role") &&
+              PromptBuilder.NormalizeInterviewerQuestion("What tools do you use for tracing?").Contains("tools"),
+            "'your next tool' is read as 'your next role', and a real tools question is left alone");
+        Check(T(PromptBuilder.NormalizeInterviewerQuestion("Nothing. And what are your star expectations?")) == PromptBuilder.QuestionType.Salary,
+            "'star expectations' gets the salary answer");
         Check(PromptBuilder.NormalizeInterviewerQuestion("Thank you. What is Kafka?") == "What is Kafka?" &&
               PromptBuilder.NormalizeInterviewerQuestion("Thank you for that. What is Kafka?") == "What is Kafka?",
             "a thanks in front of a question is still dropped");

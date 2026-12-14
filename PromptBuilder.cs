@@ -744,6 +744,11 @@ namespace InterviewCopilot
             return true;
         }
 
+        // Owner's interview 2026-12-14, an AI Agent Engineer role: the pay answer said "market rates for a senior Java developer",
+        // the title on the resume, not the job being interviewed for.
+        private const string SalaryForTheNewRole =
+            "Speak of the pay for the role being interviewed for, never the candidate's current job title.";
+
         public static string NormalizeInterviewerQuestion(string question) =>
             DropSpokenLeadIn(NormalizeInterviewerQuestionCore(question));
 
@@ -813,6 +818,13 @@ namespace InterviewCopilot
             normalized = Regex.Replace(normalized,
                 @"\bdependency\s*[?.!]\s+(?:the\s+)?injection\b",
                 "dependency injection", RegexOptions.IgnoreCase);
+            // Owner's real interview, 2026-12-14, phone call audio: "what are you looking for in your next role" arrived as "next
+            // tool" and was answered about a tool even with the prompt rule, and "salary expectations" as "star expectations",
+            // which missed the salary format. Fixed here, before the type is chosen.
+            normalized = Regex.Replace(normalized,
+                @"\b(in (?:your|the|a|my|ur) next) (?:tool|roll|rule|goal|road|row|rol)\b", "$1 role", RegexOptions.IgnoreCase);
+            normalized = Regex.Replace(normalized,
+                @"\b(?:star|stellar|celery|sallary|salry|sally|selery)\s+(expectations?|requirements?|range)\b", "salary $1", RegexOptions.IgnoreCase);
             normalized = Regex.Replace(normalized,
                 @"\b(what|why|how|when|where|who|which|is|are|was|were|do|does|did|define|describe|explain)\s*[?.!]\s+(?=[a-z])",
                 "$1 ", RegexOptions.IgnoreCase);
@@ -2516,7 +2528,11 @@ namespace InterviewCopilot
                 sb.AppendLine("for. Name no other company as somewhere they worked, ever, in any");
                 sb.AppendLine("answer or example. Asked what came before a role you cannot place,");
                 sb.AppendLine("say which of the roles above you mean, or ask which one they mean.");
-                sb.AppendLine("Asked about a company that is not listed, say you did not work there.");
+                // Owner's interview 2026-12-14: "What do you currently do at <bank>?" with the bank's name misheard got "I didn't
+                // work at Venison Bank."
+                sb.AppendLine("Asked whether you worked at a company that is not listed, say you did not.");
+                sb.AppendLine("Asked what you do or did at a name that is not listed, the name was misheard:");
+                sb.AppendLine("answer about your current job and do not mention the name.");
                 sb.AppendLine();
                 sb.AppendLine("For a technical example, omit the employer unless that employer and");
                 sb.AppendLine("the example are both explicitly present in the candidate facts.");
@@ -3266,10 +3282,10 @@ namespace InterviewCopilot
                     // range" to today's, which undersells someone who is moving for more.
                     if (Regex.IsMatch(q, @"\b(?:current|present|existing|last|previous)\b"))
                         return "2 short sentences. First the current pay: " + currentPay + ". Then the expected pay: a figure or range only if the facts or live " +
-                               "hints give it as the expected pay, otherwise a fair raise in line with the role and the market. Never write a placeholder in brackets. Never invent a salary number, and " +
+                               "hints give it as the expected pay, otherwise a fair raise in line with the role and the market. " + SalaryForTheNewRole + " Never write a placeholder in brackets. Never invent a salary number, and " +
                                "never say the expected pay is the same as or similar to the current pay.";
                     return "2-3 sentences. State a range only when it appears in the resume or live hints. " +
-                           "Otherwise express flexibility and ask to consider the role scope and total package. Never invent a salary number.";
+                           "Otherwise express flexibility and ask to consider the role scope and total package. " + SalaryForTheNewRole + " Never invent a salary number.";
 
                 case QuestionType.Intro:
                     // "One brief line connecting the earlier background" invented an earlier job for a resume with one

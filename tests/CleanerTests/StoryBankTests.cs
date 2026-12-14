@@ -230,6 +230,10 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                     case "OffersInHand": PromptBuilder.OffersInHand = value; break;
                 }
             }
+            // REPLYSIS_DUMP_STYLE_JOB="company|job description": as if typed on the setup panel (owner's interview, 2026-12-14).
+            var contextBefore = (PromptBuilder.LiveHints, PromptBuilder.CompanyName, PromptBuilder.JobDesc);
+            string job = Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_JOB") ?? "";
+            if (job.Contains('|')) PromptBuilder.SetContext(contextBefore.LiveHints, job[..job.IndexOf('|')], job[(job.IndexOf('|') + 1)..]);
             // REPLYSIS_DUMP_STYLE_HISTORY="question=>answer||question=>answer": earlier turns, for follow-up questions.
             PromptBuilder.ClearHistory();
             foreach (string turn in (Environment.GetEnvironmentVariable("REPLYSIS_DUMP_STYLE_HISTORY") ?? "").Split("||", StringSplitOptions.RemoveEmptyEntries))
@@ -248,9 +252,10 @@ Java, Spring Boot, Kafka, PostgreSQL, AWS";
                                          "How would you design a URL shortener?", "What is Kafka used for?" })
                 File.WriteAllText(Path.Combine(styleDump, $"style{++n}.json"),
                     JsonSerializer.Serialize(new { question = q, type = PromptBuilder.DetectType(PromptBuilder.NormalizeInterviewerQuestion(q)).ToString(),
-                                                   messages = PromptBuilder.BuildMessages(resume, q, true) }));
+                                                   messages = PromptBuilder.BuildMessages(resume, PromptBuilder.NormalizeInterviewerQuestion(q), true) }));
             PromptBuilder.NoticePeriod = noticeBefore;
             PromptBuilder.DetailedAnswers = detailedBefore;
+            PromptBuilder.SetContext(contextBefore.LiveHints, contextBefore.CompanyName, contextBefore.JobDesc);
             (PromptBuilder.WorkType, PromptBuilder.WorkAuth, PromptBuilder.Availability, PromptBuilder.WorkLocation,
              PromptBuilder.PayExpectation, PromptBuilder.OffersInHand) = prefsBefore;
         }

@@ -7039,7 +7039,8 @@ namespace InterviewCopilot
                 // and rewriting it to one silently edits code the candidate is
                 // about to paste — a pointer declaration, a decrement, a comment.
                 string tail = ScreenAnalyzer.TransformProseOnly(ans[moreAt..], prose =>
-                    Regex.Replace(prose, @"(?m)^[ \t]*[-*–—]\s+", "• "));
+                    // A model line that already starts "• " or "- • " came out "• •" (owner's session, 2026-12-14).
+                    Regex.Replace(prose, @"(?m)^[ \t]*(?:[-*–—•][ \t]+)+", "• "));
                 ans = head + tail;
             }
             ans = Regex.Replace(ans, @"\n{3,}", "\n\n");

@@ -1,3 +1,19 @@
+## Answers: fixes from the owner's real interview (2026-12-14, Windows + phone)
+
+The owner's recruiter call (phone call audio through TextNow) went wrong in four places. All checked on the live model.
+1. NormalizeInterviewerQuestion: "in your next tool/roll/rule/goal" becomes "in your next role"; "star/celery/stellar
+   expectations" becomes "salary expectations" (so the salary format is used). The prompt line alone did not fix
+   "next tool" once an earlier answer talked about agent tools.
+2. Facts block: "Asked about a company that is not listed, say you did not work there" answered "What do you currently do
+   at Venison Bank?" (the bank's name misheard) with "I didn't work at Venison Bank." Now: asked whether you worked at an
+   unlisted company, say you did not; asked what you do or did at an unlisted name, the name was misheard, answer about
+   the current job and do not mention the name.
+3. Salary formats add: "Speak of the pay for the role being interviewed for, never the candidate's current job title."
+   (it said "a senior Java developer" in an AI Agent Engineer interview).
+4. MORE TO SAY bullets: a line already starting "• " or "- • " showed "• •". The bullet regex now takes any run of
+   leading markers to one "• ".
+Mac: port 1 to 3 into the prompt builder, and 4 wherever the MORE TO SAY lines get their bullets.
+
 ## Answers: a misheard plain word is read as the interview word (2026-12-14, Windows + phone)
 
 Owner's session: "What are you looking for in your next role?" arrived as "next tool" and the answer was about a tool;
