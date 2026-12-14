@@ -164,15 +164,6 @@ internal static class ListeningProblemTests
             string call = at < 0 || close < 0 ? "" : main[at..close];
             Check(call.Contains("report: false"), $"the {title} banner is not reported as an app error");
         }
-        // Speech runs on nova-3 (2026-12-13): Flux misheard a normal speaking voice ("auto Java" for "What is Java?") on a
-        // recorded real-voice comparison where nova-3 was right. The engine uses Flux only when the app sets this variable.
-        Check(!main.Contains("EnvironmentVariables[\"REPLYSIS_DEEPGRAM_MODEL\"]"),
-            "the app does not switch speech to Flux (nova-3 heard a normal voice right, Flux did not)");
-        // speech_lag.txt comes from Flux only: on nova-3 the screen upload must not wait on it, or it waits for ever.
-        int vn = main.IndexOf("private bool VoiceNeedsTheLine()", StringComparison.Ordinal);
-        Check(vn >= 0 && main.IndexOf("if (!SpeechOnFlux) return false;", vn, StringComparison.Ordinal) is int g && g > vn && g < vn + 200
-              && main.Contains("private static readonly bool SpeechOnFlux = false;"),
-            "on nova-3 the screen upload is not held by a speech timing file only Flux writes");
 
         return failed;
     }

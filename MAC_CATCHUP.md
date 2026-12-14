@@ -1,3 +1,10 @@
+## Speech: Windows back on Flux (2026-12-13, Windows)
+
+The owner compared nova-3 and Flux with his own voice (lid open) and chose Flux, so Windows sets
+REPLYSIS_DEEPGRAM_MODEL=flux again (revert of 7e9820f). The earlier "Flux mishears me" was his laptop lid closed over
+the built-in mic and a loud GPU fan. Flux needs the shorter keyterm list (b48bcb5, 640 bytes; 900 refused with HTTP 400).
+Mac: no change asked; Mac stays on nova-3 unless the owner says otherwise.
+
 ## Listening: a pause no longer restarts the speech engine on a noisy mic; Settings shows the chosen mic (2026-12-13, Windows)
 
 Owner: "if I speak, pause and speak, it is not taking". On his Intel mic array (+15 dB in Windows) the room reads about
