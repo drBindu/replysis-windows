@@ -1,3 +1,16 @@
+## Taps near the mic no longer restart speech, and never as a question starts (2026-12-14, Windows)
+
+1.0.58 test: after an answer, 15 s passed with no words while the laptop mic heard taps (loud single 100 ms pieces,
+room level about 600). SustainedAudioEvidence counted them as speech, the "hearing but not transcribing" rule decided
+speech had stopped, and restarted the engine 75 ms after the next question started: "What is polymorphism?" arrived as
+"morphism?" and was never answered. The same restart cut the same question in the 1.0.57 test. Two changes:
+SustainedAudioEvidence counts a loud piece only when the previous mic signal line came within 200 ms (a voice runs on,
+a tap does not); the exact 1.0.58 tap sequence no longer triggers, a voice with gaps between words still does. And
+SpeechHealth.HoldRestartForNewSound: when the computer's sound started within the last 2 s, the restart waits one more
+check (5 s), at most once per 20 s, so a working engine shows the question's words first and a dead one is still
+restarted. NativeAudioFeed.LastSoundUtc gives the time the computer's sound was last above 1000 (16 bit).
+Mac: if the Mac app has a deafness restart, apply both rules there.
+
 ## The same question asked again gets a short answer in new words (2026-12-14, Windows + phone)
 
 Owner: "I don't want repeat answers all time for same question." Live model, the same question a second time with the

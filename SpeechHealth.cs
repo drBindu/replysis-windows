@@ -14,12 +14,23 @@ namespace InterviewCopilot
     // restart a healthy recognizer. Reset per engine process.
     internal sealed class SustainedAudioEvidence
     {
+        // A loud piece counts only when the one before it came within this gap: a voice runs on for several 100 ms
+        // pieces in a row, a tap or a click on the desk is one piece, sometimes two. Taps near the laptop microphone
+        // (loud peaks, room level around 600) were counted as speech, the app decided speech had stopped working,
+        // and restarted it at the very moment the next question began, losing its first words (1.0.58 test,
+        // 2026-12-14: "What is polymorphism?" arrived as "morphism?").
+        internal static readonly TimeSpan RunGap = TimeSpan.FromMilliseconds(200);
+
         private readonly System.Collections.Generic.Queue<DateTime> samples = new();
+        private DateTime previous = DateTime.MinValue;
+
         internal bool Observe(DateTime now, int amplitude)
         {
             while (samples.Count > 0 && now - samples.Peek() > TimeSpan.FromSeconds(3))
                 samples.Dequeue();
-            if (SpeechHealth.IsConfidentSpeechAmplitude(amplitude)) samples.Enqueue(now);
+            bool inRun = previous != DateTime.MinValue && now >= previous && now - previous <= RunGap;
+            previous = now;
+            if (inRun && SpeechHealth.IsConfidentSpeechAmplitude(amplitude)) samples.Enqueue(now);
             return samples.Count >= 10 && now - samples.Peek() >= TimeSpan.FromSeconds(1);
         }
     }
@@ -118,6 +129,18 @@ namespace InterviewCopilot
         /// spinner.
         /// </summary>
         internal static readonly TimeSpan ConnectPatience = TimeSpan.FromSeconds(25);
+
+        // Restarting speech kills whatever is being said at that moment. When the computer's sound has just started,
+        // that is most likely the interviewer's next question, and a working engine shows its words within a second.
+        // So the restart waits one more check (5 s) instead, once at most per 20 s, so an engine that really has
+        // stopped is still restarted a few seconds later.
+        internal static readonly TimeSpan NewSoundGrace = TimeSpan.FromSeconds(2);
+        internal static readonly TimeSpan HoldAtMostOncePer = TimeSpan.FromSeconds(20);
+
+        internal static bool HoldRestartForNewSound(DateTime now, DateTime lastComputerSoundUtc, DateTime lastHoldUtc) =>
+            lastComputerSoundUtc != DateTime.MinValue && now >= lastComputerSoundUtc
+            && now - lastComputerSoundUtc < NewSoundGrace
+            && (lastHoldUtc == DateTime.MinValue || now - lastHoldUtc >= HoldAtMostOncePer);
 
         /// <summary>
         /// Whether "CONNECTING" has stopped meaning anything.

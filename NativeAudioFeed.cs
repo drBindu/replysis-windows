@@ -46,6 +46,16 @@ namespace InterviewCopilot
         private bool _isFloat;
         private DateTime _lastDataUtc = DateTime.UtcNow;
         private DateTime _lastRestartUtc = DateTime.MinValue;
+        private long _lastSoundTicks;
+
+        // Quieter than any voice, louder than a silent stream's dither (16 bit units).
+        private const int SoundLevel = 1000;
+
+        /// <summary>When this feed last carried sound (UTC); MinValue until it has. Read from the UI thread.</summary>
+        internal DateTime LastSoundUtc
+        {
+            get { long t = Interlocked.Read(ref _lastSoundTicks); return t == 0 ? DateTime.MinValue : new DateTime(t, DateTimeKind.Utc); }
+        }
 
         // Resampler state, carried across buffers so no sample is lost or doubled at a buffer edge.
         private readonly List<float> _src = new();
@@ -523,6 +533,7 @@ namespace InterviewCopilot
             int needed = (int)(_src.Count / step) * 2 + 4;
             if (_out.Length < needed) _out = new byte[needed * 2];
             int n = 0;
+            int peak = 0;
             while (_pos + step <= _src.Count)
             {
                 int a = (int)_pos;
@@ -532,10 +543,12 @@ namespace InterviewCopilot
                 float s = acc / (b - a);
                 int v = (int)Math.Round(s * 32767f);
                 if (v > 32767) v = 32767; else if (v < -32768) v = -32768;
+                if (v > peak) peak = v; else if (-v > peak) peak = -v;
                 _out[n++] = (byte)(v & 0xFF);
                 _out[n++] = (byte)((v >> 8) & 0xFF);
                 _pos += step;
             }
+            if (peak >= SoundLevel) Interlocked.Exchange(ref _lastSoundTicks, DateTime.UtcNow.Ticks);
             int used = Math.Min((int)_pos, _src.Count);
             if (used > 0)
             {

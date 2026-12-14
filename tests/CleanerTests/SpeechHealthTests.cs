@@ -47,6 +47,46 @@ internal static class SpeechHealthTests
         Case("sustained loud audio establishes recovery evidence", sustainedTriggered, true, "repeated audio is present");
         Case("old evidence expires after silence", sustained.Observe(T0.AddSeconds(10), 100), false, "no stale restart evidence");
 
+        // The 1.0.58 test (2026-12-14): taps near the laptop microphone, as the engine reported them (seconds after
+        // 12:15:25, amplitude). Loud, but one or two 100 ms pieces at a time. Counted as speech, they restarted the
+        // engine just as "What is polymorphism?" began, and only "morphism?" came through.
+        var tapRun = new SustainedAudioEvidence();
+        bool tapRunTriggered = false;
+        (double s, int a)[] taps1058 =
+        {
+            (0.142, 7464), (1.242, 7630), (1.342, 1786), (1.642, 5711), (1.742, 6364), (2.442, 4271), (2.542, 2456),
+            (2.642, 4503), (2.742, 8231), (2.842, 1813), (3.342, 4053), (3.442, 2784), (4.342, 10558), (4.444, 12958),
+            (4.544, 5684), (4.644, 2212), (4.744, 1636), (4.844, 1577),
+        };
+        foreach (var (sec, amp) in taps1058) tapRunTriggered |= tapRun.Observe(T0.AddSeconds(sec), amp);
+        Case("taps near the microphone (1.0.58 test) are not speech", tapRunTriggered, false, "lone loud pieces, not a voice");
+
+        // A voice: loud pieces back to back with the odd quieter one between words.
+        var voice = new SustainedAudioEvidence();
+        bool voiceTriggered = false;
+        for (int i = 0; i < 30; i++)
+            voiceTriggered |= voice.Observe(T0.AddMilliseconds(i * 100), i % 5 == 4 ? 1700 : 4500);
+        Case("a voice with gaps between words is speech", voiceTriggered, true, "runs of loud pieces");
+
+        // Lines read in a burst arrive with the same timestamp; still a run.
+        var burst = new SustainedAudioEvidence();
+        bool burstTriggered = false;
+        for (int i = 0; i < 20; i++)
+            burstTriggered |= burst.Observe(T0.AddMilliseconds((i / 4) * 400), 5000);
+        Case("a voice read in bursts is still speech", burstTriggered, true, "same-time lines are back to back");
+
+        // ── A restart waits when the computer's sound has just started ─────────
+        Case("holds: computer sound 0.1 s ago, no hold yet",
+            SpeechHealth.HoldRestartForNewSound(T0.AddMilliseconds(100), T0, Never), true, "the next question has begun");
+        Case("no hold: computer sound 3 s ago",
+            SpeechHealth.HoldRestartForNewSound(T0.AddSeconds(3), T0, Never), false, "words would be back by now");
+        Case("no hold: never any computer sound",
+            SpeechHealth.HoldRestartForNewSound(T0, Never, Never), false, "nothing to protect");
+        Case("no second hold within 20 s",
+            SpeechHealth.HoldRestartForNewSound(T0.AddSeconds(10), T0.AddSeconds(9.5), T0.AddSeconds(5)), false, "a dead engine is still restarted");
+        Case("holds again after 20 s",
+            SpeechHealth.HoldRestartForNewSound(T0.AddSeconds(30), T0.AddSeconds(29.5), T0.AddSeconds(5)), true, "a fresh question");
+
         // ── A quick reconnect is not announced ───────────────────────────────
         Case("a drop 0.2 s ago is only a blip", SpeechHealth.IsJustABlip(T0.AddMilliseconds(200), T0), true, "replaced already");
         Case("a drop 1.4 s ago is still a blip", SpeechHealth.IsJustABlip(T0.AddMilliseconds(1400), T0), true, "inside the allowance");

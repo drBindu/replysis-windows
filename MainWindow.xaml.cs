@@ -233,6 +233,7 @@ namespace InterviewCopilot
         private int _authRecoveryAttempts;
         private DateTime _lastTokenRecoveryUtc = DateTime.MinValue;
         private DateTime _lastDeafnessRestartUtc = DateTime.MinValue;
+        private DateTime _lastDeafnessHoldUtc = DateTime.MinValue;
         // The question answered before the current one, so a transcript that still
         // carries it can have it removed. See AutoTurnRules.StripAnsweredPrefix.
         private string _previousAutoSubmittedQuestion = "";
@@ -3015,6 +3016,17 @@ namespace InterviewCopilot
                     _listeningSinceUtc, _lastDeafnessWarningUtc,
                     out int silentSeconds))
                 return;
+
+            // The computer's sound just started: most likely the next question, and a restart now would cut its
+            // first words. A working engine shows them within a second; check again at the next tick instead.
+            DateTime computerSoundUtc = _nativeSys?.LastSoundUtc ?? DateTime.MinValue;
+            if (SpeechHealth.HoldRestartForNewSound(now, computerSoundUtc, _lastDeafnessHoldUtc))
+            {
+                _lastDeafnessHoldUtc = now;
+                DebugWindow.Log("ENGINE",
+                    $"No words for {silentSeconds}s, but the computer's sound just started; checking again before restarting speech.");
+                return;
+            }
 
             _lastDeafnessWarningUtc = now;
 
