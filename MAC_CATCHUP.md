@@ -1,3 +1,12 @@
+## Speech: more tech words; Flux gets all 100 slots (2026-12-13, Windows)
+
+_DEEPGRAM_BUILTIN_TERMS in speechmatics_engine.py: plain English words (latency, schema, relocation, hybrid, notice
+period...) removed, often misheard tech names added (Ansible, Airflow, Databricks, Snowflake, PySpark, LangChain, RAG,
+PyTorch, Helm, Jira, MySQL, RabbitMQ...). Flux limits the NUMBER of terms: 100 accepted, 101 refused (HTTP 400),
+length does not matter, so Flux now sends 100 (DEEPGRAM_FLUX_MAX_KEYTERMS) instead of 84. nova-3 unchanged (150 terms,
+900 bytes). Live on Flux, quiet voice: "Ansible" came back as "OnSQL" with the old list and right with the new one.
+Mac: same engine file; take the list.
+
 ## Speech: Windows back on Flux (2026-12-13, Windows)
 
 The owner compared nova-3 and Flux with his own voice (lid open) and chose Flux, so Windows sets
