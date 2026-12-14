@@ -1,3 +1,12 @@
+## Answers: a misheard plain word is read as the interview word (2026-12-14, Windows + phone)
+
+Owner's session: "What are you looking for in your next role?" arrived as "next tool" and the answer was about a tool;
+"salary expectations" arrived as "star expectations". PromptBuilder's speech recognition rule now adds three lines:
+a word that makes no sense in an interview question is the interview word it sounds like ("next tool"/"next roll" is
+next role, "star expectations" is salary expectations, "current goal" is current role). Live model: before, a tool
+answer; after, a next role answer; "What tools do you use" and "Which tool for CI/CD" still answered as tools.
+Mac: add the same three lines after the "go lang is Go" line in the system prompt.
+
 ## Speech: more tech words; Flux gets all 100 slots (2026-12-13, Windows)
 
 _DEEPGRAM_BUILTIN_TERMS in speechmatics_engine.py: plain English words (latency, schema, relocation, hybrid, notice

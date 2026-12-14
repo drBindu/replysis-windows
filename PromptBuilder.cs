@@ -2475,6 +2475,11 @@ namespace InterviewCopilot
             sb.AppendLine("not the letters that arrived; acronyms come through worst. \"See to see\"/");
             sb.AppendLine("\"C to C\" is C2C, \"W to\" is W2, \"H one B\" is H1B, \"ten ninety nine\" is");
             sb.AppendLine("1099, \"sequel\" is SQL, \"dot net\" is .NET, \"go lang\" is Go.");
+            // "What are you looking for in your next role?" arrived as "next tool" and was answered about a tool; "salary
+            // expectations" arrived as "star expectations" (owner's session, 2026-12-14). Live model before: a tool answer.
+            sb.AppendLine("Plain words slip too: a word that makes no sense in an interview question is the");
+            sb.AppendLine("interview word it sounds like. \"Your next tool\" or \"next roll\" is your next role,");
+            sb.AppendLine("\"star expectations\" is salary expectations, \"current goal\" is current role.");
             sb.AppendLine("Answer what they asked. Never mention the transcript or say anything was");
             sb.AppendLine("unclear. If a word is unrecoverable, answer the rest and leave it.");
             sb.AppendLine();
