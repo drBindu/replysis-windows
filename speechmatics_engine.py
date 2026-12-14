@@ -1254,6 +1254,24 @@ MIC_WORDS_QUIET_SECS    = 8.0    # no mic search while words arrived this recent
 _mic_last_search_at     = 0.0    # when the last microphone search ran
 MIC_RESEARCH_BACKOFF_SECS = 30.0 # after the first three, search again this often
 MIC_DEAD_LEVEL          = 8      # a working mic in a quiet room reads 25 to 150
+# "Someone is talking" was a fixed level of 400. A laptop mic array with Windows' +15 dB boost reads about 1200 in a
+# quiet room (owner, 2026-12-13), so the app saw talking all the time, and every pause of 15 s looked like "speech but
+# no words": the app restarted the speech engine and lost what was said during the restart ("I speak, pause, speak, and
+# it does not take"). Talking is now measured against this mic's own room level: the quiet end of the last few seconds.
+MIC_VOICE_MIN           = 400    # never below the old level, so quiet rooms behave exactly as before
+MIC_VOICE_OVER_ROOM     = 2.5    # a voice is this many times the room level
+MIC_ROOM_WINDOW         = 80     # chunks of history (about 8 s at 100 ms)
+_mic_level_history      = deque(maxlen=MIC_ROOM_WINDOW)
+
+
+def _mic_voice_level(history) -> int:
+    """The level above which a mic chunk counts as someone talking: MIC_VOICE_MIN, or MIC_VOICE_OVER_ROOM times this
+    mic's room level (the 20th percentile of recent chunks: the gaps between words, not the words), whichever is higher."""
+    if len(history) < 10:
+        return MIC_VOICE_MIN
+    ordered = sorted(history)
+    room = ordered[len(ordered) // 5]
+    return max(MIC_VOICE_MIN, int(room * MIC_VOICE_OVER_ROOM))
 # A mixed capture iteration is closer to 0.3-0.5s on Windows because the
 # loopback read is bounded too. The old 40/100-read limits therefore became
 # roughly 20/50 seconds in practice. A digitally dead virtual microphone sits
@@ -2841,7 +2859,9 @@ class MixedStream:
                             mic_data = SILENCE
                             mic_amp = 0
                             _mic_ever_heard = False
-                    if mic_amp > 400:
+                    _mic_level_history.append(mic_amp)
+                    voice_level = _mic_voice_level(_mic_level_history)
+                    if mic_amp > voice_level:
                         print(f">>> MIC SIGNAL DETECTED: amp={mic_amp}", flush=True)
                         _mic_ever_heard = True
                         _mic_quiet_reads = 0
@@ -2924,12 +2944,12 @@ class MixedStream:
                                   "or blocked by Windows privacy settings.",
                                   flush=True)
 
-                    if mic_amp <= 400 and MixedStream._call_count % 3 == 0:
+                    if mic_amp <= voice_level and MixedStream._call_count % 3 == 0:
                         # Below the 400 threshold — still show it so we can tell
                         # "quiet/no signal at all" (amp near 0) apart from
                         # "signal present but too quiet to count" (amp in the
                         # tens/hundreds).
-                        print(f">>> mic ambient amp={mic_amp} (below 400 threshold)", flush=True)
+                        print(f">>> mic ambient amp={mic_amp} (below {voice_level} threshold)", flush=True)
                 else:
                     mic_data = SILENCE
             except Exception as me:

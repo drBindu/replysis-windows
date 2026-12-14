@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Text.Json;
 using System.Windows;
@@ -67,11 +68,19 @@ namespace InterviewCopilot
             Loaded += SettingsWindow_Loaded;
             LoadDevices();
 
-            if (currentDeviceId > -1)
+            var cfg = LoadConfig();
+
+            // The saved mic is found by its name first. Device numbers change between runs (a device plugged in, a
+            // loopback listed), so the number alone showed "CABLE Output" while the app was listening to the Intel
+            // mic the owner had chosen, and pressing Save would have moved it to the cable (2026-12-13).
+            int byName = MicListPosition(AudioDeviceCombo.Items.Cast<object>().Select(o => o?.ToString() ?? "").ToList(),
+                                         cfg.AudioDeviceName ?? "");
+            if (byName > -1)
+                AudioDeviceCombo.SelectedIndex = byName;
+            else if (currentDeviceId > -1)
                 for (int i = 0; i < deviceIndices.Count; i++)
                     if (deviceIndices[i] == currentDeviceId) { AudioDeviceCombo.SelectedIndex = i; break; }
 
-            var cfg = LoadConfig();
             BackendUrlBox.Text      = cfg.BackendUrl        ?? "";
             CoopilotEmailBox.Text   = cfg.CoopilotEmail     ?? "";
             TempSlider.Value        = cfg.Temperature;
@@ -876,6 +885,26 @@ namespace InterviewCopilot
             config.WatchScreenEnabled = enabled;
             SaveConfig(config);
         }
+        /// <summary>
+        /// Where the saved microphone is in the Settings list, by name, or -1. The list has the same device several
+        /// times (short and full names); the longest match wins, and a short name matches the full one it starts.
+        /// </summary>
+        internal static int MicListPosition(IList<string> items, string saved)
+        {
+            saved = (saved ?? "").Trim();
+            if (saved.Length == 0) return -1;
+            int best = -1, bestLen = 0;
+            for (int i = 0; i < items.Count; i++)
+            {
+                string have = (items[i] ?? "").Trim();
+                if (have.Length == 0) continue;
+                bool same = have.StartsWith(saved, System.StringComparison.OrdinalIgnoreCase)
+                         || saved.StartsWith(have, System.StringComparison.OrdinalIgnoreCase);
+                if (same && have.Length > bestLen) { best = i; bestLen = have.Length; }
+            }
+            return best;
+        }
+
         public static int    GetAudioDeviceIndex()  => LoadConfig().AudioDeviceIndex;
         public static string GetAudioDeviceName()   => LoadConfig().AudioDeviceName ?? "";
         public static bool RememberWorkingAudioDevice(int index, string name)

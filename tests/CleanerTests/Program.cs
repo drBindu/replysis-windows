@@ -144,6 +144,7 @@ internal static class Program
 
         Console.WriteLine("\n9c. Every reason it cannot hear is explained in words");
         _failed += ListeningProblemTests.Run();
+        _failed += MicChoiceTests.Run();
 
         Console.WriteLine("\n9d. Scrolling is slow in every box");
         _failed += WheelScrollTests.Run();

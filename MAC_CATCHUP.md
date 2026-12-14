@@ -1,3 +1,13 @@
+## Listening: a pause no longer restarts the speech engine on a noisy mic; Settings shows the chosen mic (2026-12-13, Windows)
+
+Owner: "if I speak, pause and speak, it is not taking". On his Intel mic array (+15 dB in Windows) the room reads about
+1200, over the engine's fixed 400 "MIC SIGNAL DETECTED" level, so the app saw talking all the time; after each 15 s pause
+SpeechHealth saw "speech but no words" and restarted the engine (log 20:24:34, 20:26:00), losing what came next.
+speechmatics_engine.py: talking is now amp > max(400, 2.5 x the mic's room level), the room level being the 20th
+percentile of the last 80 chunks (_mic_voice_level, tests/engine/test_mic_voice_level.py). Quiet rooms unchanged.
+SettingsWindow: the saved mic is found by name (MicListPosition), not by device number: Settings showed "CABLE Output"
+while the app used his Intel mic, and Save would have moved him to the cable. Mac: same engine file, take it.
+
 ## Speech: tech words list no longer crowded out by the resume (2026-12-13, Windows)
 
 Owner, on 1.0.56: "I am saying git and GitHub, it takes other words". His session text: "guitar and guitar", "git card",
